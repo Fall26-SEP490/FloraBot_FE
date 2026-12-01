@@ -8,6 +8,7 @@ test('Staff sees work grouped ahead of history and can read why loading is block
     id,
     status,
     kioskName,
+    kioskId: id,
     kind: 'DELIVERY',
     version: 1,
     address: 'Thủ Đức',
@@ -19,12 +20,10 @@ test('Staff sees work grouped ahead of history and can read why loading is block
       json: { id: 'staff', name: 'Nhân viên Hoa', role: 'SELLER_STAFF', sellerId: 'shop' },
     }),
   );
-  const statuses: (string | null)[] = [];
   await page.route('**/api/staff/tasks?*', (route) => {
     const params = new URL(route.request().url()).searchParams;
     const status = params.get('status');
     const currentPage = Number(params.get('page'));
-    statuses.push(status);
     const items =
       status === 'IN_PROGRESS'
         ? [fixture('active', status, 'Tủ đang làm')]
@@ -53,7 +52,7 @@ test('Staff sees work grouped ahead of history and can read why loading is block
 
   await page.goto('/staff');
   const board = page.getByRole('region', { name: 'Danh sách công việc' });
-  await expect(board.getByRole('combobox')).toHaveCount(0);
+  await expect(board.getByRole('combobox', { name: 'Kiosk' })).toHaveValue('');
   await expect(board.getByRole('heading', { level: 3 })).toHaveText([
     'Đang thực hiện',
     'Chờ bắt đầu',
@@ -70,7 +69,9 @@ test('Staff sees work grouped ahead of history and can read why loading is block
   await expect(active).not.toContainText('Không có mẫu hoa');
   await expect(board.getByRole('article', { name: 'Thao tác hoa tại tủ · Tủ cũ 1' })).toBeHidden();
 
-  await board.getByText('Lịch sử công việc', { exact: true }).click();
+  await page.getByRole('button', { name: 'Mở danh mục quản lý' }).click();
+  await page.getByRole('link', { name: 'Lịch sử công việc' }).click();
+  await expect(page).toHaveURL(/\/staff\/history$/);
   await expect(board.getByRole('article', { name: 'Thao tác hoa tại tủ · Tủ cũ 1' })).toBeVisible();
   await board
     .getByRole('navigation', { name: 'Phân trang: Đã hoàn thành' })
@@ -81,7 +82,21 @@ test('Staff sees work grouped ahead of history and can read why loading is block
   await expect(board.getByRole('article', { name: 'Thao tác hoa tại tủ · Tủ cũ 2' })).toBeVisible();
   await expect(
     board.getByRole('article', { name: 'Thao tác hoa tại tủ · Tủ mới giao' }),
-  ).toBeVisible();
-  expect(statuses).not.toContain(null);
+  ).toBeHidden();
+  const search = board.getByRole('searchbox');
+  await search.fill('tu cu 2');
+  await expect(board.getByRole('article', { name: /Tủ cũ 2/ })).toBeVisible();
+  await page.getByRole('button', { name: 'Mở danh mục quản lý' }).click();
+  await page.getByRole('link', { name: 'Công việc tại tủ' }).click();
+  await expect(page.getByRole('heading', { name: 'Công việc tại tủ', exact: true })).toBeVisible();
+  await search.fill('tu cu 2');
+  await board.getByRole('button', { name: 'Chờ bắt đầu', exact: true }).click();
+  await expect(board.getByText('Không tìm thấy công việc phù hợp.')).toBeVisible();
+  await search.clear();
+  await expect(board.getByRole('article', { name: /Tủ mới giao/ })).toBeVisible();
+  await board.getByRole('combobox', { name: 'Kiosk' }).selectOption('active');
+  await expect(board.getByText('Không tìm thấy công việc phù hợp.')).toBeVisible();
+  await board.getByRole('button', { name: 'Đang thực hiện', exact: true }).click();
+  await expect(active).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });

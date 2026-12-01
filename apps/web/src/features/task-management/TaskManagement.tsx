@@ -36,11 +36,12 @@ export function TaskManagement(props: StaffTasksProps) {
     const actorId = props.actorId ?? props.staffId;
     return (
       <StaffTaskBoard
-        key={`${actorId}:${props.sellerId}:${props.apiBase}`}
+        key={`${actorId}:${props.sellerId}:${props.apiBase}:${props.staffHistory}`}
         actorId={actorId}
         sellerId={props.sellerId}
         apiBase={props.apiBase ?? '/staff/tasks'}
         readOnly={props.readOnly ?? false}
+        historyOnly={props.staffHistory}
       />
     );
   }

@@ -1,12 +1,13 @@
 import IconActionButton from '@/shared/components/IconActionButton';
 import { useState } from 'react';
-import { useQueries } from '@tanstack/react-query';
+import { useQueries, useQuery } from '@tanstack/react-query';
 import { Search } from '@florabot/ui';
 import RefreshRegion from '@/shared/components/RefreshRegion';
 import SellerPagination from '@/shared/components/SellerPagination';
 import '../styles/staff-workspace.css';
 import { queryClient, request } from '@/shared/lib/api';
 import type { TaskPage } from '../task-management.types';
+import { matchesTaskSearch, readAllTaskPages } from '../task-list.utils';
 import { TaskItem } from './TaskItem';
 
 const lanes = [
@@ -24,59 +25,88 @@ export default function StaffTaskBoard({
   actorId,
   sellerId,
   readOnly,
+  historyOnly = false,
 }: {
   apiBase: string;
   actorId?: string;
   sellerId?: string | null;
   readOnly: boolean;
+  historyOnly?: boolean;
 }) {
   const [pages, setPages] = useState<Partial<Record<Status, number>>>({});
   const [reload, setReload] = useState(0);
   const [openTaskId, setOpenTaskId] = useState<string | null>(null);
   const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState<Status | ''>('');
+  const [kioskFilter, setKioskFilter] = useState('');
+  const filtering = Boolean(search.trim()) || Boolean(kioskFilter);
   const scopeKey = sellerId ? `seller:${sellerId}` : apiBase;
+  const visibleLanes = historyOnly ? lanes.slice(3) : lanes.slice(0, 3);
   const queries = useQueries({
-    queries: lanes.map(({ status }) => {
-      const page = pages[status] ?? 1;
+    queries: visibleLanes.map(({ status }) => {
+      const page = filtering ? 1 : (pages[status] ?? 1);
       return {
-        queryKey: ['staff-tasks', 'SELLER_STAFF', actorId ?? 'none', scopeKey, page, status],
+        queryKey: [
+          'staff-tasks',
+          'SELLER_STAFF',
+          actorId ?? 'none',
+          scopeKey,
+          page,
+          status,
+          filtering,
+        ],
         queryFn: async () => {
-          const result = await request<TaskPage>(`${apiBase}?page=${page}&status=${status}`);
-          if (!Array.isArray(result?.items)) throw new Error('Invalid task page');
-          return result;
+          const read = async (page: number) => {
+            const result = await request<TaskPage>(`${apiBase}?page=${page}&status=${status}`);
+            if (!Array.isArray(result?.items)) throw new Error('Invalid task page');
+            return result;
+          };
+          return filtering ? readAllTaskPages(read) : read(page);
         },
       };
     }),
   });
+  const kioskDirectory = useQuery({
+    queryKey: ['staff-tasks', 'kiosk-directory', actorId, scopeKey],
+    queryFn: () => readAllTaskPages((page) => request<TaskPage>(`${apiBase}?page=${page}`)),
+  });
+  const kiosks = new Map<string, string>();
+  for (const task of [
+    ...(kioskDirectory.data?.items ?? []),
+    ...queries.flatMap(({ data }) => data?.items ?? []),
+  ]) {
+    if (task.kioskId && task.kioskName) kiosks.set(task.kioskId, task.kioskName);
+  }
   const latestVersions = new Map<string, number>();
   queries.forEach(({ data }) =>
     data?.items.forEach(({ id, version }) =>
       latestVersions.set(id, Math.max(version, latestVersions.get(id) ?? version)),
     ),
   );
-  const groups = lanes.map((lane, index) => {
+  const groups = visibleLanes.map((lane, index) => {
     const query = queries[index];
     return {
       ...lane,
       query,
-      page: pages[lane.status] ?? 1,
+      page: filtering ? 1 : (pages[lane.status] ?? 1),
       tasks:
         query.data?.items.filter(
           (task) =>
             task.status === lane.status &&
+            (!kioskFilter || task.kioskId === kioskFilter) &&
             task.version === latestVersions.get(task.id) &&
-            `${task.kioskName} ${task.address} ${task.instructions}`
-              .toLocaleLowerCase('vi-VN')
-              .includes(search.trim().toLocaleLowerCase('vi-VN')),
+            matchesTaskSearch([task.kioskName, task.address, task.instructions], search),
         ) ?? [],
     };
   });
-  const activeGroups = groups.slice(0, 3);
-  const history = groups.slice(3);
+  const activeGroups = statusFilter
+    ? groups.filter((group) => group.status === statusFilter)
+    : groups;
   const loading = queries.some((query) => query.isPending);
   const fetching = queries.some((query) => query.isFetching);
   const failed = queries.some((query) => query.isError);
-  const hasContent = ({ tasks, page }: (typeof groups)[number]) => tasks.length > 0 || page > 1;
+  const hasContent = ({ tasks, page, query }: (typeof groups)[number]) =>
+    tasks.length > 0 || page > 1 || query.data?.hasMore === true;
 
   function renderGroup(group: (typeof groups)[number]) {
     if (!hasContent(group)) return null;
@@ -100,7 +130,7 @@ export default function StaffTaskBoard({
       <section key={status} className="staff-task-group" aria-labelledby={`staff-group-${status}`}>
         <h3 id={`staff-group-${status}`}>{title}</h3>
         {tasks.map(renderTask)}
-        {!tasks.length && <p>Trang này không còn công việc.</p>}
+        {!tasks.length && <p>Trang này không có công việc phù hợp.</p>}
         {(page > 1 || query.data?.hasMore) && (
           <SellerPagination
             ariaLabel={`Phân trang: ${title}`}
@@ -128,7 +158,10 @@ export default function StaffTaskBoard({
               aria-label="Tìm công việc trong danh sách"
               placeholder="Tìm kiosk, địa chỉ hoặc ghi chú…"
               value={search}
-              onChange={(event) => setSearch(event.target.value)}
+              onChange={(event) => {
+                setSearch(event.target.value);
+                setPages({});
+              }}
             />
           </div>
           <IconActionButton
@@ -150,24 +183,61 @@ export default function StaffTaskBoard({
             label="Tải lại công việc"
           />
         </div>
+        <div className="staff-board-filters">
+          <label className="staff-kiosk-filter">
+            Kiosk
+            <select
+              value={kioskFilter}
+              onChange={(event) => {
+                setKioskFilter(event.target.value);
+                setPages({});
+              }}
+            >
+              <option value="">Tất cả kiosk</option>
+              {[...kiosks]
+                .sort((a, b) => a[1].localeCompare(b[1], 'vi', { numeric: true }))
+                .map(([id, name]) => (
+                  <option key={id} value={id}>
+                    {name}
+                  </option>
+                ))}
+            </select>
+          </label>
+          {kioskDirectory.isError && (
+            <button type="button" onClick={() => void kioskDirectory.refetch()}>
+              Tải lại danh sách kiosk
+            </button>
+          )}
+          <div role="group" aria-label="Lọc theo tiến độ">
+            <button type="button" aria-pressed={!statusFilter} onClick={() => setStatusFilter('')}>
+              Mọi trạng thái
+            </button>
+            {visibleLanes.map(({ status, title }) => (
+              <button
+                key={status}
+                type="button"
+                aria-pressed={statusFilter === status}
+                onClick={() => setStatusFilter(status)}
+              >
+                {title}
+              </button>
+            ))}
+          </div>
+        </div>
         {loading && <p role="status">Đang tải công việc…</p>}
         {failed && (
           <p role="alert">Chưa tải được một số công việc. Bấm “Tải lại công việc” để thử lại.</p>
         )}
         {!loading && !failed && !activeGroups.some(hasContent) && (
           <p className="staff-board-empty">
-            {search.trim()
+            {filtering || statusFilter
               ? 'Không tìm thấy công việc phù hợp.'
-              : 'Chưa có công việc cần xử lý hoặc chờ duyệt.'}
+              : historyOnly
+                ? 'Chưa có lịch sử công việc.'
+                : 'Chưa có công việc cần xử lý hoặc chờ duyệt.'}
           </p>
         )}
         {activeGroups.map(renderGroup)}
-        {history.some(hasContent) && (
-          <details className="staff-board-history">
-            <summary>Lịch sử công việc</summary>
-            {history.map(renderGroup)}
-          </details>
-        )}
       </RefreshRegion>
     </section>
   );

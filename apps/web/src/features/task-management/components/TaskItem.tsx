@@ -11,6 +11,7 @@ import StaffStock, { staffStockQuery, walkInBlocker } from '../../inventory/Staf
 import StaffInventoryMaintenance, {
   inventoryActionLabels,
   useStaffInventoryMaintenance,
+  StaffOperationFlowers,
 } from '../../inventory/StaffInventoryMaintenance';
 import {
   TASK_DETAIL_STATES,
@@ -937,6 +938,15 @@ export function TaskItem({
                   </span>
                   {taskDestination}
                 </div>
+                {inventory.data && !canWorkOnInventory && (
+                  <StaffOperationFlowers scope={inventory.data} />
+                )}
+                {task.status === 'SUBMITTED' && (
+                  <p className="staff-work-outcome">Báo cáo đã gửi và đang chờ chủ shop duyệt.</p>
+                )}
+                {task.status === 'COMPLETED' && (
+                  <p className="staff-work-outcome">Chủ shop đã xác nhận hoàn thành công việc.</p>
+                )}
                 {taskContent}
                 {error && <p role="alert">{error}</p>}
                 {uncertain && (

@@ -9,6 +9,12 @@ type Access = components['schemas']['MaintenanceAccessIssued'];
 
 type InventoryScope = {
   slotCode: string;
+  expectedBouquetId?: string | null;
+  productId?: string | null;
+  currentFlowerName?: string | null;
+  currentFlowerPhoto?: string | null;
+  targetFlowerName?: string | null;
+  targetFlowerPhoto?: string | null;
   action: 'LOAD' | 'REMOVE' | 'REPLACE';
   status: string;
   sessionStage: string | null;
@@ -50,6 +56,37 @@ export function useStaffInventoryMaintenance(
         ? 4_000
         : false,
   });
+}
+
+export function StaffOperationFlowers({ scope }: { scope: InventoryScope }) {
+  const flowers = [
+    {
+      id: scope.expectedBouquetId,
+      name: scope.currentFlowerName,
+      photo: scope.currentFlowerPhoto,
+      label: 'Bó hoa cần lấy ra',
+    },
+    {
+      id: scope.productId,
+      name: scope.targetFlowerName,
+      photo: scope.targetFlowerPhoto,
+      label: 'Mẫu hoa cần nạp',
+    },
+  ].filter((flower) => flower.id || flower.name);
+  if (flowers.length === 0) return null;
+  return (
+    <div className="staff-operation-flowers">
+      {flowers.map(({ id, name, photo, label }) => (
+        <div className="staff-operation-flower" key={label}>
+          {photo ? <img src={photo} alt="" width={64} height={64} /> : null}
+          <div>
+            <span>{label}</span>
+            <strong>{name || id}</strong>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
 }
 
 export default function StaffInventoryMaintenance({
@@ -102,6 +139,7 @@ export default function StaffInventoryMaintenance({
           </h4>
         </div>
       </div>
+      <StaffOperationFlowers scope={scope} />
       <p role="status">
         {scope.sessionStage === 'Completed'
           ? 'Tủ đã xác nhận thao tác hoàn tất. Bạn có thể gửi báo cáo công việc.'

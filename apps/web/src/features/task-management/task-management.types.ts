@@ -118,6 +118,7 @@ export type StaffDirectoryMember = {
 };
 
 export type StaffTasksProps = {
+  staffHistory?: boolean;
   initialStatus?: string;
   actorRole?: ActiveTaskRole;
   role?: ActiveTaskRole;

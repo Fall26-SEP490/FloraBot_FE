@@ -252,10 +252,21 @@ export default function WorkspaceNavigation({
               href="/staff"
               aria-label="Công việc tại tủ"
               title="Công việc tại tủ"
-              aria-current={section !== 'chats' ? 'page' : undefined}
+              aria-current={!section || section === 'tasks' ? 'page' : undefined}
             >
               <ClipboardList size={19} aria-hidden="true" />
               <span className="workspace-nav-label">Công việc tại tủ</span>
+            </Link>
+            <Link
+              onKeyDown={handleEscape}
+              onClick={closeMenu}
+              href="/staff/history"
+              aria-label="Lịch sử công việc"
+              title="Lịch sử công việc"
+              aria-current={section === 'history' ? 'page' : undefined}
+            >
+              <ListChecks size={19} aria-hidden="true" />
+              <span className="workspace-nav-label">Lịch sử công việc</span>
             </Link>
             <Link
               onKeyDown={handleEscape}
