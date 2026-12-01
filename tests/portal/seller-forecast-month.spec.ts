@@ -131,3 +131,53 @@ test('A shop with little history can retry advice and still sees null forecast u
   await expect(page.getByText('Chưa đủ dữ liệu')).toBeVisible();
   await expect(advice.getByText('Bó hồng của shop', { exact: false })).toBeVisible();
 });
+
+for (const unavailable of [false, true]) {
+  test(`Forecast distinguishes Gemini comments from service outage: ${unavailable}`, async ({
+    page,
+  }) => {
+    await page.clock.setFixedTime(new Date('2026-12-01T05:00:00Z'));
+    await setupSellerUsability(page);
+    await page.route('**/api/sellers/' + shopId + '/ai/seasonal-forecast', (route) =>
+      route.fulfill({
+        json: {
+          forecastStart: '2027-01-01',
+          forecastEnd: '2027-01-31',
+          warnings: unavailable
+            ? [
+                'Dịch vụ dự báo AI tạm thời không khả dụng. Bạn vẫn có thể xem số đã bán và gợi ý theo dịp.',
+              ]
+            : [],
+          products: [
+            {
+              productId: 'rose',
+              name: 'Bó hoa của shop',
+              observedUnits: 13,
+              observedInvoiceCount: 13,
+              forecastUnits: null,
+              modelStatus: 'INSUFFICIENT_HISTORY',
+              explanationSource: unavailable ? 'FALLBACK' : 'GEMINI',
+              explanation: unavailable
+                ? 'Dịch vụ dự báo tạm thời không khả dụng; hệ thống hiển thị số liệu thực tế đo lường được.'
+                : 'Lịch sử bán hàng chưa đủ để dự báo số bó trong tháng.',
+            },
+          ],
+        },
+      }),
+    );
+    await page.goto('/seller/seasonal');
+    await page.getByRole('button', { name: 'Xem dự báo', exact: true }).click();
+    const row = page.getByRole('row').filter({ hasText: 'Bó hoa của shop' });
+    if (unavailable) {
+      await expect(row.getByText('AI tạm thời không khả dụng', { exact: true })).toBeVisible();
+      await expect(row.getByText('Chưa đủ dữ liệu', { exact: true })).toHaveCount(0);
+      await expect(row.getByText('Nhận xét AI', { exact: true })).toHaveCount(0);
+    } else {
+      await expect(row.getByText('Nhận xét AI', { exact: true })).toBeVisible();
+      await expect(
+        row.getByText('Lịch sử bán hàng chưa đủ để dự báo số bó trong tháng.'),
+      ).toBeVisible();
+      await expect(row.getByText('Chưa đủ dữ liệu', { exact: true })).toBeVisible();
+    }
+  });
+}

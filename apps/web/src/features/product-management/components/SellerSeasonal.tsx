@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { seasonalExcel } from '../seasonal-excel';
+import { forecastDisplay } from '../forecast-display';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Button } from '@florabot/ui';
 import type { components } from '../../../../../../packages/contracts/src/generated/api';
@@ -344,8 +345,15 @@ export default function SellerSeasonal({ session }: { session: Session }) {
                         <td>
                           <strong>{item.name}</strong>
                           {item.explanation && (
-                            <details className="forecast-explanation">
-                              <summary>Chi tiết</summary>
+                            <details
+                              className="forecast-explanation"
+                              open={forecastDisplay(item).aiComment || undefined}
+                            >
+                              <summary>
+                                {forecastDisplay(item).aiComment
+                                  ? 'Nhận xét AI'
+                                  : 'Giải thích dự báo'}
+                              </summary>
                               <p>{item.explanation}</p>
                             </details>
                           )}
@@ -354,7 +362,9 @@ export default function SellerSeasonal({ session }: { session: Session }) {
                         <td>{item.observedInvoiceCount}</td>
                         <td className="finance-money">
                           {item.forecastUnits == null ? (
-                            <span className="finance-muted">Chưa đủ dữ liệu</span>
+                            <span className="finance-muted">
+                              {forecastDisplay(item, forecast.data.warnings ?? []).emptyLabel}
+                            </span>
                           ) : (
                             Number(item.forecastUnits).toLocaleString('vi-VN')
                           )}
