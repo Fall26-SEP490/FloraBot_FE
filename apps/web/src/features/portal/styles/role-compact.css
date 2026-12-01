@@ -205,3 +205,16 @@
   border-color: #e5cf95;
   color: #785317;
 }
+
+@media (min-width: 768px) {
+  .workspace-portal-root.platform-workspace[data-platform-role='operations'] {
+    & .dashboard-header {
+      z-index: 35;
+    }
+
+    & .manager-workspace .workspace-sidebar {
+      top: var(--manager-header-height, 94px);
+      height: calc(100dvh - var(--manager-header-height, 94px));
+    }
+  }
+}

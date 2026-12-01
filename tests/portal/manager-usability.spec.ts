@@ -194,3 +194,23 @@ test('Manager never declares the queue clear while a group is loading or unavail
     release();
   }
 });
+
+test('Manager sidebar stays below the header while scrolling and expanding', async ({ page }) => {
+  await setupManagerUsability(page);
+  await page.setViewportSize({ width: 1440, height: 620 });
+  await page.goto('/operations');
+  await expect(page.getByRole('heading', { level: 1, name: 'Tổng quan vận hành' })).toBeVisible();
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(100);
+  const sidebar = page.locator('.manager-workspace .workspace-sidebar');
+  const clearance = () =>
+    sidebar.evaluate(
+      (element) =>
+        element.getBoundingClientRect().top -
+        document.querySelector('.dashboard-header')!.getBoundingClientRect().bottom,
+    );
+  await expect.poll(clearance).toBeGreaterThanOrEqual(-0.5);
+  await sidebar.hover();
+  await expect(sidebar).toHaveClass(/role-sidebar-expanded/);
+  await expect.poll(clearance).toBeGreaterThanOrEqual(-0.5);
+});

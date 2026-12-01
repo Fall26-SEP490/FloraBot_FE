@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import '../styles/role-compact.css';
 import AdminNavigation from './AdminNavigation';
 import SellerNavigation from './SellerNavigation';
@@ -48,8 +48,28 @@ export function WorkspaceHeader({
   busy: boolean;
   onLogout: () => void;
 }) {
+  const headerRef = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const header = headerRef.current;
+    const workspace = header?.closest<HTMLElement>('[data-platform-role="operations"]');
+    if (!header || !workspace || role !== 'OPERATIONS_MANAGER') return;
+    const measure = () => {
+      workspace.style.setProperty(
+        '--manager-header-height',
+        `${header.getBoundingClientRect().height}px`,
+      );
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(header, { box: 'border-box' });
+    return () => {
+      observer.disconnect();
+      workspace.style.removeProperty('--manager-header-height');
+    };
+  }, [role]);
+
   return (
-    <header className="dashboard-header">
+    <header ref={headerRef} className="dashboard-header">
       <SiteBrand className="dashboard-brand" href="/" />
       <WorkspaceUserMenu role={role} name={name} busy={busy} onLogout={onLogout} />
     </header>
