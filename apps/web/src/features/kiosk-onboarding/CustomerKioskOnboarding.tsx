@@ -66,7 +66,7 @@ function CustomerKioskContent({
       : acceptedPricingVersion !== pricing?.version
         ? 'Xác nhận số ô và tổng phí thuê ở trên.'
         : Object.values(form.validationErrors)[0];
-  const geo = useKioskGeolocation(form.handleGpsLocationSelect, form.installationAddress);
+  const geo = useKioskGeolocation(form.handleGpsLocationSelect);
   const actions = useKioskApplicationActions(sessionData);
   const applicationPanel = useRef<HTMLDivElement>(null);
   const showingPayment =

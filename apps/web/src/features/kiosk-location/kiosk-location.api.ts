@@ -11,6 +11,30 @@ import {
   normalizePublicKiosk,
 } from './kiosk-location.utils';
 
+export async function fetchGoongAddressAtPoint(
+  latitude: number,
+  longitude: number,
+  signal?: AbortSignal,
+): Promise<string> {
+  if (!isValidLatitude(latitude) || !isValidLongitude(longitude))
+    throw new Error('Tọa độ chưa hợp lệ.');
+  const params = new URLSearchParams({ latlng: `${latitude},${longitude}` });
+  const key = getGoongApiKey();
+  if (key) params.set('api_key', key);
+  const response = await fetch(`https://rsapi.goong.io/Geocode?${params}`, { signal });
+  if (!response.ok) throw new Error('Chưa lấy được địa chỉ tại ghim.');
+  const data = (await response.json()) as {
+    status?: string;
+    results?: { formatted_address?: string }[];
+  };
+  const address = data.results
+    ?.find((row) => row.formatted_address?.trim())
+    ?.formatted_address?.trim();
+  if (data.status !== 'OK' || !address)
+    throw new Error('Chưa tìm được địa chỉ tại ghim. Nhập địa chỉ hoặc chọn lại vị trí.');
+  return address;
+}
+
 export async function fetchPublicKiosks(): Promise<CustomerKioskLocationItem[]> {
   const response = await fetch('/api/kiosks', {
     method: 'GET',

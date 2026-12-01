@@ -1,4 +1,5 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { fetchGoongAddressAtPoint } from '../../kiosk-location/kiosk-location.api';
 import { parseAndValidateCoordinate } from '../../installations/installations.utils';
 import type { CreateKioskApplicationRequest } from '../../installations/installations.types';
 import type { KioskLocationSource } from '../onboarding.types';
@@ -14,6 +15,7 @@ export function useKioskApplicationForm(pricingVersion = 0, additional = false) 
   const [addressSelected, setAddressSelected] = useState(false);
   const [addressEditedAfterSelect, setAddressEditedAfterSelect] = useState(false);
   const [locationSource, setLocationSource] = useState<KioskLocationSource>('none');
+  const [pinRevision, setPinRevision] = useState(0);
   const [latitude, setLatitude] = useState<number | null>(null);
   const [longitude, setLongitude] = useState<number | null>(null);
   const [latInput, setLatInput] = useState('');
@@ -74,6 +76,9 @@ export function useKioskApplicationForm(pricingVersion = 0, additional = false) 
     setLatInput(roundedLat.toFixed(6));
     setLonInput(roundedLon.toFixed(6));
     setLocationSource('map');
+    setPinRevision((previous) => previous + 1);
+    setInstallationAddress('');
+    setAddressSelected(false);
     setFormErrors((prev) => {
       const next = { ...prev };
       delete next.coordinates;
@@ -89,12 +94,46 @@ export function useKioskApplicationForm(pricingVersion = 0, additional = false) 
     setLatInput(roundedLat.toFixed(6));
     setLonInput(roundedLon.toFixed(6));
     setLocationSource('gps');
+    setPinRevision((previous) => previous + 1);
+    setInstallationAddress('');
+    setAddressSelected(false);
     setFormErrors((prev) => {
       const next = { ...prev };
       delete next.coordinates;
       return next;
     });
   }, []);
+
+  useEffect(() => {
+    if (
+      (locationSource !== 'map' && locationSource !== 'gps') ||
+      latitude === null ||
+      longitude === null
+    )
+      return;
+    const controller = new AbortController();
+    void fetchGoongAddressAtPoint(latitude, longitude, controller.signal)
+      .then((address) => {
+        if (controller.signal.aborted) return;
+        setInstallationAddress(address);
+        setAddressSelected(true);
+        setAddressEditedAfterSelect(false);
+        setFormErrors((previous) => {
+          const next = { ...previous };
+          delete next.installationAddress;
+          return next;
+        });
+      })
+      .catch(() => {
+        if (!controller.signal.aborted)
+          setFormErrors((previous) => ({
+            ...previous,
+            installationAddress:
+              'Chưa lấy được địa chỉ tại ghim. Nhập địa chỉ hoặc chọn lại vị trí.',
+          }));
+      });
+    return () => controller.abort();
+  }, [latitude, longitude, locationSource, pinRevision]);
 
   const handleLatInputChange = (val: string) => {
     setLatInput(val);

@@ -404,7 +404,7 @@ export function KioskLocationFields({
         </div>
 
         <small id="installation-address-hint" className="kiosk-field-hint">
-          Chọn địa chỉ gợi ý để ghim tự động. Nếu không thấy, nhập địa chỉ rồi chọn trên bản đồ.
+          Chọn địa chỉ gợi ý hoặc ghim trên bản đồ để tự điền địa chỉ.
         </small>
 
         {detailLoading && (

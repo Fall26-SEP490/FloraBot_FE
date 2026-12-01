@@ -1,10 +1,7 @@
 import { useRef, useState } from 'react';
 import { isValidLatitude, isValidLongitude } from '../../kiosk-location/kiosk-location.utils';
 
-export function useKioskGeolocation(
-  onLocationSelect: (lat: number, lon: number) => void,
-  currentAddress?: string,
-) {
+export function useKioskGeolocation(onLocationSelect: (lat: number, lon: number) => void) {
   const [gpsLoading, setGpsLoading] = useState(false);
   const [gpsMessage, setGpsMessage] = useState('');
   const [gpsError, setGpsError] = useState(false);
@@ -36,12 +33,7 @@ export function useKioskGeolocation(
         if (isValidLatitude(lat) && isValidLongitude(lon)) {
           onLocationSelect(lat, lon);
           setGpsError(false);
-          const hasAddress = Boolean(currentAddress?.trim());
-          setGpsMessage(
-            hasAddress
-              ? 'Đã cập nhật ghim bản đồ theo vị trí hiện tại. Địa chỉ đang chọn được giữ nguyên.'
-              : 'Đã ghim vị trí hiện tại. Hãy nhập địa chỉ lắp đặt rồi kiểm tra lại ghim.',
-          );
+          setGpsMessage('Đã ghim vị trí hiện tại. Địa chỉ được tự động cập nhật theo ghim.');
         } else {
           setGpsError(true);
           setGpsMessage('Tọa độ GPS nhận được không hợp lệ.');
