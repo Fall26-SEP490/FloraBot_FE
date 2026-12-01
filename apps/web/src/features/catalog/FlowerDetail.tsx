@@ -39,7 +39,8 @@ async function findItem(
   for (let page = 1; page <= 100000; page++) {
     const response = await request<CatalogResponse>(`/shop/catalog?page=${page}&search=`);
     const matches = response.items.filter(
-      (entry) => entry.productId === productId && entry.kioskId === kioskId,
+      (entry) =>
+        entry.productId === productId && entry.kioskId === kioskId && !isPreorderSoldOut(entry),
     );
     if (zone !== undefined) {
       const item = matches.find(

@@ -43,3 +43,19 @@ it('does not present a partial catalog as complete when a later page fails', asy
     }),
   ).rejects.toThrow('offline');
 });
+
+it('omits sold-out templates across pages and retains an available kiosk for the same product', async () => {
+  const unavailable = {
+    productId: 'rose',
+    kioskId: 'a',
+    zone: 'PREORDER',
+    preorderAvailable: false,
+  };
+  const available = { ...unavailable, kioskId: 'b', preorderAvailable: true };
+  const fetchPage = vi.fn(async (page: number) => ({
+    items: page === 1 ? [unavailable] : [available],
+    hasMore: page === 1,
+  }));
+  expect(await loadCatalog(fetchPage)).toEqual([available]);
+  expect(fetchPage).toHaveBeenCalledTimes(2);
+});
