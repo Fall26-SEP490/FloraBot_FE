@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   canSendPreorderPickupOtp,
   customerOrderHint,
@@ -8,9 +8,36 @@ import {
   orderClosed,
   orderNextStep,
   orderStage,
+  requestPickupElapsed,
+  sellerOrderActionLabel,
+  statusName,
 } from '../apps/web/src/features/orders/orders.utils';
 
 describe('Order guidance follows backend state', () => {
+  it('removes unquoted requests past their appointment from the quote queue without changing paid orders', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-03T15:00:00Z'));
+    try {
+      const row = {
+        state: 'REQUESTED',
+        orderStatus: null,
+        ready: false,
+        pickupAt: '2026-12-03T15:00:00Z',
+      };
+      expect(requestPickupElapsed(row)).toBe(true);
+      expect(statusName(row as Parameters<typeof statusName>[0])).toBe('Đã quá lịch nhận');
+      expect(needsOrderAction(row, 'seller')).toBe(false);
+      expect(matchesOrderFilter(row, 'requested', 'seller')).toBe(false);
+      expect(matchesOrderFilter(row, 'closed', 'seller')).toBe(true);
+      expect(sellerOrderActionLabel(row)).toBe('Xem đơn');
+      expect(requestPickupElapsed({ ...row, pickupAt: '2026-12-03T15:00:01Z' })).toBe(false);
+      expect(requestPickupElapsed({ ...row, pickupAt: 'invalid' })).toBe(false);
+      expect(requestPickupElapsed({ ...row, state: 'ORDERED', orderStatus: 'PAID' })).toBe(false);
+      expect(requestPickupElapsed({ ...row, state: 'QUOTED' })).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
   it('distinguishes a quote, confirmed money, stock readiness and physical completion', () => {
     const quote = { state: 'QUOTED', orderStatus: null, ready: false };
     const paid = { state: 'ORDERED', orderStatus: 'PAID', ready: false };

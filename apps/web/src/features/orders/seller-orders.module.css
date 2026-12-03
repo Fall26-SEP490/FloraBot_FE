@@ -816,7 +816,7 @@
 }
 .orderSheet {
   margin-top: 16px;
-  --sheet-columns: 140px minmax(180px, 1fr) 120px 155px 110px 170px 165px;
+  --sheet-columns: 140px minmax(180px, 1fr) 120px 185px 110px 170px 165px;
   container: seller-order-sheet / inline-size;
   overflow-x: auto;
   min-width: 0;
@@ -925,6 +925,7 @@
   overflow-wrap: anywhere;
 }
 .sheetSchedule {
+  white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
 .sheetPrice {
@@ -1315,17 +1316,29 @@
   font-size: 18px;
 }
 .drawerSummary {
-  padding: 18px 20px;
+  padding: 20px;
+  border-bottom: 1px solid var(--order-line);
 }
 .drawerProduct {
-  display: flex;
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
   align-items: center;
-  flex-wrap: wrap;
   gap: 12px;
   font-size: 14px;
+  line-height: 1.5;
+}
+.drawerProduct .sheetThumbnail {
+  width: 40px;
+  height: 48px;
 }
 .drawerProduct .status {
-  margin-left: auto;
+  margin: 0;
+  white-space: nowrap;
+}
+.drawerProduct .status[data-status='PICKUP_ELAPSED'] {
+  color: #52665b;
+  background: #f1f4f1;
+  border: 0;
 }
 .drawerSummary dl {
   display: grid;
@@ -1352,9 +1365,48 @@
   line-height: 1.7;
 }
 .sellerOrders .orderDrawer :global(.web-order-actions) {
-  padding: 16px 20px;
+  padding: 20px;
   width: auto;
-  background: #fafcf9;
+  margin: 0;
+  border: 0;
+  background: #fff;
+}
+.sellerOrders .orderDrawer .sellerDetail[data-pickup-elapsed] > :global(.order-closed-note) {
+  padding: 12px 14px;
+  margin: 0 0 20px;
+  border: 0;
+  border-left: 3px solid #c9d5cc;
+  border-radius: 4px;
+  background: #f6f8f5;
+  color: #52665b;
+  font-size: 13px;
+}
+.sellerOrders .orderDrawer .sellerDetail[data-pickup-elapsed] > :global(.order-closed-note) p {
+  margin: 0;
+  font-size: inherit;
+  line-height: 1.6;
+}
+.sellerDetail[data-pickup-elapsed] :global(section[aria-label='Phụ kiện khách yêu cầu']) {
+  padding: 16px 0;
+  margin: 0;
+  border: 0;
+  border-top: 1px solid var(--order-line);
+  border-radius: 0;
+  background: transparent;
+  font-size: 13px;
+}
+.sellerDetail[data-pickup-elapsed] :global(section[aria-label='Phụ kiện khách yêu cầu'] ul) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  padding: 0;
+  margin: 10px 0 0;
+  list-style: none;
+}
+.sellerOrders .orderDrawer .sellerDetail[data-pickup-elapsed] .sellerActionRow {
+  margin-top: 8px;
+  padding-top: 16px;
+  border-top: 1px solid var(--order-line);
 }
 .sellerOrders .orderDrawer :global(.order-action-card) {
   box-shadow: none;
@@ -1386,7 +1438,11 @@
     padding: 16px;
   }
   .drawerProduct .status {
-    margin-left: 0;
+    grid-column: 2 / -1;
+    justify-self: start;
+  }
+  .drawerProduct {
+    grid-template-columns: 40px minmax(0, 1fr);
   }
   .sellerOrders .orderDrawer :global(.web-order-actions) {
     padding: 16px;

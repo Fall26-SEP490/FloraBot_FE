@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
 for (const width of [390, 1440]) {
-  for (const status of ['ASSIGNED', 'IN_PROGRESS', 'SUBMITTED', 'COMPLETED']) {
+  for (const status of ['ASSIGNED', 'IN_PROGRESS', 'SUBMITTED', 'COMPLETED', 'CANCELLED']) {
     test(`staff work panel ${status} at ${width}`, async ({ page }) => {
       await page.setViewportSize({ width, height: 960 });
       const task = {
@@ -109,12 +109,12 @@ for (const width of [390, 1440]) {
         return route.fulfill({ json: [] });
       });
       await page.goto('/staff');
-      if (status === 'COMPLETED')
-        await page.getByText('Lịch sử công việc', { exact: true }).click();
+      if (status === 'COMPLETED' || status === 'CANCELLED') await page.goto('/staff/history');
       await page.locator('.staff-task-open').click();
       const panel = page.getByRole('dialog', { name: /Kiosk HCM 12/ });
       await expect(panel).toBeVisible();
       await expect(panel).toContainText(task.address);
+      await panel.screenshot({ path: `test-results/staff-panel-${status}-${width}.png` });
       if (status === 'ASSIGNED')
         await expect(panel.getByRole('button', { name: 'Bắt đầu', exact: true })).toBeVisible();
       if (status === 'COMPLETED') {
@@ -127,6 +127,8 @@ for (const width of [390, 1440]) {
       const before = await photo.boundingBox();
       await panel.getByText('Thông tin tủ và lịch sử', { exact: true }).click();
       await expect(panel.getByText('Mất kết nối', { exact: true })).toBeVisible();
+      if (status === 'COMPLETED')
+        await panel.screenshot({ path: `test-results/staff-detail-${width}.png` });
       const after = await photo.boundingBox();
       expect(after!.height).toBe(before!.height);
       expect(after!.width).toBe(before!.width);

@@ -33,6 +33,7 @@ export function newestFirst<T extends { id: string; createdAt?: string; updatedA
   items: T[],
   review = false,
 ): T[] {
-  const time = (item: T) => Date.parse((review ? item.updatedAt : item.createdAt) || '') || 0;
+  const time = (item: T) =>
+    Date.parse((review ? item.updatedAt || item.createdAt : item.createdAt) || '') || 0;
   return [...items].sort((a, b) => time(b) - time(a) || b.id.localeCompare(a.id));
 }

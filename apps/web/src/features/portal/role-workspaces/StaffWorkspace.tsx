@@ -37,8 +37,8 @@ export default function StaffWorkspace({ section = 'tasks' }: { section?: string
   });
   if (session.isPending)
     return (
-      <main id="main">
-        <p role="status">Đang tải tài khoản nhân viên shop…</p>
+      <main id="main" className="workspace">
+        <WorkspaceSectionSkeleton />
       </main>
     );
   if (!session.data || (session.isError && !isTransientSessionError(session.error)))

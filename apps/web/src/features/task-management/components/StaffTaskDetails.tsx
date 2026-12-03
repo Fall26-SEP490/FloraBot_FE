@@ -1,3 +1,5 @@
+import SellerPagination from '@/shared/components/SellerPagination';
+import { newestFirst } from '../task-list.utils';
 import WorkspaceTable from '@/features/portal/components/WorkspaceTable';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -42,6 +44,8 @@ export default function StaffTaskDetails({
     enabled: open,
     refetchInterval: open ? 30_000 : false,
   });
+  const tableHistory = role === 'ADMIN' || role === 'TECHNICIAN' || role === 'OPERATIONS_MANAGER';
+  const history = newestFirst(details.data?.history ?? []);
   return (
     <details
       className="staff-task-details"
@@ -154,7 +158,7 @@ export default function StaffTaskDetails({
           <h3>Lịch sử công việc</h3>
           {details.data.history.length === 0 ? (
             <p>Chưa có lịch sử ở trang này.</p>
-          ) : role === 'ADMIN' || role === 'TECHNICIAN' || role === 'OPERATIONS_MANAGER' ? (
+          ) : tableHistory ? (
             <WorkspaceTable label="Lịch sử công việc">
               <table>
                 <thead>
@@ -166,7 +170,7 @@ export default function StaffTaskDetails({
                   </tr>
                 </thead>
                 <tbody>
-                  {details.data.history.map((event) => (
+                  {history.map((event) => (
                     <tr key={event.id}>
                       <td>
                         <time dateTime={event.createdAt}>{formatTaskDate(event.createdAt)}</time>
@@ -204,55 +208,63 @@ export default function StaffTaskDetails({
             </WorkspaceTable>
           ) : (
             <ol className="staff-task-history">
-              {details.data.history.map((event) => (
-                <li key={event.id}>
-                  <div className="task-history-heading">
-                    <p>
-                      <strong>{TASK_DETAIL_ACTIONS[event.action] || event.action}</strong> ·{' '}
-                      <span className="task-history-actor">{event.actorName}</span>
-                    </p>
-                    <time dateTime={event.createdAt}>{formatTaskDate(event.createdAt)}</time>
-                  </div>
-                  {event.toStatus && (
-                    <p className="task-history-transition">
-                      {event.fromStatus
+              {history.map((event) => {
+                const transitionText = event.toStatus
+                  ? `${
+                      event.fromStatus
                         ? `${TASK_DETAIL_STATES[event.fromStatus] || event.fromStatus} → `
-                        : ''}
-                      <strong data-task-state={event.toStatus}>
-                        {TASK_DETAIL_STATES[event.toStatus] || event.toStatus}
-                      </strong>
-                    </p>
-                  )}
-                  {event.report && <p>{event.report}</p>}
-                </li>
-              ))}
+                        : ''
+                    }${TASK_DETAIL_STATES[event.toStatus] || event.toStatus}`
+                  : null;
+                return (
+                  <li key={event.id} data-task-state={event.toStatus || undefined}>
+                    <div className="task-history-heading">
+                      <p className="task-history-title">
+                        <strong>
+                          {role === 'SELLER_STAFF' && transitionText
+                            ? transitionText
+                            : TASK_DETAIL_ACTIONS[event.action] || event.action}
+                        </strong>
+                        {role !== 'SELLER_STAFF' && event.actorName ? (
+                          <>
+                            {' · '}
+                            <span className="task-history-actor">{event.actorName}</span>
+                          </>
+                        ) : null}
+                      </p>
+                      <time dateTime={event.createdAt}>{formatTaskDate(event.createdAt)}</time>
+                    </div>
+                    {role === 'SELLER_STAFF' ? (
+                      event.actorName ? (
+                        <p className="task-history-actor">{event.actorName}</p>
+                      ) : null
+                    ) : (
+                      event.toStatus && (
+                        <p className="task-history-transition">
+                          {event.fromStatus
+                            ? `${TASK_DETAIL_STATES[event.fromStatus] || event.fromStatus} → `
+                            : ''}
+                          <strong data-task-state={event.toStatus}>
+                            {TASK_DETAIL_STATES[event.toStatus] || event.toStatus}
+                          </strong>
+                        </p>
+                      )
+                    )}
+                    {event.report && <p className="task-history-report">{event.report}</p>}
+                  </li>
+                );
+              })}
             </ol>
           )}
-          <div
-            className="staff-history-pagination"
-            role="navigation"
-            aria-label="Phân trang lịch sử công việc"
-          >
-            {(page > 1 || details.data.hasMore) && (
-              <>
-                <Button
-                  variant="outline"
-                  disabled={page === 1 || details.isFetching}
-                  onClick={() => setPage(page - 1)}
-                >
-                  Lịch sử trước
-                </Button>
-                <span>Trang {page}</span>
-                <Button
-                  variant="outline"
-                  disabled={!details.data.hasMore || details.isFetching}
-                  onClick={() => setPage(page + 1)}
-                >
-                  Lịch sử tiếp
-                </Button>
-              </>
-            )}
-          </div>
+          {(page > 1 || details.data.hasMore) && (
+            <SellerPagination
+              page={page}
+              hasMore={details.data.hasMore}
+              busy={details.isFetching}
+              onPageChange={setPage}
+              ariaLabel="Phân trang lịch sử công việc"
+            />
+          )}
         </>
       )}
     </details>
