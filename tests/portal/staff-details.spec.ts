@@ -82,8 +82,8 @@ for (const admin of [false, true])
     await page.goto(admin ? '/admin/tasks' : '/staff');
     if (admin) await page.getByRole('button', { name: /^Xem công việc / }).click();
     if (!admin) {
-      await page.getByText('Lịch sử công việc', { exact: true }).click();
-      await page.getByRole('button', { name: 'Xem báo cáo' }).click();
+      await page.goto('/staff/history');
+      await page.getByRole('button', { name: 'Xem công việc tại Tủ FPT' }).click();
     }
     const panel = page.locator('.staff-task-details');
     await expect(panel.locator('summary')).toBeVisible();
@@ -94,7 +94,7 @@ for (const admin of [false, true])
     await expect(panel.getByText('Cửa không đóng sau khi nhận hoa')).toBeVisible();
     await expect(panel.getByText('Chưa có tín hiệu được ghi nhận')).toBeVisible();
     await expect(panel.getByText('Đã kiểm tra báo cáo của nhân viên')).toBeVisible();
-    await expect(panel.getByRole('button', { name: 'Lịch sử trước' })).toBeDisabled();
+    await expect(panel.getByRole('button', { name: 'Trang trước' })).toBeDisabled();
     expect(
       (
         await new AxeBuilder({ page })
@@ -103,10 +103,10 @@ for (const admin of [false, true])
           .analyze()
       ).violations,
     ).toEqual([]);
-    await panel.getByRole('button', { name: 'Lịch sử tiếp' }).click();
+    await panel.getByRole('button', { name: 'Trang sau' }).click();
     await expect(panel.getByText('Chưa có lịch sử ở trang này.')).toBeVisible();
-    await expect(panel.getByRole('button', { name: 'Lịch sử tiếp' })).toBeDisabled();
-    await panel.getByRole('button', { name: 'Lịch sử trước' }).click();
+    await expect(panel.getByRole('button', { name: 'Trang sau' })).toBeDisabled();
+    await panel.getByRole('button', { name: 'Trang trước' }).click();
     await expect(panel.getByText('Đã kiểm tra báo cáo của nhân viên')).toBeVisible();
     await page.screenshot({
       path: `artifacts/staff-detail-${admin ? 'admin' : 'staff'}.png`,

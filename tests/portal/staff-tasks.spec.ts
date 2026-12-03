@@ -125,10 +125,12 @@ for (const width of [390, 1440]) {
       return route.fulfill({ json: { id: 'task-delivery-1', version } });
     });
     await page.goto('/staff');
-    await expect(page.getByRole('heading', { name: 'Thao tác hoa tại tủ · Tủ FPT' })).toBeVisible();
-    await expect(page.locator('.staff-task-label')).toHaveText('Chờ bắt đầu');
+    await expect(page.getByRole('table', { name: 'Công việc tại tủ', exact: true })).toContainText(
+      'Tủ FPT',
+    );
+    await expect(page.locator('.table-badge').first()).toHaveText('Chờ bắt đầu');
     await expect(page.getByLabel('Ghi chú khi bắt đầu')).toBeHidden();
-    await page.getByRole('button', { name: 'Mở công việc' }).click();
+    await page.getByRole('button', { name: 'Xem công việc tại Tủ FPT' }).click();
     await expect(page.locator('#report-error-task-delivery-1')).toHaveCount(0);
     const start = page.getByRole('button', { name: 'Bắt đầu', exact: true });
     await start.click();
@@ -139,7 +141,7 @@ for (const width of [390, 1440]) {
     await start.click();
     await expect(page.getByText(/Chưa xác nhận được trạng thái mới/)).toBeVisible();
     expect(writes).toBe(1);
-    await page.getByRole('button', { name: 'Tải lại công việc' }).click();
+    await page.getByRole('button', { name: 'Kiểm tra trạng thái mới nhất' }).click();
     await expect(page.getByLabel('Kết quả công việc')).toBeHidden();
     await page.getByText('Viết báo cáo', { exact: true }).click();
     await page.getByLabel('Kết quả công việc').fill('Đã nạp hoa và kiểm tra đầy đủ');

@@ -101,20 +101,13 @@ for (const admin of [false, true])
     } else {
       await expect(panel.locator('.evidence-upload [role="status"]')).toHaveCount(0);
       await expect(panel.locator('.evidence-upload .error')).toHaveCount(0);
-      await expect(panel.getByRole('button', { name: 'Gắn ảnh vào công việc' })).toBeDisabled();
+      await expect(panel.getByRole('button', { name: 'Gắn ảnh vào công việc' })).toHaveCount(0);
       await panel
         .getByLabel('Ảnh minh chứng', { exact: true })
         .setInputFiles({ name: 'door.png', mimeType: 'image/png', buffer: Buffer.from('fixture') });
       await expect(
         panel.getByRole('button', { name: 'Tải ảnh minh chứng', exact: true }),
       ).toHaveCount(0);
-      await expect(panel.getByRole('button', { name: 'Phóng to ảnh minh chứng' })).toBeVisible();
-      await panel.getByRole('button', { name: 'Phóng to ảnh minh chứng' }).click();
-      const preview = page.getByRole('dialog', { name: 'Ảnh minh chứng', exact: true });
-      await expect(preview).toBeVisible();
-      await preview.getByRole('button', { name: 'Đóng ảnh', exact: true }).click();
-      await expect(panel.getByRole('button', { name: 'Gắn ảnh vào công việc' })).toBeEnabled();
-      await panel.getByRole('button', { name: 'Gắn ảnh vào công việc' }).click();
       await expect(panel.getByRole('alert')).toContainText('Chưa xác nhận được ảnh');
       await page.reload();
       await page.locator('.staff-task-open').click();
@@ -135,10 +128,8 @@ for (const admin of [false, true])
         mimeType: 'image/png',
         buffer: Buffer.from('fixture'),
       });
-      await expect(panel.getByRole('button', { name: 'Gắn ảnh vào công việc' })).toBeEnabled();
-      await panel.getByRole('button', { name: 'Gắn ảnh vào công việc' }).click();
       await expect(panel.getByRole('alert')).toContainText('Ảnh đã hết hạn.');
-      await expect(panel.getByRole('button', { name: 'Gắn ảnh vào công việc' })).toBeDisabled();
+      await expect(panel.getByRole('button', { name: 'Gắn ảnh vào công việc' })).toHaveCount(0);
       expect(
         await page.evaluate(() =>
           Object.keys(sessionStorage).filter((k) => k.startsWith('florabot-staff-evidence:')),

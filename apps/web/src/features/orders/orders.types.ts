@@ -44,6 +44,7 @@ export type OrderPage = {
 export type Page = OrderPage;
 
 export type OrderPhase = {
+  pickupAt?: string;
   state: string;
   orderStatus: string | null;
   ready: boolean;

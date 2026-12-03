@@ -129,7 +129,11 @@ export default function StaffEvidence({
       ) : (
         <>
           {evidence.data.items.length === 0 ? (
-            <p>Chưa có ảnh minh chứng ở trang này.</p>
+            role === 'SELLER_STAFF' && isWorker && active && !attempt && page === 1 ? null : (
+              <p className="staff-evidence-empty">
+                {page > 1 ? 'Chưa có ảnh minh chứng ở trang này.' : 'Chưa có ảnh minh chứng.'}
+              </p>
+            )
           ) : (
             <ol className="staff-evidence-grid">
               {evidence.data.items.map((item, index) => (
@@ -257,22 +261,22 @@ export default function StaffEvidence({
         actorId &&
         (attempt ? (
           <>
-            <p>Có một ảnh đang chờ xác nhận. Kiểm tra ảnh này trước khi gửi ảnh tiếp theo.</p>
+            <p role={busy ? 'status' : undefined}>
+              {busy
+                ? 'Đang gắn ảnh vào công việc…'
+                : 'Ảnh chưa được xác nhận. Kiểm tra kết quả trước khi gửi ảnh khác.'}
+            </p>
             <Button disabled={busy} onClick={() => void send(attempt, true)}>
               {busy ? 'Đang kiểm tra…' : 'Kiểm tra kết quả gửi ảnh'}
             </Button>
           </>
         ) : active ? (
           <>
-            <p className="staff-evidence-instruction">
-              {role === 'SELLER_STAFF' ? (
-                'Chọn ảnh để tải lên và xem trước.'
-              ) : (
-                <>
-                  Tải ảnh → <strong>Gắn ảnh vào công việc</strong>.
-                </>
-              )}
-            </p>
+            {role !== 'SELLER_STAFF' && (
+              <p className="staff-evidence-instruction">
+                Tải ảnh → <strong>Gắn ảnh vào công việc</strong>.
+              </p>
+            )}
             <EvidenceUpload
               key={`${version}:${uploadKey}`}
               id={`task-evidence-${taskId}`}
@@ -280,20 +284,40 @@ export default function StaffEvidence({
               disabled={busy}
               autoUpload={role === 'SELLER_STAFF'}
               showPreview={role === 'SELLER_STAFF'}
-              helpText={role === 'SELLER_STAFF' ? 'PNG, JPEG hoặc WebP · tối đa 5 MB.' : undefined}
-              onReference={setReference}
+              helpText={
+                role === 'SELLER_STAFF'
+                  ? 'Ảnh tự động gắn vào công việc · PNG, JPEG hoặc WebP, tối đa 5 MB.'
+                  : undefined
+              }
+              onReference={(value) => {
+                setReference(value);
+                if (value && role === 'SELLER_STAFF')
+                  void send({ id: crypto.randomUUID(), version, reference: value }, false);
+              }}
             />
             {reference && role !== 'SELLER_STAFF' && (
               <p role="status">Ảnh đã tải lên, chưa gắn vào công việc.</p>
             )}
-            <Button
-              disabled={busy || !reference}
-              onClick={() => void send({ id: crypto.randomUUID(), version, reference }, false)}
-            >
-              Gắn ảnh vào công việc
-            </Button>
+            {role !== 'SELLER_STAFF' ? (
+              <Button
+                disabled={busy || !reference}
+                onClick={() => void send({ id: crypto.randomUUID(), version, reference }, false)}
+              >
+                Gắn ảnh vào công việc
+              </Button>
+            ) : error && reference ? (
+              <Button
+                disabled={busy}
+                onClick={() => void send({ id: crypto.randomUUID(), version, reference }, false)}
+              >
+                Thử gắn lại ảnh
+              </Button>
+            ) : null}
           </>
-        ) : (
+        ) : role === 'SELLER_STAFF' &&
+          (taskStatus === 'SUBMITTED' ||
+            taskStatus === 'COMPLETED' ||
+            taskStatus === 'CANCELLED') ? null : (
           <p>
             {taskStatus === 'SUBMITTED' || taskStatus === 'COMPLETED' || taskStatus === 'CANCELLED'
               ? 'Đã kết thúc bước thực hiện.'

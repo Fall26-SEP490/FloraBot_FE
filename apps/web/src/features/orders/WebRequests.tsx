@@ -31,6 +31,7 @@ import type { components } from '../../../../../packages/contracts/src/generated
 import {
   canSendPreorderPickupOtp,
   matchesOrderFilter,
+  requestPickupElapsed,
   orderClosed,
   orderNextStep,
   orderStage,
@@ -414,6 +415,10 @@ function OrderActions({
   async function send(kind: string, body: unknown) {
     if (mode === 'admin') return;
     if (sending.current || uncertain) return;
+    if (kind === 'quote' && !reject && requestPickupElapsed(row)) {
+      setError('Lịch nhận đã qua. Hãy thống nhất lịch mới với khách và gửi lại yêu cầu.');
+      return;
+    }
     if (mode === 'seller' && kind === 'quote' && !reject) {
       const pickupError = sellerQuotePickupError(pickup, Date.now());
       if (pickupError) {
@@ -633,6 +638,12 @@ function OrderActions({
   const interaction = (
     <>
       {kioskOfflineBanner}
+      {mode !== 'seller' && requestPickupElapsed(row, now) && (
+        <p role="status">
+          Đã quá lịch nhận khi chưa có báo giá. Nhắn khách để thống nhất lịch mới hoặc hủy yêu cầu
+          này.
+        </p>
+      )}
       {accessoryStockBlocked && row.state === 'QUOTED' && !row.orderId && (
         <p role="alert" className="error">
           Phụ kiện trong báo giá không còn đủ. Hãy nhắn shop cập nhật báo giá trước khi xác nhận
@@ -819,37 +830,40 @@ function OrderActions({
                 </ReceiptContextLink>
               </Button>
             )}
-          {mode === 'seller' && ['REQUESTED', 'QUOTED'].includes(row.state) && (
-            <Button
-              variant={sellerWaitingForQuote ? 'outline' : 'default'}
-              disabled={busy || uncertain}
-              onClick={() => {
-                const savedPrice = row.quotedFlowerPrice ?? row.quotedPrice;
-                setPriceDraft(savedPrice == null ? null : String(savedPrice));
-                setNote(row.quoteNote ?? '');
-                setReject(false);
-                setPickup(vietnamDateTime(row.pickupAt));
-                setQuoteQuantities(
-                  Object.fromEntries(
-                    requestedAccessories.map(({ accessoryId, quantity }) => [
-                      accessoryId,
-                      Number(
-                        row.state === 'QUOTED'
-                          ? (row.quotedAccessories?.find((item) => item.accessoryId === accessoryId)
-                              ?.quantity ?? 0)
-                          : quantity,
-                      ),
-                    ]),
-                  ),
-                );
-                setQuantityDrafts({});
-                setAction('quote');
-                setConfirm(false);
-              }}
-            >
-              {sellerWaitingForQuote ? 'Chỉnh sửa báo giá' : 'Báo giá hoặc từ chối'}
-            </Button>
-          )}
+          {mode === 'seller' &&
+            !requestPickupElapsed(row, now) &&
+            ['REQUESTED', 'QUOTED'].includes(row.state) && (
+              <Button
+                variant={sellerWaitingForQuote ? 'outline' : 'default'}
+                disabled={busy || uncertain}
+                onClick={() => {
+                  const savedPrice = row.quotedFlowerPrice ?? row.quotedPrice;
+                  setPriceDraft(savedPrice == null ? null : String(savedPrice));
+                  setNote(row.quoteNote ?? '');
+                  setReject(false);
+                  setPickup(vietnamDateTime(row.pickupAt));
+                  setQuoteQuantities(
+                    Object.fromEntries(
+                      requestedAccessories.map(({ accessoryId, quantity }) => [
+                        accessoryId,
+                        Number(
+                          row.state === 'QUOTED'
+                            ? (row.quotedAccessories?.find(
+                                (item) => item.accessoryId === accessoryId,
+                              )?.quantity ?? 0)
+                            : quantity,
+                        ),
+                      ]),
+                    ),
+                  );
+                  setQuantityDrafts({});
+                  setAction('quote');
+                  setConfirm(false);
+                }}
+              >
+                {sellerWaitingForQuote ? 'Chỉnh sửa báo giá' : 'Báo giá hoặc từ chối'}
+              </Button>
+            )}
           {mode === 'seller' &&
             row.kind === 'CUSTOM' &&
             row.orderStatus === 'PAID' &&
@@ -1605,6 +1619,7 @@ function OrderActions({
   );
   return (
     <div
+      data-pickup-elapsed={requestPickupElapsed(row, now) || undefined}
       className={
         mode === 'member'
           ? `web-order-actions ${customerStyles.orderDetails}`
@@ -1644,7 +1659,9 @@ function OrderActions({
                   ? 'Khách đã nhận hoa. Đơn đã hoàn tất.'
                   : sellerWaitingForQuote
                     ? 'Chỉnh sửa và gửi báo giá mới nếu shop vẫn nhận được yêu cầu.'
-                    : orderNextStep(row, mode)}
+                    : requestPickupElapsed(row, now)
+                      ? 'Lịch nhận đã qua khi chưa có báo giá. Nhắn khách để thống nhất lịch mới hoặc hủy yêu cầu.'
+                      : orderNextStep(row, mode)}
             </p>
           </div>
         ))}
@@ -2009,13 +2026,7 @@ export default function WebRequests({
                 </span>
                 <span className={styles.sheetSchedule}>
                   <span>{pickupDate(row.pickupAt)}</span>
-                  <small>
-                    {pickupClock(row.pickupAt)} –{' '}
-                    {pickupDayKey(row.pickupAt) !== pickupDayKey(row.pickupBefore)
-                      ? `${pickupDate(row.pickupBefore)} `
-                      : ''}
-                    {pickupClock(row.pickupBefore)}
-                  </small>
+                  <small>{pickupClock(row.pickupAt)}</small>
                 </span>
                 <span className={styles.sheetPrice}>
                   {row.quotedPrice == null ? 'Chưa báo giá' : money(row.quotedPrice)}
@@ -2119,7 +2130,11 @@ export default function WebRequests({
                 <span
                   className={styles.status}
                   data-status={
-                    row.ready && row.orderStatus === 'PAID' ? 'READY' : row.orderStatus || row.state
+                    requestPickupElapsed(row)
+                      ? 'PICKUP_ELAPSED'
+                      : row.ready && row.orderStatus === 'PAID'
+                        ? 'READY'
+                        : row.orderStatus || row.state
                   }
                 >
                   {statusName(row)}
@@ -2140,10 +2155,14 @@ export default function WebRequests({
                 </div>
                 <div>
                   <dt>Lịch nhận</dt>
-                  <dd>
-                    {when(row.pickupAt)} – {when(row.pickupBefore)}
-                  </dd>
+                  <dd>{when(row.pickupAt)}</dd>
                 </div>
+                {row.orderId && (
+                  <div>
+                    <dt>Hạn nhận</dt>
+                    <dd>{when(row.pickupBefore)}</dd>
+                  </div>
+                )}
                 <div>
                   <dt>Giá</dt>
                   <dd>{row.quotedPrice == null ? 'Chưa báo giá' : money(row.quotedPrice)}</dd>

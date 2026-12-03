@@ -53,11 +53,7 @@ for (const [action, label] of [
         return route.fulfill({ json: { items: [], page: 1, hasMore: false } });
       });
       await page.goto('/staff');
-      const card = page.getByRole('article', { name: `${label} · Kiosk HCM 12` });
-      await expect(card).toBeVisible();
-      await card
-        .getByRole('button', { name: status === 'ASSIGNED' ? 'Mở công việc' : 'Tiếp tục xử lý' })
-        .click();
+      await page.getByRole('button', { name: 'Xem công việc tại Kiosk HCM 12' }).click();
       const panel = page.getByRole('dialog', { name: `${label} · Kiosk HCM 12` });
       await expect(panel).toBeVisible();
       await expect(panel.getByRole('heading', { name: /Giao hoa/ })).toHaveCount(0);

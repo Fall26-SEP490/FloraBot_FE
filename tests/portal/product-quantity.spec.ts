@@ -161,6 +161,33 @@ test('Creating a product validates shop quantity and sends the absolute count', 
   expect(state.writes[0]).not.toHaveProperty('kioskId');
 });
 
+for (const width of [390, 1440]) {
+  test(`Metadata footer stays flush with the modal while scrolling at ${width}`, async ({
+    page,
+  }) => {
+    await fixture(page, ['flower:rose', 'color:red']);
+    await page.setViewportSize({ width, height: 720 });
+    await page.goto('/seller/products');
+    await page.locator('.product-order-summary').click();
+    await page.getByRole('button', { name: 'Chỉnh sửa thông tin', exact: true }).click();
+    const modal = page.getByRole('dialog', { name: 'Chỉnh sửa Hoa test', exact: true });
+    const scroller = modal.locator('.product-edit-section');
+    const footer = modal.locator('.form-actions');
+    const modalBox = await modal.boundingBox();
+    const fieldBox = await modal.getByLabel('Tên mẫu hoa', { exact: true }).boundingBox();
+    expect(fieldBox!.x - modalBox!.x).toBeGreaterThanOrEqual(16);
+    for (const top of [0, 200, 10000, 0]) {
+      await scroller.evaluate((el, top) => {
+        el.scrollTop = top;
+      }, top);
+      const box = await modal.boundingBox();
+      const actions = await footer.boundingBox();
+      expect(Math.abs(box!.y + box!.height - actions!.y - actions!.height)).toBeLessThanOrEqual(2);
+    }
+    await modal.screenshot({ path: `test-results/product-edit-footer-${width}.png` });
+  });
+}
+
 test('Metadata edits preserve concurrent stock deductions and explicit zero resets stock', async ({
   page,
 }) => {

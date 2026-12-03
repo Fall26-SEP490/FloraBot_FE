@@ -49,8 +49,10 @@ export function TaskItem({
   hidden = false,
   initiallyOpen = false,
   onOpenChange,
+  panelOnly = false,
 }: {
   task: Task;
+  panelOnly?: boolean;
   focused?: boolean;
   hidden?: boolean;
   initiallyOpen?: boolean;
@@ -674,9 +676,11 @@ export function TaskItem({
       )}
       {canWorkOnInventory && actorId && (!qualityTask || inventory.data || inventory.isError) && (
         <div className="staff-stocking-section">
-          <div className="staff-stocking-header">
-            <h3>Thao tác tại tủ</h3>
-          </div>
+          {!(compactStaff && inventory.data) && (
+            <div className="staff-stocking-header">
+              <h3>Thao tác tại tủ</h3>
+            </div>
+          )}
           {inventory.isPending && <p role="status">Đang tải thao tác được giao…</p>}
           {inventory.data && (
             <StaffInventoryMaintenance
@@ -743,14 +747,20 @@ export function TaskItem({
         !needsRepairContext &&
         !(compactStaff && canWorkOnInventory) &&
         transitionForm}
-      {task.report && (
-        <div className="staff-latest-report">
-          <strong>
-            {task.status === 'IN_PROGRESS' ? 'Cập nhật gần nhất:' : 'Báo cáo gần nhất:'}
-          </strong>{' '}
-          <p>{task.report}</p>
-        </div>
-      )}
+      {task.report &&
+        !(
+          compactStaff &&
+          (task.status === 'IN_PROGRESS' ||
+            task.status === 'SUBMITTED' ||
+            task.status === 'COMPLETED')
+        ) && (
+          <div className="staff-latest-report">
+            <strong>
+              {task.status === 'IN_PROGRESS' ? 'Cập nhật gần nhất:' : 'Báo cáo gần nhất:'}
+            </strong>{' '}
+            <p>{task.report}</p>
+          </div>
+        )}
       {qualityTask && role === 'SELLER' && (
         <div className="seller-quality-review-action">
           <a className="button" href="/seller/complaints">
@@ -907,45 +917,55 @@ export function TaskItem({
     />
   ) : (
     <>
-      {!isTechnician && taskDestination}
+      {!isTechnician && !panelOnly && taskDestination}
       {compactStaff ? (
         <>
-          <Button
-            type="button"
-            variant={
-              !staffOpen && (task.status === 'ASSIGNED' || task.status === 'IN_PROGRESS')
-                ? 'default'
-                : 'outline'
-            }
-            className="staff-task-open"
-            aria-expanded={staffOpen}
-            aria-controls={`staff-body-${task.id}`}
-            onClick={onToggleStaff}
-          >
-            {staffOpen ? 'Thu gọn' : startingDelivery ? 'Mở công việc' : nextLabel}
-            <ChevronDown size={16} aria-hidden="true" />
-          </Button>
+          {!panelOnly && (
+            <Button
+              type="button"
+              variant={
+                !staffOpen && (task.status === 'ASSIGNED' || task.status === 'IN_PROGRESS')
+                  ? 'default'
+                  : 'outline'
+              }
+              className="staff-task-open"
+              aria-expanded={staffOpen}
+              aria-controls={`staff-body-${task.id}`}
+              onClick={onToggleStaff}
+            >
+              {staffOpen ? 'Thu gọn' : startingDelivery ? 'Mở công việc' : nextLabel}
+              <ChevronDown size={16} aria-hidden="true" />
+            </Button>
+          )}
           {staffOpen && (
             <SidePanel
               title={`${deliveryTitle} · ${task.kioskName}`}
               className="staff-work-panel"
               onClose={() => onToggleStaff?.()}
+              headerActions={
+                <span className="staff-task-label" data-status={task.status}>
+                  {TASK_STATUS_LABELS[task.status] || task.status}
+                </span>
+              }
             >
               <div id={`staff-body-${task.id}`} className="staff-task-body">
-                <div className="staff-work-panel-summary">
-                  <span className="staff-task-label" data-status={task.status}>
-                    {TASK_STATUS_LABELS[task.status] || task.status}
-                  </span>
-                  {taskDestination}
-                </div>
+                <div className="staff-work-panel-summary">{taskDestination}</div>
                 {inventory.data && !canWorkOnInventory && (
                   <StaffOperationFlowers scope={inventory.data} />
                 )}
-                {task.status === 'SUBMITTED' && (
-                  <p className="staff-work-outcome">Báo cáo đã gửi và đang chờ chủ shop duyệt.</p>
-                )}
-                {task.status === 'COMPLETED' && (
-                  <p className="staff-work-outcome">Chủ shop đã xác nhận hoàn thành công việc.</p>
+                {(task.status === 'SUBMITTED' || task.status === 'COMPLETED') && (
+                  <div className="staff-work-outcome" data-status={task.status}>
+                    <p className="staff-work-outcome-title">
+                      {task.status === 'SUBMITTED'
+                        ? 'Báo cáo đã gửi và đang chờ chủ shop duyệt.'
+                        : 'Chủ shop đã xác nhận hoàn thành công việc.'}
+                    </p>
+                    {task.report && (
+                      <p className="staff-work-outcome-report">
+                        <span>Báo cáo gần nhất:</span> {task.report}
+                      </p>
+                    )}
+                  </div>
                 )}
                 {taskContent}
                 {error && <p role="alert">{error}</p>}
@@ -986,6 +1006,7 @@ export function TaskItem({
       )}
     </>
   );
+  if (compactStaff && panelOnly) return taskDetails;
   return (
     <article
       ref={cardRef}

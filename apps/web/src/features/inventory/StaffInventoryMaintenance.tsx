@@ -133,10 +133,9 @@ export default function StaffInventoryMaintenance({
           {scope.slotCode}
         </span>
         <div>
-          <span className="staff-slot-operation-caption">Ô tủ được giao</span>
-          <h4>
+          <h3>
             {inventoryActionLabels[scope.action]} · Ô {scope.slotCode}
-          </h4>
+          </h3>
         </div>
       </div>
       <StaffOperationFlowers scope={scope} />

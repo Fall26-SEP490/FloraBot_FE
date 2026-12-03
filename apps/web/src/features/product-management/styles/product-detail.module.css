@@ -284,25 +284,33 @@
   backdrop-filter: none;
   background: rgb(19 45 33 / 48%);
 }
-.metadataModal.metadataModal {
+:global(.management-modal).metadataModal.metadataModal {
   padding: 0;
   width: min(720px, calc(100vw - 24px));
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
   font: 14px/1.6 var(--font-body, 'Be Vietnam Pro', sans-serif);
 }
-.metadataModal :global(.management-modal-header) {
+:global(.management-modal).metadataModal.metadataModal :global(.management-modal-header) {
   position: sticky;
   top: 0;
   z-index: 2;
   background: #fff;
   padding: 18px 20px;
   margin: 0;
+  flex-shrink: 0;
 }
 .metadataModal :global(.management-modal-header) h2 {
   font-size: 18px;
   line-height: 1.5;
 }
-.metadataModal :global(.product-edit-section) {
+:global(.management-modal).metadataModal.metadataModal :global(.product-edit-section) {
   padding: 18px 20px 0;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  flex: 1;
 }
 .metadataModal.metadataModal :global(.product-metadata-editor) {
   display: grid;
@@ -477,7 +485,7 @@
   .editor.editor :global(.product-editor-card-header) {
     flex-wrap: wrap;
   }
-  .metadataModal :global(.product-edit-section) {
+  :global(.management-modal).metadataModal.metadataModal :global(.product-edit-section) {
     padding-inline: 16px;
   }
   .metadataModal.metadataModal :global(.form-actions) {
