@@ -2,6 +2,8 @@ import { describe, it, expect } from 'vitest';
 import {
   parseCoordinate,
   sortPublicKiosks,
+  hasPublicKioskLocation,
+  normalizePublicKiosk,
   kioskDistanceKm,
   isValidLatitude,
   isValidLongitude,
@@ -110,6 +112,23 @@ describe('public kiosk ordering', () => {
       'offline',
     ]);
     expect(rows[0]).toBe(offline);
+  });
+
+  it('shows kiosks across regions while hiding incomplete public locations', () => {
+    const hanoi = normalizePublicKiosk({
+      ...online,
+      name: 'Hà Nội',
+      address: 'Hà Nội',
+      region: 'HCM',
+      latitude: 21.03,
+      longitude: 105.85,
+    });
+    const hcm = { ...hanoi, id: 'hcm', latitude: 10, longitude: 106, status: 'OFFLINE' };
+    const rows = [hcm, { ...hanoi, latitude: null }, { ...hanoi, address: '' }, hanoi];
+    expect(sortPublicKiosks(rows.filter(hasPublicKioskLocation)).map((kiosk) => kiosk.id)).toEqual([
+      'online',
+      'hcm',
+    ]);
   });
 
   it('sorts nearest within online kiosks and puts missing coordinates last', () => {

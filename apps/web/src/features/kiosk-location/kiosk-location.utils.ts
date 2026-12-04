@@ -58,6 +58,18 @@ export function isValidLongitude(val: unknown): val is number {
   return typeof val === 'number' && Number.isFinite(val) && val >= -180 && val <= 180;
 }
 
+export function hasPublicKioskLocation<T extends CustomerKioskLocationItem>(
+  kiosk: T,
+): kiosk is T & { latitude: number; longitude: number } {
+  return (
+    Boolean(kiosk.name && kiosk.address) &&
+    kiosk.status !== 'DISABLED' &&
+    isValidLatitude(kiosk.latitude) &&
+    isValidLongitude(kiosk.longitude) &&
+    (kiosk.latitude !== 0 || kiosk.longitude !== 0)
+  );
+}
+
 export function buildGoogleMapsDirectionsUrl(lat: number, lon: number): string {
   return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${lat},${lon}`)}`;
 }

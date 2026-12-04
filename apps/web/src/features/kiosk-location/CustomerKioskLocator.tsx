@@ -16,16 +16,13 @@ import {
   X,
   Store,
   Crosshair,
-  SlidersHorizontal,
   RotateCcw,
 } from '@florabot/ui';
 import CustomerKioskMap from './components/CustomerKioskMap';
-import IconActionButton from '@/shared/components/IconActionButton';
 import { fetchPublicKiosks } from './kiosk-location.api';
 import {
-  isValidLatitude,
-  isValidLongitude,
   getKioskStatusLabel,
+  hasPublicKioskLocation,
   isKioskActive,
   buildGoogleMapsDirectionsUrl,
   sortPublicKiosks,
@@ -35,20 +32,15 @@ import './styles/kiosk-location.css';
 
 export default function CustomerKioskLocator() {
   const [keyword, setKeyword] = useState('');
-  const [selectedArea, setSelectedArea] = useState('ALL');
   const [selectedKioskId, setSelectedKioskId] = useState<string | null>(() => {
     if (typeof window === 'undefined') return null;
     return new URLSearchParams(window.location.search).get('kiosk');
   });
-  const [statusFilter, setStatusFilter] = useState<'ALL' | 'ACTIVE' | 'MAINTENANCE' | 'OFFLINE'>(
-    'ALL',
-  );
   const [userOrigin, setUserOrigin] = useState<{ lat: number; lon: number } | null>(null);
   const [geoStatus, setGeoStatus] = useState<'IDLE' | 'LOCATING' | 'ERROR'>('IDLE');
   const [geoMessage, setGeoMessage] = useState<string | null>(null);
   const [mobileTab, setMobileTab] = useState<'list' | 'map'>('list');
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
-  const [isFilterOpen, setIsFilterOpen] = useState(false);
 
   useEffect(() => {
     if (selectedKioskId) {
@@ -100,13 +92,6 @@ export default function CustomerKioskLocator() {
     setGeoMessage(null);
   };
 
-  const handleResetFilters = () => {
-    setKeyword('');
-    setSelectedArea('ALL');
-    setStatusFilter('ALL');
-    handleClearOrigin();
-  };
-
   // Public kiosk directory. The deployed endpoint accepts no query parameters.
   const kiosksQuery = useQuery({
     queryKey: ['public-kiosks'],
@@ -116,60 +101,17 @@ export default function CustomerKioskLocator() {
 
   const items = useMemo(() => kiosksQuery.data || [], [kiosksQuery.data]);
 
-  // Extract unique regions for quick area pills
-  const availableRegions = Array.from(
-    new Set(
-      items.map((k) => k.region).filter((r): r is string => Boolean(r && r.trim().length > 0)),
-    ),
-  );
-
-  // Status counts for filter chips
-  const totalCount = items.length;
-  const activeCount = items.filter((k) => isKioskActive(k.status)).length;
-  const maintenanceCount = items.filter((k) => k.status === 'MAINTENANCE').length;
-  const offlineCount = items.filter((k) => k.status === 'OFFLINE').length;
-  const regionCounts = availableRegions.reduce<Record<string, number>>((acc, r) => {
-    acc[r] = items.filter((k) => k.region === r).length;
-    return acc;
-  }, {});
-
   const displayedItems = useMemo(() => {
-    const filtered = items.filter((kiosk) => {
-      // Area filter
-      if (selectedArea !== 'ALL' && (!kiosk.region || !kiosk.region.includes(selectedArea))) {
-        return false;
-      }
-      // Status filter
-      if (statusFilter === 'ACTIVE' && !isKioskActive(kiosk.status)) {
-        return false;
-      }
-      if (statusFilter === 'MAINTENANCE' && kiosk.status !== 'MAINTENANCE') {
-        return false;
-      }
-      if (statusFilter === 'OFFLINE' && kiosk.status !== 'OFFLINE') {
-        return false;
-      }
-      // Keyword search
-      if (!keyword.trim()) return true;
-      const q = keyword.trim().toLowerCase();
-      return (
-        kiosk.name.toLowerCase().includes(q) ||
-        kiosk.code.toLowerCase().includes(q) ||
-        (kiosk.address && kiosk.address.toLowerCase().includes(q)) ||
-        (kiosk.region && kiosk.region.toLowerCase().includes(q))
+    const query = keyword.trim().toLowerCase();
+    const matches = items
+      .filter(hasPublicKioskLocation)
+      .filter((kiosk) =>
+        [kiosk.name, kiosk.code, kiosk.address].some((value) =>
+          value.toLowerCase().includes(query),
+        ),
       );
-    });
-    return sortPublicKiosks(filtered, userOrigin);
-  }, [items, selectedArea, statusFilter, keyword, userOrigin]);
-
-  const activeFilterCount =
-    (statusFilter !== 'ALL' ? 1 : 0) + (selectedArea !== 'ALL' ? 1 : 0) + (userOrigin ? 1 : 0);
-
-  const hasActiveFilters =
-    Boolean(keyword.trim()) ||
-    selectedArea !== 'ALL' ||
-    statusFilter !== 'ALL' ||
-    Boolean(userOrigin);
+    return sortPublicKiosks(matches, userOrigin);
+  }, [items, keyword, userOrigin]);
 
   return (
     <main id="main" className="customer-kiosk-page">
@@ -220,18 +162,18 @@ export default function CustomerKioskLocator() {
         </button>
       </div>
 
-      {/* Left Sidebar (Search + Filters + List) & Right Full-Height Map Split View */}
+      {/* Left Sidebar (Search + List) & Right Full-Height Map Split View */}
       <div
         className={`customer-kiosk-split-view ${isSidebarCollapsed ? 'is-sidebar-collapsed' : ''}`}
       >
-        {/* Top-Left Panel: Compact Search & Pill Filters */}
+        {/* Top-Left Panel: Search */}
         <aside
           id="customer-kiosk-filter-panel"
           className={`customer-kiosk-filter-panel ${mobileTab === 'map' ? 'is-mobile-hidden' : ''}`}
           aria-label="Bộ lọc tìm kiếm"
         >
           <div className="customer-filter-card">
-            {/* Search Input Bar & Filter Toggle in a Row */}
+            {/* Search input */}
             <div className="customer-search-row">
               <label htmlFor="kiosk-search-input" className="customer-filter-label sr-only">
                 Tìm kiếm theo từ khóa
@@ -259,95 +201,7 @@ export default function CustomerKioskLocator() {
                   </button>
                 )}
               </div>
-
-              <button
-                type="button"
-                className={`customer-filter-toggle-btn ${activeFilterCount > 0 ? 'is-filtered' : ''} ${
-                  isFilterOpen ? 'is-active' : ''
-                }`}
-                onClick={() => setIsFilterOpen((prev) => !prev)}
-                aria-expanded={isFilterOpen}
-                aria-controls="customer-filter-drawer"
-                title={isFilterOpen ? 'Đóng bộ lọc' : 'Mở bộ lọc kiosk'}
-                aria-label={isFilterOpen ? 'Đóng bộ lọc' : 'Mở bộ lọc kiosk'}
-              >
-                <SlidersHorizontal size={15} aria-hidden="true" />
-                <span>Bộ lọc</span>
-                {activeFilterCount > 0 && (
-                  <span className="customer-filter-badge">{activeFilterCount}</span>
-                )}
-              </button>
             </div>
-
-            {/* Active Selected Filters Bar with X to close/remove (only when drawer is closed) */}
-            {hasActiveFilters && !isFilterOpen && (
-              <div
-                className="customer-active-filters-bar"
-                role="region"
-                aria-label="Bộ lọc đang áp dụng"
-              >
-                <span className="customer-active-filters-title">Đang chọn:</span>
-                <div className="customer-active-filters-list">
-                  {statusFilter !== 'ALL' && (
-                    <span className="customer-active-filter-tag">
-                      <span>
-                        {statusFilter === 'ACTIVE'
-                          ? 'Đang hoạt động'
-                          : statusFilter === 'MAINTENANCE'
-                            ? 'Bảo trì'
-                            : 'Ngoại tuyến'}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => setStatusFilter('ALL')}
-                        title="Bỏ lọc trạng thái"
-                        aria-label="Bỏ lọc trạng thái"
-                        className="customer-tag-remove-btn"
-                      >
-                        <X size={12} aria-hidden="true" />
-                      </button>
-                    </span>
-                  )}
-                  {selectedArea !== 'ALL' && (
-                    <span className="customer-active-filter-tag">
-                      <span>{selectedArea}</span>
-                      <button
-                        type="button"
-                        onClick={() => setSelectedArea('ALL')}
-                        title={`Bỏ lọc khu vực ${selectedArea}`}
-                        aria-label={`Bỏ lọc khu vực ${selectedArea}`}
-                        className="customer-tag-remove-btn"
-                      >
-                        <X size={12} aria-hidden="true" />
-                      </button>
-                    </span>
-                  )}
-                  {userOrigin && (
-                    <span className="customer-active-filter-tag">
-                      <Navigation size={11} aria-hidden="true" />
-                      <span>Gần tôi</span>
-                      <button
-                        type="button"
-                        onClick={handleClearOrigin}
-                        title="Bỏ lọc vị trí gần tôi"
-                        aria-label="Bỏ lọc vị trí gần tôi"
-                        className="customer-tag-remove-btn"
-                      >
-                        <X size={12} aria-hidden="true" />
-                      </button>
-                    </span>
-                  )}
-                  <button
-                    type="button"
-                    className="customer-btn-clear-all"
-                    onClick={handleResetFilters}
-                    title="Xóa tất cả bộ lọc"
-                  >
-                    Xóa tất cả
-                  </button>
-                </div>
-              </div>
-            )}
 
             {geoMessage && (
               <div className="customer-geo-notice" role="alert">
@@ -386,118 +240,6 @@ export default function CustomerKioskLocator() {
                 </button>
               </div>
             )}
-
-            {/* Expandable Filter Section matching FlowerShop layout */}
-            {isFilterOpen && (
-              <div id="customer-filter-drawer" className="customer-filter-drawer">
-                {hasActiveFilters && (
-                  <div className="customer-filter-drawer-header">
-                    <IconActionButton
-                      action="clear"
-                      label="Xóa bộ lọc kiosk"
-                      className="customer-btn-reset-filters"
-                      onClick={handleResetFilters}
-                      title="Đặt lại toàn bộ bộ lọc"
-                      aria-label="Xóa bộ lọc kiosk"
-                    />
-                  </div>
-                )}
-
-                {/* Status Filter Pills */}
-                <div className="customer-filter-section customer-filter-status">
-                  <span className="customer-filter-label">Trạng thái tủ</span>
-                  <div
-                    className="customer-filter-chips"
-                    role="group"
-                    aria-label="Lọc theo trạng thái"
-                  >
-                    <button
-                      type="button"
-                      className={`customer-chip-btn ${statusFilter === 'ALL' ? 'is-active' : ''}`}
-                      aria-pressed={statusFilter === 'ALL'}
-                      onClick={() => setStatusFilter('ALL')}
-                    >
-                      Tất cả <span className="customer-chip-count">({totalCount})</span>
-                    </button>
-                    <button
-                      type="button"
-                      className={`customer-chip-btn ${statusFilter === 'ACTIVE' ? 'is-active' : ''}`}
-                      aria-pressed={statusFilter === 'ACTIVE'}
-                      onClick={() =>
-                        setStatusFilter((prev) => (prev === 'ACTIVE' ? 'ALL' : 'ACTIVE'))
-                      }
-                    >
-                      Hoạt động <span className="customer-chip-count">({activeCount})</span>
-                    </button>
-                    <button
-                      type="button"
-                      className={`customer-chip-btn ${statusFilter === 'MAINTENANCE' ? 'is-active' : ''}`}
-                      data-status="maintenance"
-                      aria-pressed={statusFilter === 'MAINTENANCE'}
-                      onClick={() =>
-                        setStatusFilter((prev) => (prev === 'MAINTENANCE' ? 'ALL' : 'MAINTENANCE'))
-                      }
-                    >
-                      Bảo trì <span className="customer-chip-count">({maintenanceCount})</span>
-                    </button>
-                    <button
-                      type="button"
-                      className={`customer-chip-btn ${statusFilter === 'OFFLINE' ? 'is-active' : ''}`}
-                      aria-pressed={statusFilter === 'OFFLINE'}
-                      onClick={() =>
-                        setStatusFilter((prev) => (prev === 'OFFLINE' ? 'ALL' : 'OFFLINE'))
-                      }
-                    >
-                      Ngoại tuyến <span className="customer-chip-count">({offlineCount})</span>
-                    </button>
-                  </div>
-                </div>
-
-                {/* Region / District Filter Pills */}
-                {availableRegions.length > 0 && (
-                  <div className="customer-filter-section customer-filter-areas">
-                    <span className="customer-filter-label">Khu vực</span>
-                    <div
-                      className="customer-quick-areas"
-                      role="group"
-                      aria-label="Lọc theo khu vực"
-                    >
-                      <button
-                        type="button"
-                        className={`customer-area-pill ${selectedArea === 'ALL' ? 'is-active' : ''}`}
-                        onClick={() => setSelectedArea('ALL')}
-                      >
-                        Tất cả khu vực <span className="customer-chip-count">({totalCount})</span>
-                      </button>
-                      {availableRegions.map((region) => {
-                        const isSelected = selectedArea === region;
-                        return (
-                          <button
-                            key={region}
-                            type="button"
-                            className={`customer-area-pill ${isSelected ? 'is-active' : ''}`}
-                            onClick={() =>
-                              setSelectedArea((prev) => (prev === region ? 'ALL' : region))
-                            }
-                          >
-                            {region}{' '}
-                            <span className="customer-chip-count">
-                              ({regionCounts[region] || 0})
-                            </span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* Preserved in DOM for test compatibility */}
-            <div className="customer-filter-summary">
-              <span>Đang hiển thị:</span>
-              <strong>{displayedItems.length} kiosk</strong>
-            </div>
           </div>
         </aside>
 
@@ -559,7 +301,7 @@ export default function CustomerKioskLocator() {
                     <MapPin size={28} strokeWidth={1.8} />
                   </div>
                   <h3>Không tìm thấy kiosk nào</h3>
-                  <p>Hiện chưa có kiosk nào được kích hoạt trên hệ thống.</p>
+                  <p>Chưa có điểm nhận hoa để hiển thị.</p>
                 </div>
               )}
 
@@ -575,16 +317,18 @@ export default function CustomerKioskLocator() {
                     <p>
                       {keyword.trim()
                         ? `Không tìm thấy điểm đặt nào phù hợp với "${keyword.trim()}".`
-                        : 'Không tìm thấy điểm nhận hoa nào phù hợp với bộ lọc đã chọn.'}
+                        : 'Chưa có kiosk đủ địa chỉ và vị trí để chỉ đường.'}
                     </p>
-                    <Button
-                      variant="outline"
-                      className="customer-empty-reset-btn"
-                      onClick={handleResetFilters}
-                    >
-                      <RotateCcw size={14} aria-hidden="true" />
-                      <span>Đặt lại bộ lọc</span>
-                    </Button>
+                    {keyword.trim() && (
+                      <Button
+                        variant="outline"
+                        className="customer-empty-reset-btn"
+                        onClick={() => setKeyword('')}
+                      >
+                        <RotateCcw size={14} aria-hidden="true" />
+                        <span>Xóa từ khóa</span>
+                      </Button>
+                    )}
                   </div>
                 )}
 
@@ -597,41 +341,35 @@ export default function CustomerKioskLocator() {
                       const isOnline = isKioskActive(kiosk.status);
                       const isMaintenance = kiosk.status === 'MAINTENANCE';
                       const statusLabel = getKioskStatusLabel(kiosk.status);
-                      const hasCoordinates =
-                        isValidLatitude(kiosk.latitude) && isValidLongitude(kiosk.longitude);
-                      const directionsUrl =
-                        isValidLatitude(kiosk.latitude) && isValidLongitude(kiosk.longitude)
-                          ? buildGoogleMapsDirectionsUrl(kiosk.latitude, kiosk.longitude)
-                          : null;
+                      const directionsUrl = buildGoogleMapsDirectionsUrl(
+                        kiosk.latitude,
+                        kiosk.longitude,
+                      );
 
                       return (
                         <li
                           key={kiosk.id}
                           id={`kiosk-item-${kiosk.id}`}
-                          className={`customer-kiosk-item ${selectedKioskId === kiosk.id ? 'is-selected' : ''} ${!hasCoordinates ? 'is-unmapped' : ''}`}
+                          className={`customer-kiosk-item ${selectedKioskId === kiosk.id ? 'is-selected' : ''}`}
                         >
                           <div className="customer-item-card-inner">
                             <div className="customer-item-main">
                               <div className="customer-item-header">
                                 <div className="customer-item-title-row">
                                   <h3 className="customer-kiosk-name">
-                                    {hasCoordinates ? (
-                                      <button
-                                        type="button"
-                                        className="customer-btn-focus"
-                                        aria-pressed={selectedKioskId === kiosk.id}
-                                        aria-label={`Xem ${kiosk.name} trên bản đồ`}
-                                        onClick={() => {
-                                          setSelectedKioskId(kiosk.id);
-                                          setMobileTab('map');
-                                        }}
-                                      >
-                                        {kiosk.name}
-                                        <ArrowUpRight size={14} aria-hidden="true" />
-                                      </button>
-                                    ) : (
-                                      kiosk.name
-                                    )}
+                                    <button
+                                      type="button"
+                                      className="customer-btn-focus"
+                                      aria-pressed={selectedKioskId === kiosk.id}
+                                      aria-label={`Xem ${kiosk.name} trên bản đồ`}
+                                      onClick={() => {
+                                        setSelectedKioskId(kiosk.id);
+                                        setMobileTab('map');
+                                      }}
+                                    >
+                                      {kiosk.name}
+                                      <ArrowUpRight size={14} aria-hidden="true" />
+                                    </button>
                                   </h3>
                                   {distance !== null && (
                                     <span className="customer-kiosk-distance">
@@ -665,15 +403,8 @@ export default function CustomerKioskLocator() {
                                     aria-hidden="true"
                                     className="customer-icon-pin"
                                   />
-                                  <span>{kiosk.address || 'Chưa cập nhật địa chỉ cụ thể'}</span>
+                                  <span>{kiosk.address}</span>
                                 </p>
-
-                                {!hasCoordinates && (
-                                  <span className="customer-no-coords-note">
-                                    <MapPin size={12} aria-hidden="true" />
-                                    <span>Chưa có tọa độ trên bản đồ</span>
-                                  </span>
-                                )}
 
                                 <div className="customer-item-actions">
                                   <Link
@@ -684,24 +415,20 @@ export default function CustomerKioskLocator() {
                                     <span>Xem mẫu hoa</span>
                                   </Link>
 
-                                  {hasCoordinates && (
-                                    <div className="customer-item-action-subrow">
-                                      {directionsUrl && (
-                                        <a
-                                          href={directionsUrl}
-                                          target="_blank"
-                                          rel="noopener noreferrer"
-                                          className="customer-btn-directions"
-                                          title="Mở chỉ đường trên Google Maps"
-                                          aria-label={`Chỉ đường đến ${kiosk.name} trên Google Maps (mở tab mới)`}
-                                        >
-                                          <Navigation size={13} aria-hidden="true" />
-                                          <span>Chỉ đường</span>
-                                          <ArrowUpRight size={11} aria-hidden="true" />
-                                        </a>
-                                      )}
-                                    </div>
-                                  )}
+                                  <div className="customer-item-action-subrow">
+                                    <a
+                                      href={directionsUrl}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="customer-btn-directions"
+                                      title="Mở chỉ đường trên Google Maps"
+                                      aria-label={`Chỉ đường đến ${kiosk.name} trên Google Maps (mở tab mới)`}
+                                    >
+                                      <Navigation size={13} aria-hidden="true" />
+                                      <span>Chỉ đường</span>
+                                      <ArrowUpRight size={11} aria-hidden="true" />
+                                    </a>
+                                  </div>
                                 </div>
                               </div>
                             </div>
