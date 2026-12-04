@@ -24,7 +24,7 @@ function forecastWarning(message: string) {
   if (message.startsWith('Forecasts represent observed sales/invoice frequency'))
     return 'Số dự báo chỉ để tham khảo, có thể thấp hơn nhu cầu thực tế nếu từng hết hàng.';
   if (message.startsWith('Annual seasonality is not validated'))
-    return 'Dự báo chưa được kiểm chứng theo mùa hằng năm.';
+    return 'Các dịp lễ và nhu cầu từng năm có thể thay đổi, nên số bán thực tế có thể khác dự báo.';
   if (
     message ===
     'Some products have insufficient history (< 70 covered days or < 10 invoice observations) and return null forecasts.'
@@ -311,18 +311,22 @@ export default function SellerSeasonal({ session }: { session: Session }) {
                             </strong>
                           </div>
                         </div>
-                        {(item.explanation || item.forecastUnits != null) && (
-                          <details className="forecast-explanation">
-                            <summary>Xem cách ước tính</summary>
-                            {item.explanation && <p>{item.explanation}</p>}
-                            {item.forecastUnits != null && (
-                              <p>
-                                Giá trị dự báo trước khi làm tròn là{' '}
-                                {Number(item.forecastUnits).toLocaleString('vi-VN')} bó.
-                              </p>
-                            )}
-                          </details>
-                        )}
+                        <details className="forecast-explanation">
+                          <summary>Vì sao có kết quả này?</summary>
+                          {item.forecastUnits == null ? (
+                            <p>
+                              {display.emptyLabel === 'Chưa đủ dữ liệu'
+                                ? 'Mẫu này cần ít nhất 70 ngày theo dõi và 10 ngày có đơn. Bạn có thể chọn khoảng lịch sử dài hơn hoặc xem gợi ý bán theo dịp.'
+                                : 'Bạn có thể thử lại sau hoặc xem gợi ý bán theo dịp bên dưới.'}
+                            </p>
+                          ) : (
+                            <p>
+                              Hệ thống dựa vào những ngày mẫu này có đơn và số bó đã bán trong
+                              khoảng lịch sử bạn chọn để ước tính cho cả tháng. Dùng con số này để
+                              tham khảo khi chuẩn bị hàng.
+                            </p>
+                          )}
+                        </details>
                       </li>
                     );
                   })}
