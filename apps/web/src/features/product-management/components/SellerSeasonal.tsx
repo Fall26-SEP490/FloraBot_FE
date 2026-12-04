@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import { useState } from 'react';
 import { seasonalExcel } from '../seasonal-excel';
@@ -121,6 +121,7 @@ export default function SellerSeasonal({ session }: { session: Session }) {
       }
     },
   });
+  const rangeChanged = from !== range.from || to !== range.to;
   const warnings = [...new Set((forecast.data?.warnings ?? []).map(forecastWarning))];
   if (!sellerId) return <p role="alert">Tài khoản chưa liên kết với shop.</p>;
   return (
@@ -128,7 +129,7 @@ export default function SellerSeasonal({ session }: { session: Session }) {
       <div className="business-stack seller-seasonal">
         <section className="business-panel seasonal-sales-panel">
           <div className="business-heading">
-            <h2>Doanh số thực tế</h2>
+            <h2>Lịch sử bán hàng</h2>
             <div className="finance-actions">
               <Button
                 variant="outline"
@@ -180,9 +181,13 @@ export default function SellerSeasonal({ session }: { session: Session }) {
               </label>
             </div>
             <Button type="submit" className="seasonal-submit-btn">
-              Xem số liệu
+              Áp dụng khoảng ngày
             </Button>
           </form>
+          <p className="finance-muted">
+            Đang dùng lịch sử {displayVietnamDate(range.from)} – {displayVietnamDate(range.to)}.
+            {rangeChanged && ' Bấm Áp dụng khoảng ngày để dùng khoảng ngày mới.'}
+          </p>
           {sales.isPending ? (
             <p role="status">Đang tải số liệu…</p>
           ) : sales.isError ? (
@@ -196,31 +201,34 @@ export default function SellerSeasonal({ session }: { session: Session }) {
                     <strong>{sales.data.totalInvoices}</strong>
                   </div>
                   <div>
-                    <span>Số bó</span>
+                    <span>Số bó đã bán</span>
                     <strong>{sales.data.totalUnits}</strong>
                   </div>
                 </div>
                 {(sales.data.products ?? []).length ? (
-                  <div className="business-table-scroll">
-                    <table className="business-table">
-                      <thead>
-                        <tr>
-                          <th>Mẫu hoa</th>
-                          <th>Hóa đơn</th>
-                          <th>Số bó</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {(sales.data.products ?? []).map((item) => (
-                          <tr key={item.productId}>
-                            <td>{item.name}</td>
-                            <td>{item.totalInvoices}</td>
-                            <td>{item.totalUnits}</td>
+                  <details className="seasonal-sales-details">
+                    <summary>Xem doanh số từng mẫu</summary>
+                    <div className="business-table-scroll">
+                      <table className="business-table">
+                        <thead>
+                          <tr>
+                            <th>Mẫu hoa</th>
+                            <th>Hóa đơn</th>
+                            <th>Số bó</th>
                           </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
+                        </thead>
+                        <tbody>
+                          {(sales.data.products ?? []).map((item) => (
+                            <tr key={item.productId}>
+                              <td>{item.name}</td>
+                              <td>{item.totalInvoices}</td>
+                              <td>{item.totalUnits}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </details>
                 ) : (
                   <p>Chưa có giao dịch trong khoảng ngày này.</p>
                 )}
@@ -229,10 +237,9 @@ export default function SellerSeasonal({ session }: { session: Session }) {
           )}
         </section>
         <section className="business-panel seasonal-forecast-panel">
-          <h2>Dự báo nhu cầu</h2>
+          <h2>Dự báo số bó bán theo tháng</h2>
           <p className="finance-muted">
-            Ước tính từ doanh số {displayVietnamDate(range.from)} – {displayVietnamDate(range.to)}.
-            Nếu chưa đủ lịch sử, bạn vẫn có thể xem gợi ý bán theo dịp.
+            Chọn tháng bạn muốn lên kế hoạch. Số dự báo là ước tính cho cả tháng.
           </p>
           <div className="business-inline seasonal-forecast-form">
             <label className="seasonal-date-label" htmlFor="seasonal-month">
@@ -253,12 +260,78 @@ export default function SellerSeasonal({ session }: { session: Session }) {
             </label>
             <Button
               className="seasonal-submit-btn"
-              disabled={forecast.isPending || sales.isPending || !forecastMonth}
+              disabled={forecast.isPending || sales.isPending || rangeChanged || !forecastMonth}
               onClick={() => forecast.mutate()}
             >
-              {forecast.isPending ? 'Đang tính…' : 'Xem dự báo'}
+              {forecast.isPending ? 'Đang tính…' : 'Tính dự báo'}
             </Button>
           </div>
+          {forecast.isError && (
+            <p role="alert">
+              {forecast.error.name === 'TimeoutError'
+                ? 'Dự báo mất nhiều thời gian hơn dự kiến. Bạn có thể xem gợi ý theo dịp hoặc thử tính lại.'
+                : forecast.error.message}
+            </p>
+          )}
+          {forecast.isPending && <p role="status">Đang tạo dự báo…</p>}
+          {forecast.data && (
+            <>
+              <p>
+                Dự kiến bán trong kỳ {displayVietnamDate(forecast.data.forecastStart)} –{' '}
+                {displayVietnamDate(forecast.data.forecastEnd)}
+              </p>
+              {warnings.length > 0 && (
+                <details className="seasonal-forecast-notes">
+                  <summary>Điều kiện và giới hạn dự báo</summary>
+                  {warnings.map((warning) => (
+                    <p key={warning}>{warning}</p>
+                  ))}
+                </details>
+              )}
+              {forecast.data.products.length > 0 ? (
+                <ul className="seasonal-result-list" aria-label="Dự báo theo mẫu hoa">
+                  {forecast.data.products.map((item) => {
+                    const display = forecastDisplay(item, forecast.data.warnings ?? []);
+                    return (
+                      <li key={item.productId}>
+                        <div className="seasonal-result-top">
+                          <div>
+                            <h3>{item.name}</h3>
+                            <p className="finance-muted">
+                              Lịch sử · {item.observedUnits} bó đã bán · {item.observedInvoiceCount}{' '}
+                              hóa đơn
+                            </p>
+                          </div>
+                          <div className="seasonal-result-estimate">
+                            <span>Dự kiến bán</span>
+                            <strong>
+                              {item.forecastUnits == null
+                                ? display.emptyLabel
+                                : `≈ ${Math.round(Number(item.forecastUnits)).toLocaleString('vi-VN')} bó`}
+                            </strong>
+                          </div>
+                        </div>
+                        {(item.explanation || item.forecastUnits != null) && (
+                          <details className="forecast-explanation">
+                            <summary>Xem cách ước tính</summary>
+                            {item.explanation && <p>{item.explanation}</p>}
+                            {item.forecastUnits != null && (
+                              <p>
+                                Giá trị dự báo trước khi làm tròn là{' '}
+                                {Number(item.forecastUnits).toLocaleString('vi-VN')} bó.
+                              </p>
+                            )}
+                          </details>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              ) : (
+                <p>Chưa có mẫu hoa để dự báo.</p>
+              )}
+            </>
+          )}
           <section className="seasonal-selling-ideas" aria-labelledby="seasonal-selling-title">
             <h3 id="seasonal-selling-title">Gợi ý bán theo dịp</h3>
             {advice.isPending ? (
@@ -308,75 +381,6 @@ export default function SellerSeasonal({ session }: { session: Session }) {
               </>
             )}
           </section>
-          {forecast.isError && (
-            <p role="alert">
-              {forecast.error.name === 'TimeoutError'
-                ? 'Dự báo mất nhiều thời gian hơn dự kiến. Bạn có thể xem gợi ý theo dịp hoặc thử tính lại.'
-                : forecast.error.message}
-            </p>
-          )}
-          {forecast.isPending && <p role="status">Đang tạo dự báo…</p>}
-          {forecast.data && (
-            <>
-              <p>
-                Giai đoạn dự báo: {displayVietnamDate(forecast.data.forecastStart)} –{' '}
-                {displayVietnamDate(forecast.data.forecastEnd)}
-              </p>
-              {warnings.length > 0 && (
-                <div className="seasonal-forecast-notes" aria-label="Lưu ý dự báo">
-                  {warnings.map((warning) => (
-                    <p key={warning}>{warning}</p>
-                  ))}
-                </div>
-              )}
-              <div className="business-table-scroll">
-                <table className="business-table">
-                  <thead>
-                    <tr>
-                      <th>Mẫu hoa</th>
-                      <th>Đã bán</th>
-                      <th>Hóa đơn</th>
-                      <th>Dự báo số bó</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {forecast.data.products.map((item) => (
-                      <tr key={item.productId}>
-                        <td>
-                          <strong>{item.name}</strong>
-                          {item.explanation && (
-                            <details
-                              className="forecast-explanation"
-                              open={forecastDisplay(item).aiComment || undefined}
-                            >
-                              <summary>
-                                {forecastDisplay(item).aiComment
-                                  ? 'Nhận xét AI'
-                                  : 'Giải thích dự báo'}
-                              </summary>
-                              <p>{item.explanation}</p>
-                            </details>
-                          )}
-                        </td>
-                        <td>{item.observedUnits}</td>
-                        <td>{item.observedInvoiceCount}</td>
-                        <td className="finance-money">
-                          {item.forecastUnits == null ? (
-                            <span className="finance-muted">
-                              {forecastDisplay(item, forecast.data.warnings ?? []).emptyLabel}
-                            </span>
-                          ) : (
-                            Number(item.forecastUnits).toLocaleString('vi-VN')
-                          )}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-                {forecast.data.products.length === 0 && <p>Chưa có mẫu hoa để dự báo.</p>}
-              </div>
-            </>
-          )}
         </section>
       </div>
     </RefreshRegion>
