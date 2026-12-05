@@ -138,6 +138,15 @@ export default function FlowerTypesCarousel() {
         className="home-occasions-carousel"
         role="region"
         aria-label="Danh sách loại hoa"
+        onFocus={(event) => {
+          if (event.target.matches('.occasion-item:focus-visible')) {
+            event.target.scrollIntoView({
+              block: 'nearest',
+              inline: 'nearest',
+              behavior: 'instant',
+            });
+          }
+        }}
         onTouchStart={() => {
           touching.current = true;
         }}

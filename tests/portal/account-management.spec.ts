@@ -191,7 +191,7 @@ test.describe('Account Management UI - Multi-Role, Hierarchy & Security', () => 
 
     // 1. Verify heading & stats
     await expect(
-      page.getByRole('heading', { level: 2, name: 'Đội ngũ quản lý vận hành' }),
+      page.getByRole('heading', { level: 1, name: 'Quản lý vận hành', exact: true }),
     ).toBeVisible();
     await expect(page.getByText('Tổng số Quản lý vận hành')).toBeVisible();
     await expect(
@@ -361,7 +361,7 @@ test.describe('Account Management UI - Multi-Role, Hierarchy & Security', () => 
     await page.goto('/operations/technicians');
 
     await expect(
-      page.getByRole('heading', { level: 2, name: 'Danh sách kỹ thuật viên' }),
+      page.getByRole('heading', { level: 1, name: 'Quản lý kỹ thuật viên' }),
     ).toBeVisible();
     const table = page.getByRole('table', { name: 'Danh sách kỹ thuật viên' });
     await expect(table.getByRole('row').filter({ hasText: 'Trần Kỹ Thuật Viên' })).toBeVisible();
@@ -563,7 +563,7 @@ test.describe('Account Management UI - Multi-Role, Hierarchy & Security', () => 
 
       await page.goto('/admin/managers');
       await expect(
-        page.getByRole('heading', { level: 2, name: 'Đội ngũ quản lý vận hành' }),
+        page.getByRole('heading', { level: 1, name: 'Quản lý vận hành', exact: true }),
       ).toBeVisible();
 
       // Check WCAG accessibility

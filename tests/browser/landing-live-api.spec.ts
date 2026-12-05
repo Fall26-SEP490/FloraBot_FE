@@ -1,21 +1,21 @@
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { fixture } from './landing-test-data';
-const mockOrigin = 'http://127.0.0.1:9473';
+const mockOrigin = `http://127.0.0.1:${process.env.LANDING_FIXTURE_PORT || '9473'}`;
 const tile = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
   'base64',
 );
 test.beforeEach(async ({ request, page }) => {
-  await request.post(`${mockOrigin}/__test/state`, { data: { reset: true } });
+  await expect(
+    await request.post(`${mockOrigin}/__test/state`, { data: { reset: true } }),
+  ).toBeOK();
   await page.route('https://tile.openstreetmap.org/**', (route) =>
     route.fulfill({ contentType: 'image/png', body: tile }),
   );
 });
 for (const width of [390, 1440])
-  test(`API prices, selection, shared map points, budget pagination and SEO at ${width}`, async ({
-    page,
-  }) => {
+  test(`API slot prices, catalog pagination and SEO at ${width}`, async ({ page }) => {
     await page.setViewportSize({ width, height: 1000 });
     await page.addInitScript(() => {
       Object.defineProperty(navigator, 'geolocation', {
@@ -28,68 +28,28 @@ for (const width of [390, 1440])
     });
     await page.goto('/');
     const pricing = page.locator('#goi-thue');
-    await expect(pricing.getByRole('heading', { name: fixture.packages[0].name })).toBeVisible();
     await expect(pricing).toContainText('770.000');
-    await expect(pricing).toContainText('7 ô');
-    await expect(pricing).toContainText('18 tháng');
-    await expect(pricing).not.toContainText('đ / tháng');
-    await expect(page.locator('#package')).toHaveValue('');
-    await pricing
-      .getByRole('link', { name: `Chọn ${fixture.packages[1].name}`, exact: true })
-      .click();
-    await expect(page.locator('#package')).toHaveValue(fixture.packages[1].id);
-    await page.locator('#shop-name').fill('Hoa API');
-    await page.locator('#phone').fill('0901234567');
-    await page.locator('#area').fill('Hà Nội');
-    let submitted: unknown;
-    await page.route('**/api/sellers', async (route) => {
-      submitted = route.request().postDataJSON();
-      return route.fulfill({ status: 201, json: { id: 'fixture-only', status: 'PENDING' } });
-    });
-    await page.getByRole('button', { name: 'Đăng ký tư vấn', exact: true }).click();
-    await expect(page.locator('.form-status')).toContainText('Đã nhận đăng ký');
-    expect(submitted).toMatchObject({ packageId: fixture.packages[1].id, shopName: 'Hoa API' });
-    const list = page.locator('.location-list');
-    for (const kiosk of fixture.locations) {
-      await expect(list).toContainText(kiosk.address);
-      await expect(list.getByRole('link', { name: `Chỉ đường đến ${kiosk.name}` })).toHaveAttribute(
-        'href',
-        kiosk.directionsUrl,
-      );
-    }
-    await page.getByRole('button', { name: 'Mở bản đồ', exact: true }).click();
-    await expect(page.locator('.leaflet-interactive[data-kiosk-id]')).toHaveCount(
-      fixture.locations.length,
+    await expect(pricing).toContainText('1.999.000');
+    await expect(pricing.getByRole('link', { name: /Đăng ký thuê kiosk/ })).toHaveAttribute(
+      'href',
+      '/thue-kiosk',
     );
-    const listIds = await list
-      .locator('[data-kiosk-id]')
-      .evaluateAll((nodes) => nodes.map((n) => n.getAttribute('data-kiosk-id')).sort());
-    const markerIds = await page
-      .locator('.leaflet-interactive[data-kiosk-id]')
-      .evaluateAll((nodes) => nodes.map((n) => n.getAttribute('data-kiosk-id')).sort());
-    expect(markerIds).toEqual(listIds);
-    await expect(page.locator('.leaflet-tooltip')).toHaveCount(fixture.locations.length);
-    await expect(page.locator('#vi-tri')).not.toContainText('vị trí demo');
-    await expect(page.locator('#vi-tri')).not.toContainText('Quần đảo');
+    await expect(page.getByRole('link', { name: 'Tìm kiosk nhận hoa' })).toHaveAttribute(
+      'href',
+      '/tim-kiosk',
+    );
     const preview = page.locator('#mau-hoa');
-    await expect(preview.locator('.storefront-flower')).toHaveCount(3);
+    await expect(preview.locator('.storefront-flower')).toHaveCount(fixture.catalog.length);
     await expect(preview).toContainText('111.000');
     await expect(preview).toContainText('Shop API');
-    await expect(preview.locator('.storefront-flower img').first()).toHaveAttribute(
-      'src',
-      fixture.catalog[0].photo,
-    );
-    await expect(
-      preview.getByRole('navigation', { name: 'Chọn hoa theo ngân sách', exact: true }),
-    ).toHaveCount(1);
     await expect(
       preview.getByRole('link', { name: 'Xem tất cả mẫu', exact: true }),
     ).toHaveAttribute('href', '/dat-hoa');
-    await expect(preview).not.toContainText('còn bó');
-    const seo = JSON.parse(
-      (await page.locator('script[type="application/ld+json"]').textContent()) || '{}',
-    );
-    expect(JSON.stringify(seo)).not.toMatch(/"(?:Product|Offer)"/);
+    await expect(page).toHaveTitle(/FloraBot.*Đặt hoa/);
+    const structuredData = await page
+      .locator('script[type="application/ld+json"]')
+      .allTextContents();
+    expect(structuredData.join('\n')).not.toMatch(/"(?:Product|Offer)"/);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true,
     );
@@ -108,27 +68,31 @@ for (const endpoint of ['packages', 'locations', 'catalog'])
       page,
       request,
     }) => {
-      await request.post(`${mockOrigin}/__test/state`, { data: { [endpoint]: mode } });
+      await expect(
+        await request.post(`${mockOrigin}/__test/state`, { data: { [endpoint]: mode } }),
+      ).toBeOK();
       await page.goto('/');
       await expect(
-        page.getByRole('heading', { name: 'Một bó hoa, thật nhiều thương.' }),
+        page.getByRole('heading', { name: 'Một bó hoa, nhiều yêu thương.' }),
       ).toBeVisible();
       if (endpoint === 'packages') {
         await expect(page.locator('#goi-thue')).toContainText(
-          mode === 'empty' ? 'Hiện chưa có gói thuê' : 'Chưa tải được gói thuê',
+          mode === 'empty' ? 'Chưa có bảng giá' : 'Chưa tải được bảng giá thuê ô',
         );
-        await expect(page.locator('#package')).toBeDisabled();
         await expect(
-          page.getByRole('button', { name: 'Đăng ký tư vấn', exact: true }),
-        ).toBeDisabled();
-        await expect(page.locator('.location-list')).toContainText(fixture.locations[0].name);
+          page.locator('#goi-thue').getByRole('link', { name: /Đăng ký thuê kiosk/ }),
+        ).toHaveCount(0);
+        await expect(page.locator('#mau-hoa')).toContainText(fixture.catalog[0].name);
       } else if (endpoint === 'locations') {
-        await expect(page.locator('#vi-tri')).toContainText(
-          mode === 'empty' ? 'Chưa có kiosk' : 'Chưa tải được địa điểm',
-        );
-        await expect(page.locator('.location-list li')).toHaveCount(0);
-        await expect(page.getByRole('button', { name: 'Mở bản đồ', exact: true })).toBeDisabled();
-        await expect(page.locator('#goi-thue')).toContainText(fixture.packages[0].name);
+        await expect(page.locator('#goi-thue')).toContainText('770.000');
+        await page.getByRole('link', { name: 'Tìm kiosk nhận hoa' }).click();
+        await expect(page).toHaveURL(/\/tim-kiosk$/);
+        await expect(
+          page.getByText(
+            mode === 'empty' ? 'Chưa có điểm nhận hoa để hiển thị.' : 'Fixture unavailable',
+          ),
+        ).toBeVisible({ timeout: 10_000 });
+        await expect(page.locator('.customer-kiosk-item')).toHaveCount(0);
       } else {
         await expect(page.locator('#mau-hoa')).toContainText(
           mode === 'empty' ? 'Hiện chưa có mẫu hoa' : 'Chưa tải được mẫu hoa',
@@ -148,7 +112,7 @@ for (const endpoint of ['packages', 'locations', 'catalog'])
       }
     });
 
-test('Loading packages/catalog blocks fake selection and resolves to a real API packageId', async ({
+test('Loading pricing/catalog hides the rental action until slot prices arrive', async ({
   page,
 }) => {
   let releasePackages = () => {};
@@ -161,91 +125,93 @@ test('Loading packages/catalog blocks fake selection and resolves to a real API 
   });
   await page.route('**/api/kiosk-packages', async (route) => {
     await packagesGate;
-    return route.fulfill({ json: fixture.packages });
+    return route.fulfill({ json: fixture.slotPricing });
   });
   await page.route('**/api/shop/catalog?**', async (route) => {
     await flowersGate;
     return route.fulfill({ json: { items: fixture.catalog, page: 1, hasMore: false } });
   });
   await page.goto('/');
-  await expect(page.locator('#goi-thue').getByRole('status')).toContainText('Đang tải gói thuê');
-  await expect(page.locator('#mau-hoa').getByRole('status')).toContainText('Đang tải mẫu hoa');
-  await expect(page.locator('#package')).toBeDisabled();
-  await expect(page.locator('#package')).toHaveValue('');
+  const pricing = page.locator('#goi-thue');
+  const applyLink = pricing.getByRole('link', { name: /Đăng ký thuê kiosk/ });
+  await expect(pricing.getByRole('status')).toContainText('Đang tải bảng giá');
+  await expect(
+    page.locator('#mau-hoa').getByRole('status', { name: 'Đang tải danh mục hoa' }),
+  ).toBeVisible();
+  await expect(applyLink).toHaveCount(0);
   releasePackages();
   releaseFlowers();
-  await page.getByRole('link', { name: `Chọn ${fixture.packages[0].name}`, exact: true }).click();
-  await expect(page.locator('#package')).toHaveValue(fixture.packages[0].id);
+  await expect(pricing).toContainText('770.000');
+  await expect(pricing).toContainText('1.999.000');
+  await expect(applyLink).toHaveAttribute('href', '/thue-kiosk');
+  await expect(page.locator('#mau-hoa')).toContainText(fixture.catalog[0].name);
 });
 
-test('Server-rendered addresses and directions remain usable without JavaScript', async ({
+test('Server-rendered kiosk and catalog links remain usable without JavaScript', async ({
   browser,
   baseURL,
 }) => {
-  const context = await browser.newContext({ javaScriptEnabled: false });
-  const page = await context.newPage();
-  await page.goto(baseURL || 'http://127.0.0.1:3034');
-  await expect(page.locator('.location-list li')).toHaveCount(fixture.locations.length);
-  for (const kiosk of fixture.locations) {
-    await expect(page.locator('.location-list')).toContainText(kiosk.address);
-    await expect(page.getByRole('link', { name: `Chỉ đường đến ${kiosk.name}` })).toHaveAttribute(
+  const context = await browser.newContext({ javaScriptEnabled: false, baseURL });
+  try {
+    const page = await context.newPage();
+    await page.goto('/');
+    const navigation = page.getByRole('navigation', { name: 'Điều hướng chính' });
+    await expect(navigation.getByRole('link', { name: 'Vị trí tủ' })).toHaveAttribute(
       'href',
-      kiosk.directionsUrl,
+      '/tim-kiosk',
     );
+    await expect(navigation.getByRole('link', { name: 'Hoa đặt trước' })).toHaveAttribute(
+      'href',
+      '/dat-hoa',
+    );
+  } finally {
+    await context.close();
   }
-  await context.close();
 });
 
-test('Map tile failure keeps the shared address list and directions', async ({ page }) => {
+test('Map tile failure keeps kiosk addresses and directions usable', async ({ page }) => {
   await page.route('https://tile.openstreetmap.org/**', (route) => route.abort());
-  await page.goto('/');
-  await page.getByRole('button', { name: 'Mở bản đồ', exact: true }).click();
-  await expect(page.locator('.map-panel').getByRole('status')).toContainText(
-    'Danh sách địa chỉ và liên kết chỉ đường vẫn dùng được.',
+  await page.route(/https:\/\/[^/]*\.goong\.io\//, (route) => route.fulfill({ status: 403 }));
+  await page.goto('/tim-kiosk');
+  for (const kiosk of fixture.locations) {
+    const item = page.locator(`#kiosk-item-${kiosk.id}`);
+    await expect(item).toContainText(kiosk.address);
+  }
+  await expect(page.locator('.customer-kiosk-item').first()).toContainText(
+    fixture.locations[0].name,
   );
-  await expect(page.locator('.location-list li')).toHaveCount(fixture.locations.length);
+  await expect(page.getByRole('link', { name: /Chỉ đường/ }).first()).toHaveAttribute(
+    'href',
+    /google.com\/maps/,
+  );
+  await expect(page.locator('.kiosk-map-tile-warning')).toBeVisible();
 });
 
-test('Location retry has an accessible loading state and recovers without changing prices', async ({
-  page,
-  request,
-}) => {
-  await request.post(`${mockOrigin}/__test/state`, { data: { locations: 'error' } });
-  await page.goto('/');
-  let release = () => {};
-  const gate = new Promise<void>((resolve) => {
-    release = resolve;
-  });
-  await page.route('**/api/kiosk-locations', async (route) => {
-    await gate;
-    return route.fulfill({ json: fixture.locations });
-  });
-  await page.getByRole('button', { name: 'Tải lại địa điểm', exact: true }).click();
-  await expect(page.locator('#vi-tri').getByRole('status')).toContainText('Đang tải vị trí kiosk');
-  await expect(page.locator('#goi-thue')).toContainText(fixture.packages[0].name);
-  release();
-  await expect(page.locator('.location-list li')).toHaveCount(fixture.locations.length);
+test('Kiosk retry recovers after a failed directory request', async ({ page, request }) => {
+  await expect(
+    await request.post(`${mockOrigin}/__test/state`, { data: { locations: 'error' } }),
+  ).toBeOK();
+  await page.goto('/tim-kiosk');
+  const error = page.getByRole('alert').filter({ hasText: 'Fixture unavailable' });
+  await expect(error).toBeVisible({ timeout: 10_000 });
+  await expect(
+    await request.post(`${mockOrigin}/__test/state`, { data: { locations: 'success' } }),
+  ).toBeOK();
+  await error.getByRole('button', { name: 'Thử lại' }).click();
+  await expect(page.locator('.customer-kiosk-item')).toHaveCount(fixture.locations.length);
 });
 
-test('Preview remains available when full catalog loading fails and the user retries', async ({
-  page,
-}) => {
+test('Homepage catalog retries when the second page fails', async ({ page, request }) => {
+  await expect(
+    await request.post(`${mockOrigin}/__test/state`, { data: { catalogSecondPage: 'error' } }),
+  ).toBeOK();
   await page.goto('/');
   const preview = page.locator('#mau-hoa');
-  await expect(preview.locator('.storefront-flower')).toHaveCount(3);
-  await page.route(
-    '**/api/shop/catalog?page=2&search=',
-    (route) => route.fulfill({ status: 503, json: { detail: 'retry test' } }),
-    { times: 1 },
-  );
-  await preview.getByRole('link', { name: 'Xem tất cả mẫu', exact: true }).click();
+  await expect(preview.getByRole('alert')).toContainText('Chưa tải được mẫu hoa');
   await expect(
-    page.getByRole('heading', { name: 'Chưa tải được danh mục hoa', exact: true }),
-  ).toBeVisible();
-  await page.goBack();
-  await expect(preview.locator('.storefront-flower')).toHaveCount(3);
-  await expect(preview).toContainText(fixture.catalog[0].name);
-  await preview.getByRole('link', { name: 'Xem tất cả mẫu', exact: true }).click();
-  await expect(page.locator('.flower-card')).toHaveCount(fixture.catalog.length);
-  await expect(page.locator('.flower-catalog')).toContainText('Mẫu API 4');
+    await request.post(`${mockOrigin}/__test/state`, { data: { catalogSecondPage: 'success' } }),
+  ).toBeOK();
+  await preview.getByRole('button', { name: 'Tải lại mẫu hoa trên trang chủ' }).click();
+  await expect(preview.locator('.storefront-flower')).toHaveCount(fixture.catalog.length);
+  await expect(preview).toContainText(fixture.catalog.at(-1)!.name);
 });

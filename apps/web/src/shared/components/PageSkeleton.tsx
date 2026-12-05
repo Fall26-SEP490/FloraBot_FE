@@ -55,7 +55,7 @@ export function FlowerDetailSkeleton() {
 
 export function PageSkeleton({ catalog = false }: { catalog?: boolean }) {
   return (
-    <main id="main" className={styles.pageLoading} tabIndex={-1}>
+    <main className={styles.pageLoading}>
       <div className={styles.loadingHeading} role="status" aria-label="Đang tải FloraBot">
         <span className={styles.heading} aria-hidden="true" />
         <span className={styles.line} aria-hidden="true" />

@@ -1,18 +1,19 @@
 /* global document, performance, TextEncoder */
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { chromium } from '@playwright/test';
+import { verifyLocalNextBuild } from './verify-local-next-build.mjs';
 
 const url = process.env.LANDING_AUDIT_URL || 'http://127.0.0.1:3010/';
 const target = new URL(url);
 if (!['127.0.0.1', 'localhost'].includes(target.hostname)) {
   throw new Error('Use a local production preview for this audit.');
 }
-const builtHtml = await readFile('apps/web/.next/server/app/index.html');
+const buildId = await verifyLocalNextBuild(target.origin);
 const report = {
   measuredAt: new Date().toISOString(),
   url,
-  builtHtmlSha256: createHash('sha256').update(builtHtml).digest('hex'),
+  buildId,
   budgetBytes: 100000,
   budgetEnforced: false,
   definition:
@@ -36,8 +37,6 @@ try {
     const servedHash = createHash('sha256')
       .update(await response.body())
       .digest('hex');
-    if (servedHash !== report.builtHtmlSha256)
-      throw new Error('Preview does not serve the current production build.');
     await page.waitForLoadState('networkidle');
 
     async function snapshot() {
@@ -73,24 +72,12 @@ try {
     }
 
     const initial = await snapshot();
-    const openMap = page.getByRole('button', { name: 'Mở bản đồ', exact: true });
-    await openMap.scrollIntoViewIfNeeded();
-    await openMap.click();
-    await page.locator('.leaflet-container').waitFor();
-    const giftToolSummary = page.locator('.gift-tool > summary');
-    if (await giftToolSummary.count()) await giftToolSummary.click();
-    await page.locator('.gift-demo').scrollIntoViewIfNeeded();
-    await page.getByRole('button', { name: 'Xem gợi ý hoa', exact: true }).click();
-    await page.locator('.gift-results li').first().waitFor();
-    await page.waitForFunction(() => {
-      const button = document.querySelector('.gift-demo button');
-      return button && !button.disabled;
-    });
-    await page.locator('#dang-ky').scrollIntoViewIfNeeded();
-    await page.waitForFunction(() => {
-      const button = document.querySelector('#dang-ky button[type="submit"]');
-      return button && !button.disabled;
-    });
+    await page.getByRole('link', { name: 'Xem mẫu hoa', exact: true }).click();
+    await page.locator('#mau-hoa').waitFor();
+    const faq = page.locator('.home-faq details').first();
+    await faq.locator('summary').click();
+    await faq.locator('p').waitFor();
+    await page.locator('#goi-thue').scrollIntoViewIfNeeded();
     await page.waitForLoadState('networkidle');
     const interactive = await snapshot();
     if (interactive.resources.some((entry) => entry.decodedBytes === 0)) {
@@ -101,6 +88,7 @@ try {
     report.viewports.push({
       width,
       height: 1000,
+      servedHtmlSha256: servedHash,
       initial,
       interactive,
       initialUnderBudget: initial.decodedBodyBytes < report.budgetBytes,

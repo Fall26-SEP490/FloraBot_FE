@@ -531,7 +531,7 @@ html {
 .footer-col nav a {
   display: inline-flex;
   align-items: center;
-  min-height: 40px;
+  min-height: 44px;
   font-size: 13.5px;
   color: #4a5c4d;
   text-decoration: none;

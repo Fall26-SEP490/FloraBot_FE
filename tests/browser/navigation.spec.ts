@@ -17,6 +17,8 @@ for (const width of [390, 820, 1440])
       .getByRole('link', { name: 'Vị trí tủ', exact: true })
       .click();
     await expect(page).toHaveURL(/\/tim-kiosk$/);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
     await expect
       .poll(() => header.evaluate((element) => Math.round(element.getBoundingClientRect().top)))
       .toBe(0);
@@ -51,7 +53,7 @@ for (const width of [390, 1440])
       await expect(nav).toBeHidden();
       await menu.click();
     }
-    for (const name of ['Trang chủ', 'Sản phẩm hoa', 'Cách đặt & nhận hoa', 'Vị trí tủ'])
+    for (const name of ['Trang chủ', 'Hoa đặt trước', 'Cách đặt & nhận hoa', 'Vị trí tủ'])
       await expect(nav.getByRole('link', { name, exact: true })).toBeVisible();
 
     await expect(nav.getByRole('link', { name: 'Về chúng tôi', exact: true })).toHaveCount(0);

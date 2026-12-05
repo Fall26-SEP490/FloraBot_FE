@@ -24,7 +24,7 @@ const server = createServer(async (req, res) => {
   const key =
     url.pathname === '/api/kiosk-packages'
       ? 'packages'
-      : url.pathname === '/api/kiosk-locations'
+      : ['/api/kiosk-locations', '/api/kiosks'].includes(url.pathname)
         ? 'locations'
         : url.pathname === '/api/shop/catalog'
           ? 'catalog'
@@ -34,8 +34,24 @@ const server = createServer(async (req, res) => {
     await new Promise((resolve) => setTimeout(resolve, state[key + 'Delay']));
   const mode = state[key] || 'success';
   if (mode === 'error') return send(503, { detail: 'Fixture unavailable' });
+  if (key === 'packages') {
+    return send(
+      200,
+      mode === 'empty'
+        ? {
+            ...data.slotPricing,
+            walkInAnnualPrice: null,
+            preorderAnnualPrice: null,
+            configured: false,
+            version: 0,
+          }
+        : data.slotPricing,
+    );
+  }
   if (key === 'catalog') {
     const page = Number(url.searchParams.get('page') || '1');
+    if (page === 2 && state.catalogSecondPage === 'error')
+      return send(503, { detail: 'Fixture page unavailable' });
     return send(200, {
       items: mode === 'empty' ? [] : page === 1 ? data.catalog.slice(0, 3) : data.catalog.slice(3),
       page,
