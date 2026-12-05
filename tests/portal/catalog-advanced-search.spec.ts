@@ -17,6 +17,13 @@ async function mockCatalog(page: Page) {
       preorderAvailable: false,
     },
     {
+      name: 'Bó lụa Trăng Sáng',
+      tags: ['flower:rose', 'color:white'],
+      occasion: 'Sinh nhật',
+      price: 180000,
+      preorderAvailable: true,
+    },
+    {
       name: 'Bó len Vườn Nhỏ',
       tags: ['flower:tulip', 'color:pink', 'occasion:GRADUATION'],
       price: 222222,
@@ -56,9 +63,9 @@ for (const width of [390, 1440]) {
     await expect(flower).toContainText('Tất cả loại hoa');
     await expect(page).not.toHaveURL(/flower%3Asunflower|flower:sunflower/);
     if (width <= 960) await page.getByRole('button', { name: 'Áp dụng bộ lọc' }).click();
-    await expect(page.locator('.flower-card')).toHaveCount(2);
+    await expect(page.locator('.flower-card')).toHaveCount(3);
   });
-  test(`Quick purchase, budget and occasion filters work together at ${width}px`, async ({
+  test(`Available products, budget and occasion filters work together at ${width}px`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height: 900 });
@@ -69,19 +76,17 @@ for (const width of [390, 1440]) {
 
     const sidebar = page.getByRole('complementary', { name: 'Bộ lọc sản phẩm' });
     if (width <= 960) await page.getByRole('button', { name: 'Bộ lọc', exact: true }).click();
-    const available = sidebar.getByRole('checkbox', { name: 'Còn nhận đặt trước', exact: true });
     const prices = sidebar.getByRole('group', { name: 'Khoảng giá', exact: true });
     const occasions = sidebar.getByRole('group', { name: 'Dịp tặng', exact: true });
-    await expect(available).not.toBeChecked();
     await expect(prices.getByRole('radio')).toHaveCount(4);
     await expect(occasions.getByRole('checkbox')).toHaveCount(2);
-    await available.click();
-    await expect(page).toHaveURL(/preorder=1/);
-    await expect(available).toBeChecked();
-    await expect(cards).toHaveCount(2);
+    await expect(page.getByRole('heading', { name: 'Bó lụa Thanh Hà', exact: true })).toHaveCount(
+      0,
+    );
 
     await prices.getByRole('radio', { name: /^100\.000 – 200\.000 đ/ }).click();
-    await expect(cards).toHaveCount(0);
+    await expect(cards).toHaveCount(1);
+    await expect(cards.first()).toContainText('Bó lụa Trăng Sáng');
     await prices.getByRole('radio', { name: /^Dưới 100\.000 đ/ }).click();
     await expect(page).toHaveURL(/price=under100/);
     await occasions.getByRole('checkbox', { name: /Sinh nhật/ }).click();
@@ -91,7 +96,7 @@ for (const width of [390, 1440]) {
 
     if (width <= 960) await page.getByRole('button', { name: 'Áp dụng bộ lọc' }).click();
     const advanced = page.locator('details.catalog-advanced-search');
-    await advanced.getByText('Tìm kiếm nâng cao', { exact: true }).click();
+    await page.getByRole('button', { name: 'Tìm kiếm nâng cao', exact: true }).click();
     await expect(advanced.getByRole('checkbox', { name: 'Sinh nhật', exact: true })).toBeChecked();
     await page.reload();
     await expect(cards).toHaveCount(1);
@@ -99,7 +104,6 @@ for (const width of [390, 1440]) {
 
     if (width <= 960) await page.getByRole('button', { name: 'Bộ lọc', exact: true }).click();
     await sidebar.getByRole('button', { name: 'Đặt lại bộ lọc' }).click();
-    await expect(available).not.toBeChecked();
     await expect(cards).toHaveCount(3);
     await expect(page).toHaveURL(/\/dat-hoa$/);
   });
@@ -111,7 +115,7 @@ for (const width of [390, 1440]) {
     await page.goto('/dat-hoa');
     await expect(page.locator('.flower-card')).toHaveCount(3);
     const advanced = page.locator('details.catalog-advanced-search');
-    const trigger = advanced.getByText('Tìm kiếm nâng cao', { exact: true });
+    const trigger = page.getByRole('button', { name: 'Tìm kiếm nâng cao', exact: true });
     const flowerTypes = advanced.getByRole('group', { name: 'Loại hoa', exact: true });
     await expect(trigger).toBeVisible();
     await expect(flowerTypes).toBeHidden();
@@ -155,7 +159,7 @@ for (const width of [390, 1440]) {
     await expect(flowerTypes).toBeHidden();
     await search.press('Enter');
     await expect(page.locator('.flower-card')).toHaveCount(2);
-    await expect(advanced).toBeVisible();
+    await expect(advanced).toBeHidden();
     await expect(advanced.getByRole('group', { name: 'Màu sắc' })).toBeHidden();
 
     await trigger.click();
@@ -164,7 +168,7 @@ for (const width of [390, 1440]) {
     await expect(page.locator('.flower-card')).toHaveCount(1);
     await expect(page.getByRole('heading', { name: 'Bó lụa An Nhiên' })).toBeVisible();
     await expect(search).toHaveValue('Bó lụa');
-    await expect(advanced).toBeVisible();
+    await expect(advanced).toBeHidden();
     await page.getByRole('button', { name: 'Bỏ tag Hồng', exact: true }).click();
     await expect(page.locator('.flower-card')).toHaveCount(2);
 
@@ -203,7 +207,7 @@ for (const width of [390, 1440]) {
     await expect(search).toHaveValue('');
     await expect(page.locator('.flower-card')).toHaveCount(1);
     await expect(page.getByRole('heading', { name: 'Bó lụa An Nhiên' })).toBeVisible();
-    await expect(advanced).toBeVisible();
+    await expect(advanced).toBeHidden();
 
     await page.reload();
     await expect(page.locator('.flower-card')).toHaveCount(1);

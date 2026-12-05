@@ -46,13 +46,10 @@ test.describe('Real Auth Provider & Email OTP Flow (Mocked Network in Tests Only
     await expect(page.getByRole('heading', { name: 'Đăng nhập' })).toBeVisible();
 
     const unavailableBtn = page.getByRole('button', {
-      name: 'Đăng nhập Google hiện không khả dụng',
+      name: 'Google tạm thời không khả dụng',
     });
     await expect(unavailableBtn).toBeVisible();
     await expect(unavailableBtn).toBeDisabled();
-    await expect(
-      page.getByText('Đăng nhập Google tạm thời chưa được kích hoạt trên hệ thống.'),
-    ).toBeVisible();
 
     expect(promptCalled).toBe(false);
   });
@@ -71,7 +68,7 @@ test.describe('Real Auth Provider & Email OTP Flow (Mocked Network in Tests Only
     );
 
     await page.goto('/dang-ky');
-    await expect(page.getByRole('heading', { name: 'Tạo tài khoản FloraBot' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Tạo tài khoản' })).toBeVisible();
     await expect(
       page.getByText('Chức năng đăng ký tài khoản qua email hiện đang tạm tắt.'),
     ).toBeVisible();
@@ -301,7 +298,7 @@ test.describe('Real Auth Provider & Email OTP Flow (Mocked Network in Tests Only
     await page.route('**/api/shop/catalog**', (route) => route.fulfill({ json: [] }));
 
     await page.goto('/dang-ky');
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Tạo tài khoản FloraBot');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Tạo tài khoản');
 
     // Fill registration form
     await page.getByLabel('Họ và tên', { exact: true }).fill('Khách Đăng Ký');
@@ -366,7 +363,7 @@ test.describe('Real Auth Provider & Email OTP Flow (Mocked Network in Tests Only
 
     // 6. Test Back / Change Email button clears sensitive state
     await page.getByRole('button', { name: 'Đổi email hoặc quay lại' }).click();
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Tạo tài khoản FloraBot');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Tạo tài khoản');
     // Password cleared from form on cancel
     await expect(page.getByLabel('Mật khẩu', { exact: true })).toHaveValue('');
     // Email preserved for convenience

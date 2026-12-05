@@ -5,6 +5,7 @@ import AxeBuilder from '@axe-core/playwright';
 for (const width of [390, 1440]) {
   test(`home flower types match catalog filters at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 950 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.route('**/api/**', (route) => {
       const path = new URL(route.request().url()).pathname;
       if (path === '/api/auth/me') return route.fulfill({ status: 401, json: {} });
@@ -37,7 +38,9 @@ for (const width of [390, 1440]) {
     });
     await page.goto('/');
     await expect(page.getByRole('heading', { name: 'Chọn theo loại hoa' })).toBeVisible();
-    const homeLink = page.getByRole('link', { name: 'Xem mẫu Hoa hồng', exact: true });
+    const homeLink = page
+      .getByRole('region', { name: 'Danh sách loại hoa' })
+      .getByRole('link', { name: 'Hoa hồng', exact: true });
     await expect(homeLink).toHaveAttribute('href', '/dat-hoa?flower=rose');
     await page.screenshot({ path: `artifacts/home-flower-types-${width}.png`, fullPage: false });
     await homeLink.click();
@@ -46,11 +49,17 @@ for (const width of [390, 1440]) {
     const panel = page.getByRole('complementary', { name: 'Bộ lọc sản phẩm' });
     if (width === 390) await page.getByRole('button', { name: 'Bộ lọc', exact: true }).click();
     const flower = panel.getByRole('combobox', { name: 'Loại hoa' });
-    await expect(flower).toHaveValue('rose');
+    await expect(flower).toHaveText('Hoa hồng: còn 2 mẫu');
     await expect(panel.getByRole('combobox', { name: 'Dịp tặng' })).toHaveCount(0);
-    await expect(flower.locator('option[value="rose"]')).toHaveText('Hoa hồng: còn 2 mẫu');
-    await expect(flower.locator('option[value="lily"]')).toHaveCount(0);
-    const price = panel.getByRole('radio', { name: /^Dưới 300.000/ });
+    await flower.click();
+    const options = page.getByRole('listbox');
+    await expect(options.getByRole('option', { name: 'Hoa hồng: còn 2 mẫu' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    await expect(options.getByRole('option', { name: /^Hoa ly/ })).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    const price = panel.getByRole('radio', { name: /^Trên 200\.000 đ/ });
     await price.click();
     await expect(price).toBeChecked();
     await expect(panel.getByRole('radio', { name: /^Mua trực tiếp tại tủ/ })).toHaveCount(0);
@@ -67,13 +76,13 @@ for (const width of [390, 1440]) {
     await page.reload();
     await expect(page.locator('.flower-card')).toHaveCount(2);
     if (width === 390) await page.getByRole('button', { name: 'Bộ lọc', exact: true }).click();
-    await expect(flower).toHaveValue('rose');
+    await expect(flower).toHaveText('Hoa hồng: còn 2 mẫu');
     await chooseOption(flower, 'tulip');
     await expect(page).toHaveURL(/flower=tulip/);
     await expect(page.getByRole('heading', { name: 'Tulip hồng', exact: true })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Hoa hồng đỏ', exact: true })).toHaveCount(0);
     await page.goBack();
-    await expect(flower).toHaveValue('rose');
+    await expect(flower).toHaveText('Hoa hồng: còn 2 mẫu');
     await expect(page.locator('.flower-card')).toHaveCount(2);
 
     // Retired occasion links must not leave a hidden filter on the catalog.

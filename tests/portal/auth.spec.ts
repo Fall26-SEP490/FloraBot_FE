@@ -69,23 +69,28 @@ test('Anonymous guard, login validation, seller banner and logout', async ({ pag
     await route.fulfill(signedIn ? { json: seller } : { status: 401 });
   });
   await page.goto('/seller');
-  await expect(page).toHaveURL(/\/dang-nhap$/);
+  await expect(page).toHaveURL(/\/dang-nhap\?returnUrl=%2Fseller$/);
   await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
   await expect(page.getByLabel('Email', { exact: true })).toBeFocused();
-  await expect(page.getByText('Nhập email.', { exact: true })).toBeVisible();
+  await expect(page.getByLabel('Email', { exact: true })).toHaveAttribute('aria-invalid', 'true');
+  await expect(
+    page.getByRole('alert').filter({ hasText: 'Vui lòng nhập hoặc chọn thông tin này.' }),
+  ).toHaveCount(2);
   await page.getByLabel('Email', { exact: true }).fill('shop@example.com');
   await page.getByLabel('Mật khẩu', { exact: true }).fill('test-password');
   await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
   await expect(page).toHaveURL(/\/seller$/);
-  await expect(page.getByLabel('Trạng thái gói')).toContainText('Gói hết hạn ngày 1/10/2026');
+  await expect(page.getByLabel('Trạng thái gói')).toContainText('Kỳ thuê hết hạn ngày 1/10/2026');
   await page.goto('/admin');
   await expect(page).toHaveURL(/\/seller$/);
   await expect(page.getByRole('heading', { name: 'Tổng quan cửa hàng' })).toBeVisible();
-  await expect(page.getByText('Chào Tiệm Hoa Nhỏ,')).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Mở menu người dùng của Tiệm Hoa Nhỏ' }),
+  ).toBeVisible();
   await logoutFromWorkspace(page);
   await expect(page).toHaveURL(/\/dang-nhap$/);
   await page.goto('/seller');
-  await expect(page).toHaveURL(/\/dang-nhap$/);
+  await expect(page).toHaveURL(/\/dang-nhap\?returnUrl=%2Fseller$/);
 });
 
 test('Marketing header logout clears the session and performs a clean navigation', async ({
@@ -142,7 +147,7 @@ test('Admin redirected to its own workspace', async ({ page }) => {
   );
   await page.goto('/seller');
   await expect(page).toHaveURL(/\/admin$/);
-  await expect(page.getByText('Quản trị vận hành')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Tổng quan quản trị' })).toBeVisible();
   await expect(page.getByLabel('Trạng thái gói')).toHaveCount(0);
 });
 
@@ -179,15 +184,15 @@ test('Technician uses operations login and never enters administrator workspace'
     route.fulfill({ json: { items: [], page: 1, hasMore: false } }),
   );
   await page.goto('/technician');
-  await expect(page).toHaveURL(/\/admin\/login$/);
+  await expect(page).toHaveURL(/\/admin\/login\?returnUrl=%2Ftechnician$/);
   await page.getByLabel('Email', { exact: true }).fill('tech@example.com');
   await page.getByLabel('Mật khẩu', { exact: true }).fill('test-password');
   await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
   await expect(page).toHaveURL(/\/technician$/);
-  await expect(page.getByRole('heading', { name: 'Chào Kỹ thuật viên' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Công việc kỹ thuật', level: 1 })).toBeVisible();
   await page.goto('/admin');
   await expect(page).toHaveURL(/\/technician$/);
-  await expect(page.getByRole('heading', { name: 'Chào Kỹ thuật viên' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Công việc kỹ thuật', level: 1 })).toBeVisible();
   expect(privilegedRequests).toEqual([]);
   await logoutFromWorkspace(page);
   await expect(page).toHaveURL(/\/admin\/login$/);
@@ -226,7 +231,7 @@ test('Operations manager can sign out from the operations workspace', async ({ p
   await expect(page).toHaveURL(/\/admin\/login$/);
   expect(logoutCalls).toBe(1);
   await page.goto('/operations');
-  await expect(page).toHaveURL(/\/admin\/login$/);
+  await expect(page).toHaveURL(/\/admin\/login\?returnUrl=%2Foperations$/);
 });
 
 test('Refresh is attempted and invalid sessions return to login', async ({ page }) => {
@@ -237,7 +242,7 @@ test('Refresh is attempted and invalid sessions return to login', async ({ page 
     return route.fulfill({ status: 401 });
   });
   await page.goto('/seller');
-  await expect(page).toHaveURL(/\/dang-nhap$/);
+  await expect(page).toHaveURL(/\/dang-nhap\?returnUrl=%2Fseller$/);
   expect(refreshes).toBe(1);
 });
 
@@ -262,7 +267,7 @@ for (const width of [390, 1440]) {
     await page.screenshot({ path: `.impeccable/review/portal-login-${width}.png`, fullPage: true });
     await page.route('**/api/auth/me', (route) => route.fulfill({ json: seller }));
     await page.goto('/seller');
-    await expect(page.getByLabel('Trạng thái gói')).toContainText('Gói hết hạn ngày 1/10/2026');
+    await expect(page.getByLabel('Trạng thái gói')).toContainText('Kỳ thuê hết hạn ngày 1/10/2026');
     expect(
       (
         await new AxeBuilder({ page })
