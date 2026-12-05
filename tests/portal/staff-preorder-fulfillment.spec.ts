@@ -1,8 +1,12 @@
 import { expect, test } from '@playwright/test';
-import { chooseSelect } from '../fixtures/select';
 
-for (const lostResponse of [false, true]) {
-  test(`Staff preorder fulfillment and uncertain recovery, lost response: ${lostResponse}`, async ({
+for (const { lostResponse, invalidScope } of [
+  { lostResponse: false, invalidScope: '' },
+  { lostResponse: true, invalidScope: '' },
+  { lostResponse: false, invalidScope: 'multiple' },
+  { lostResponse: false, invalidScope: 'missing' },
+]) {
+  test(`Staff preorder fulfillment and uncertain recovery, lost response: ${lostResponse}, scope: ${invalidScope || 'assigned'}`, async ({
     page,
   }, testInfo) => {
     test.setTimeout(90_000);
@@ -67,7 +71,12 @@ for (const lostResponse of [false, true]) {
                   },
                 ],
           slots: [
-            { id: 'slot-p', slotCode: 'P01', zone: 'PREORDER' },
+            ...(invalidScope === 'missing'
+              ? []
+              : [{ id: 'slot-p', slotCode: 'P01', zone: 'PREORDER' }]),
+            ...(invalidScope === 'multiple'
+              ? [{ id: 'slot-other', slotCode: 'P02', zone: 'PREORDER' }]
+              : []),
             { id: 'slot-w', slotCode: 'W01', zone: 'WALK_IN' },
             { id: 'slot-null', slotCode: 'U01', zone: null },
           ],
@@ -115,23 +124,26 @@ for (const lostResponse of [false, true]) {
       page.getByRole('heading', { name: 'Nạp hoa cho đơn đặt trước', exact: true }),
     ).toBeVisible();
     await expect(page.getByText('Nạp hoa bán tại tủ', { exact: true })).toHaveCount(0);
-    await expect(page.getByLabel('Đơn đặt trước', { exact: true })).toBeVisible();
-    await page.getByRole('combobox', { name: 'Chọn ô', exact: true }).click();
-    await expect(
-      page.locator('[role="listbox"] [role="option"][data-value="slot-null"]'),
-    ).toHaveCount(0);
-    await expect(page.locator('[role="listbox"] [role="option"][data-value="slot-w"]')).toHaveCount(
-      0,
-    );
-    await expect(
-      page.locator('[role="listbox"] [role="option"][data-value="slot-p"]'),
-    ).toBeVisible();
-    await page.keyboard.press('Escape');
-    await chooseSelect(page, 'Đơn đặt trước', 'order-1');
+    if (invalidScope) {
+      await expect(
+        page
+          .getByRole('region', { name: 'Nạp hoa cho đơn đặt trước', exact: true })
+          .getByRole('alert'),
+      ).toContainText('Liên hệ chủ shop');
+      await expect(page.getByRole('button', { name: 'Yêu cầu mở ô', exact: true })).toHaveCount(0);
+      expect(writes).toBe(0);
+      expect(issued).toBe(0);
+      return;
+    }
+    const panel = page.getByRole('region', { name: 'Nạp hoa cho đơn đặt trước', exact: true });
+    await expect(panel.getByText('Đơn được giao', { exact: true })).toBeVisible();
+    await expect(panel.getByText('FB-001', { exact: true })).toBeVisible();
+    await expect(panel.getByText('Ô được giao', { exact: true })).toBeVisible();
+    await expect(panel.getByText('P01', { exact: true })).toBeVisible();
+    await expect(panel.getByRole('combobox')).toHaveCount(0);
     await expect(page.getByRole('region', { name: 'Phụ kiện cần đóng gói' })).toContainText(
       'Nơ xanh × 2',
     );
-    await chooseSelect(page, 'Chọn ô', 'slot-p');
     if (!lostResponse) {
       await page
         .getByRole('region', { name: 'Nạp hoa cho đơn đặt trước', exact: true })
