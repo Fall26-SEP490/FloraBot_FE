@@ -22871,7 +22871,7 @@
         },
         "additionalProperties": false
       },
-      "JsonElement": { },
+      "JsonElement": {},
       "KioskAccessoryResponse": {
         "required": [
           "id",
@@ -23296,7 +23296,7 @@
               "format": "uuid"
             }
           },
-          "p_accessories": { },
+          "p_accessories": {},
           "p_points": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
@@ -26481,7 +26481,7 @@
             "type": "string",
             "format": "date"
           },
-          "p_statement": { }
+          "p_statement": {}
         },
         "additionalProperties": false
       },
@@ -28057,7 +28057,7 @@
               "string"
             ]
           },
-          "receiverSnapshotMasked": { },
+          "receiverSnapshotMasked": {},
           "paidAt": {
             "type": [
               "null",
@@ -28732,7 +28732,10 @@
             "default": false
           },
           "faultReportedAt": {
-            "type": ["null", "string"],
+            "type": [
+              "null",
+              "string"
+            ],
             "format": "date-time",
             "default": null
           },
@@ -29978,8 +29981,7 @@
       },
       "StaffPreorderFulfillInput": {
         "required": [
-          "slotId",
-          "qrCode"
+          "slotId"
         ],
         "type": "object",
         "properties": {
@@ -29988,7 +29990,10 @@
             "format": "uuid"
           },
           "qrCode": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "loadingAccessId": {
             "type": [
@@ -31895,8 +31900,7 @@
       },
       "WebFulfillInput": {
         "required": [
-          "slotId",
-          "qrCode"
+          "slotId"
         ],
         "type": "object",
         "properties": {
@@ -31905,7 +31909,10 @@
             "format": "uuid"
           },
           "qrCode": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "loadingAccessId": {
             "type": [

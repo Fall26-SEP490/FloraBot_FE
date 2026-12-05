@@ -12,12 +12,14 @@ export default function PreorderLoadingButton({
   onAccess,
   expired,
   disabled,
+  primary = false,
 }: {
   path: string;
   slotId: string;
   onAccess: (access: Pick<LoadingAccess, 'id' | 'expiresAt'>) => void;
   expired: boolean;
   disabled?: boolean;
+  primary?: boolean;
 }) {
   const [busy, setBusy] = useState(false);
   const [wait, setWait] = useState(0);
@@ -68,7 +70,7 @@ export default function PreorderLoadingButton({
     <>
       <Button
         type="button"
-        variant="outline"
+        variant={primary ? 'default' : 'outline'}
         disabled={disabled || busy || wait > 0}
         onClick={() => void issue()}
       >

@@ -8,6 +8,7 @@ import PreorderLoadingButton from '@/features/orders/PreorderLoadingButton';
 import { usePreorderLoadingAccess } from '@/features/orders/usePreorderLoadingAccess';
 import { PreorderPackingList } from '@/features/orders/PreorderAccessories';
 import type { QuotedPreorderAccessory } from '@/features/orders/orders.types';
+import styles from './staff-preorder-fulfillment.module.css';
 
 type Preorder = {
   requestId: string;
@@ -42,10 +43,8 @@ export default function StaffPreorderFulfillment({
   actorId: string;
   active: boolean;
 }) {
-  const [open, setOpen] = useState(false);
   const [requestId, setRequestId] = useState('');
   const [slotId, setSlotId] = useState('');
-  const [qrCode, setQrCode] = useState('');
   const {
     setAccess: setLoadingAccess,
     expired: loadingAccessExpired,
@@ -59,7 +58,7 @@ export default function StaffPreorderFulfillment({
   const [checking, setChecking] = useState(false);
   const options = useQuery({
     ...staffPreordersQuery(taskId, actorId),
-    enabled: open && active,
+    enabled: active,
   });
   const validSlots = options.data?.slots.filter((slot) => slot.zone === 'PREORDER') ?? [];
 
@@ -69,11 +68,9 @@ export default function StaffPreorderFulfillment({
     const loadingAccessId = getCurrentAccessId();
     if (
       !options.data?.preorders.some((order) => order.requestId === requestId) ||
-      !validSlots.some((slot) => slot.id === slotId) ||
-      !qrCode.trim() ||
-      qrCode.trim().length > 120
+      !validSlots.some((slot) => slot.id === slotId)
     ) {
-      setError('Chọn đơn đã thanh toán, ô PREORDER trống và nhập mã QR hợp lệ.');
+      setError('Chọn đơn đã thanh toán và ô PREORDER trống.');
       return;
     }
     if (!loadingAccessId) {
@@ -86,12 +83,10 @@ export default function StaffPreorderFulfillment({
     try {
       await request(`/staff/tasks/${taskId}/preorders/${requestId}/fulfill`, {
         slotId,
-        qrCode: qrCode.trim(),
         loadingAccessId,
       });
       setRequestId('');
       setSlotId('');
-      setQrCode('');
       setLoadingAccess(null);
       setNotice('Đã ghi nhận hoa của đơn vào ô PREORDER.');
       await Promise.all([
@@ -114,12 +109,15 @@ export default function StaffPreorderFulfillment({
     }
   }
 
+  if (options.isSuccess && options.data.preorders.length === 0 && !notice && !uncertain)
+    return null;
+
   return (
-    <details
-      className="staff-stock-disclosure"
-      onToggle={(event) => setOpen(event.currentTarget.open)}
-    >
-      <summary>Nạp hoa cho đơn đặt trước</summary>
+    <section className={styles.panel} aria-label="Nạp hoa cho đơn đặt trước">
+      <header>
+        <h3>Nạp hoa cho đơn đặt trước</h3>
+        <p>Chọn đơn và ô, mở cửa rồi xác nhận sau khi đặt hoa vào.</p>
+      </header>
       {!active ? (
         <p>Chuyển công việc sang “Đang thực hiện” trước khi nạp đơn đặt trước.</p>
       ) : options.isPending ? (
@@ -140,85 +138,90 @@ export default function StaffPreorderFulfillment({
         <p>Chưa có ô trống dành cho đơn đặt trước.</p>
       ) : (
         <form onSubmit={(event) => void submit(event)}>
-          <p>Chọn đơn đến giờ nạp, rồi chọn ô và nhập mã trên tem bó hoa.</p>
-          <label htmlFor={`preorder-${taskId}`}>Đơn đặt trước</label>
-          <Select
-            id={`preorder-${taskId}`}
-            value={requestId}
-            onChange={(event) => {
-              setRequestId(event.target.value);
-              setLoadingAccess(null);
-            }}
-            required
-            disabled={busy || uncertain}
-          >
-            <option value="">Chọn đơn</option>
-            {options.data.preorders.map((order) => (
-              <option key={order.requestId} value={order.requestId}>
-                {order.orderCode} · {order.productName} ·{' '}
-                {new Date(order.pickupAt).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })}
-              </option>
-            ))}
-          </Select>
+          <div className={styles.fields}>
+            <div className={styles.field}>
+              <label htmlFor={`preorder-${taskId}`}>Đơn đặt trước</label>
+              <Select
+                id={`preorder-${taskId}`}
+                value={requestId}
+                onChange={(event) => {
+                  setRequestId(event.target.value);
+                  setLoadingAccess(null);
+                }}
+                required
+                disabled={busy || uncertain}
+              >
+                <option value="">Chọn đơn</option>
+                {options.data.preorders.map((order) => (
+                  <option key={order.requestId} value={order.requestId}>
+                    {order.orderCode} · {order.productName} ·{' '}
+                    {new Date(order.pickupAt).toLocaleString('vi-VN', {
+                      timeZone: 'Asia/Ho_Chi_Minh',
+                    })}
+                  </option>
+                ))}
+              </Select>
+            </div>
+            <div className={styles.field}>
+              <label htmlFor={`preorder-slot-${taskId}`}>Chọn ô</label>
+              <Select
+                id={`preorder-slot-${taskId}`}
+                value={slotId}
+                onChange={(event) => {
+                  setSlotId(event.target.value);
+                  setLoadingAccess(null);
+                }}
+                required
+                disabled={busy || uncertain}
+              >
+                <option value="">Chọn ô</option>
+                {validSlots.map((slot) => (
+                  <option key={slot.id} value={slot.id}>
+                    {slot.slotCode}
+                  </option>
+                ))}
+              </Select>
+            </div>
+          </div>
           <PreorderPackingList
             items={
               options.data.preorders.find((order) => order.requestId === requestId)?.accessories
             }
           />
-          <label htmlFor={`preorder-slot-${taskId}`}>Ô PREORDER trống</label>
-          <Select
-            id={`preorder-slot-${taskId}`}
-            value={slotId}
-            onChange={(event) => {
-              setSlotId(event.target.value);
-              setLoadingAccess(null);
-            }}
-            required
-            disabled={busy || uncertain}
-          >
-            <option value="">Chọn ô</option>
-            {validSlots.map((slot) => (
-              <option key={slot.id} value={slot.id}>
-                {slot.slotCode}
-              </option>
-            ))}
-          </Select>
-          <label htmlFor={`preorder-qr-${taskId}`}>Mã định danh bó hoa</label>
-          <input
-            id={`preorder-qr-${taskId}`}
-            value={qrCode}
-            onChange={(event) => setQrCode(event.target.value)}
-            maxLength={120}
-            aria-describedby={`preorder-qr-help-${taskId}`}
-            required
-            disabled={busy || uncertain}
-          />
-          <p id={`preorder-qr-help-${taskId}`} className="quiet">
-            Nhập mã trên tem QR để theo dõi bó hoa trong kho. Shop gửi OTP 8 số tới email của khách
-            sau khi hoa sẵn sàng.
-          </p>
-          {requestId && slotId && (
-            <PreorderLoadingButton
-              key={`${requestId}:${slotId}`}
-              path={`/staff/tasks/${taskId}/preorders/${requestId}/loading-access`}
-              slotId={slotId}
-              onAccess={setLoadingAccess}
-              expired={loadingAccessExpired}
-              disabled={busy || uncertain || !validSlots.some((slot) => slot.id === slotId)}
-            />
-          )}
-          <Button
-            type="submit"
-            disabled={
-              busy ||
-              uncertain ||
-              !loadingAccessId ||
-              options.data.preorders.length === 0 ||
-              validSlots.length === 0
-            }
-          >
-            {busy ? 'Đang ghi nhận…' : 'Xác nhận đã nạp vào ô'}
-          </Button>
+          <div className={styles.actions}>
+            {requestId && slotId && (
+              <div hidden={Boolean(loadingAccessId)} className={styles.openAction}>
+                <PreorderLoadingButton
+                  primary
+                  key={`${requestId}:${slotId}`}
+                  path={`/staff/tasks/${taskId}/preorders/${requestId}/loading-access`}
+                  slotId={slotId}
+                  onAccess={setLoadingAccess}
+                  expired={loadingAccessExpired}
+                  disabled={busy || uncertain || !validSlots.some((slot) => slot.id === slotId)}
+                />
+              </div>
+            )}
+            {loadingAccessId && (
+              <>
+                <p className={styles.actionHint}>
+                  Đặt đúng hoa và phụ kiện vào ô, đóng cửa rồi xác nhận.
+                </p>
+                <Button
+                  type="submit"
+                  disabled={
+                    busy ||
+                    uncertain ||
+                    !loadingAccessId ||
+                    options.data.preorders.length === 0 ||
+                    validSlots.length === 0
+                  }
+                >
+                  {busy ? 'Đang ghi nhận…' : 'Xác nhận đã nạp vào ô'}
+                </Button>
+              </>
+            )}
+          </div>
         </form>
       )}
       {error && <p role="alert">{error}</p>}
@@ -255,6 +258,6 @@ export default function StaffPreorderFulfillment({
         </div>
       )}
       {notice && <p role="status">{notice}</p>}
-    </details>
+    </section>
   );
 }

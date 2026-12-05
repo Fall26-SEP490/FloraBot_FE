@@ -58,7 +58,7 @@ for (const width of [1920, 1366, 768, 390])
     await expect(page.getByRole('article', { name: /Giao hoa/ })).toHaveCount(0);
     const taskRow = page.getByRole('row').filter({ hasText: 'Giao hoa' });
     await taskRow.getByText('Giao hoa', { exact: true }).click();
-    const details = page.getByRole('dialog', { name: 'Công việc: Kiosk HCM 12', exact: true });
+    const details = page.getByRole('dialog', { name: 'Công việc · Kiosk HCM 12', exact: true });
     await expect(details).toBeVisible();
     await expect(details).toHaveClass(/management-modal--right/);
     await expect
@@ -80,14 +80,7 @@ for (const width of [1920, 1366, 768, 390])
     await page.locator('#seller-task-search').fill('quality-no-match');
     await expect(page.getByRole('button', { name: 'Xem công việc task-active' })).toHaveCount(0);
     await page.locator('#seller-task-search').fill('');
-    await page.getByRole('button', { name: 'Giao việc mới', exact: true }).click();
-    const create = page.getByRole('dialog', { name: 'Giao công việc', exact: true });
-    await expect(create.getByLabel('Nhân viên phụ trách')).toBeVisible();
-    await expect(create.getByLabel('Hướng dẫn công việc')).toBeVisible();
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
-      true,
-    );
-    await create.getByRole('button', { name: 'Đóng hộp thoại', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Giao việc mới', exact: true })).toHaveCount(0);
     await page.goto('/seller/staff');
     await expect(page.getByRole('table')).toBeVisible();
     await expect(page.locator('.management-stats, .account-status-tabs')).toHaveCount(0);
