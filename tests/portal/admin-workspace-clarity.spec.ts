@@ -7,25 +7,23 @@ test('Admin function groups collapse and the active group opens automatically', 
   await setup(page);
   await page.goto('/admin');
   const nav = page.getByRole('navigation', { name: 'Điều hướng quản lý', exact: true });
-  await expect(nav.getByRole('link')).toHaveCount(1);
   const group = nav.locator('.admin-nav-function-group').filter({ hasText: 'Theo dõi vận hành' });
+  const orders = nav.getByRole('link', { name: 'Giám sát đơn đặt trước', exact: true });
+  await page.locator('.workspace-sidebar').hover();
+  await expect(orders).toBeVisible();
   await group.locator('summary').press('Enter');
-  await expect(
-    nav.getByRole('link', { name: 'Giám sát đơn đặt trước', exact: true }),
-  ).toBeVisible();
-  await group.locator('summary').press('Enter');
-  await expect(nav.getByRole('link', { name: 'Giám sát đơn đặt trước', exact: true })).toBeHidden();
-  await page.goto('/admin/approvals');
-  await expect(nav.getByRole('link', { name: 'Trung tâm duyệt', exact: true })).toBeVisible();
-  await expect(nav.getByRole('link', { name: 'Giám sát đơn đặt trước', exact: true })).toBeHidden();
+  await expect(orders).toBeHidden();
+  await page.goto('/admin/orders');
+  await expect(orders).toBeVisible();
+  await expect(orders).toHaveAttribute('aria-current', 'page');
 });
 
 async function setup(page: Page) {
   let release = () => {};
-  const pendingRefund = new Promise<void>((resolve) => {
+  const pendingComplaint = new Promise<void>((resolve) => {
     release = resolve;
   });
-  const model = { failed: false, holdRefunds: false, release, writes: [] as string[] };
+  const model = { failed: false, holdComplaints: false, release, writes: [] as string[] };
   await page.route('**/hub/**', (route) => route.fulfill({ status: 503 }));
   await page.route('**/api/**', async (route) => {
     const req = route.request();
@@ -46,9 +44,12 @@ async function setup(page: Page) {
           { id: 'm2', status: 'LOCKED' },
         ],
       });
-    if (path === '/api/admin/refunds') {
+    if (path === '/api/admin/complaints') {
       if (model.failed) return route.fulfill({ status: 503, json: { detail: 'Unavailable' } });
-      if (model.holdRefunds) await pendingRefund;
+      if (model.holdComplaints) await pendingComplaint;
+      return route.fulfill({ json: { items: [{ id: 'c1' }], page: 1, hasMore: true } });
+    }
+    if (path === '/api/admin/refunds') {
       return route.fulfill({
         json: {
           items: [
@@ -131,13 +132,13 @@ for (const width of [390, 834, 1440]) {
       page.getByRole('heading', { name: 'Báo cáo cần theo dõi', exact: true }),
     ).toBeVisible();
     await expect(page.getByText('Báo cáo chờ duyệt', { exact: true })).toHaveCount(0);
-    const row = queue.getByRole('article', { name: 'Hoàn tiền đơn hoa', exact: true });
+    const row = queue.getByRole('article', { name: 'Phản ánh của khách', exact: true });
     const rowBounds = await row.boundingBox();
     const countBounds = await row.locator('.admin-queue-count').boundingBox();
     expect(countBounds!.y).toBeLessThan(rowBounds!.y + rowBounds!.height / 2);
     const order = await page.locator('#main h2').allTextContents();
     expect(order.indexOf('Cần bạn xử lý')).toBeLessThan(order.indexOf('Đội ngũ Quản lý vận hành'));
-    expect(order.indexOf('Sự cố cần xử lý')).toBeLessThan(
+    expect(order.indexOf('Giám sát sự cố vận hành')).toBeLessThan(
       order.indexOf('Đội ngũ Quản lý vận hành'),
     );
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
@@ -157,7 +158,8 @@ for (const width of [390, 834, 1440]) {
     await page.setViewportSize({ width, height: 960 });
     await page.goto('/admin');
     const toggle = page.getByRole('button', { name: 'Mở danh mục quản lý', exact: true });
-    if (width <= 900) await toggle.click();
+    if (width < 768) await toggle.click();
+    else await page.locator('.workspace-sidebar').hover();
     const nav = page.getByRole('navigation', { name: 'Điều hướng quản lý', exact: true });
     await expect(nav.locator('a')).toHaveCount(16);
     await expect(nav.locator('a[href="/admin/payment-channels"]')).toHaveAttribute(
@@ -166,7 +168,7 @@ for (const width of [390, 834, 1440]) {
     );
     const search = page.getByRole('searchbox', { name: 'Tìm chức năng quản trị', exact: true });
     await search.fill('hoan tien');
-    await expect(nav.getByRole('link', { name: 'Hoàn tiền', exact: true })).toBeVisible();
+    await expect(nav.getByRole('link', { name: 'Hoàn tiền cho khách', exact: true })).toBeVisible();
     await expect(
       nav.getByRole('link', { name: 'Hoàn tiền thuê kiosk', exact: true }),
     ).toBeVisible();
@@ -174,7 +176,7 @@ for (const width of [390, 834, 1440]) {
     await expect(nav.getByRole('status')).toContainText('Không tìm thấy chức năng');
     await page.getByRole('button', { name: 'Xóa tìm chức năng', exact: true }).click();
     await expect(nav.locator('a')).toHaveCount(16);
-    if (width <= 900) {
+    if (width < 768) {
       await search.press('Escape');
       await expect(
         page.getByRole('button', { name: 'Mở danh mục quản lý', exact: true }),
@@ -190,7 +192,7 @@ test('Admin queues isolate failures, filter requests, and preserve oversight', a
   model.failed = true;
   await page.goto('/admin/approvals');
   const review = page.getByRole('region', { name: 'Admin cần xử lý', exact: true });
-  const refund = page.getByRole('article', { name: 'Hoàn tiền đơn hoa', exact: true });
+  const refund = page.getByRole('article', { name: 'Phản ánh của khách', exact: true });
   await expect(refund.getByRole('alert')).toContainText('Chưa tải được');
   await expect(refund.locator('.admin-queue-count')).toHaveCount(0);
   await page.getByRole('button', { name: 'Có yêu cầu', exact: true }).click();
@@ -199,19 +201,19 @@ test('Admin queues isolate failures, filter requests, and preserve oversight', a
     page.getByRole('region', { name: 'Theo dõi vận hành', exact: true }).getByRole('article'),
   ).toHaveCount(2);
   model.failed = false;
-  await refund.getByRole('button', { name: 'Thử lại hoàn tiền đơn hoa', exact: true }).click();
+  await refund.getByRole('button', { name: 'Thử lại phản ánh của khách', exact: true }).click();
   await expect(refund.getByLabel('1+ yêu cầu đang hiển thị')).toBeVisible();
   await expect(review.getByRole('article')).toHaveCount(1);
   await page.getByRole('button', { name: 'Tất cả', exact: true }).click();
-  await expect(review.getByRole('article')).toHaveCount(4);
+  await expect(review.getByRole('article')).toHaveCount(3);
   expect(model.writes).toEqual([]);
 });
 
 test('Admin: loading a queue never flashes a fabricated zero', async ({ page }) => {
   const model = await setup(page);
-  model.holdRefunds = true;
+  model.holdComplaints = true;
   await page.goto('/admin');
-  const refund = page.getByRole('article', { name: 'Hoàn tiền đơn hoa', exact: true });
+  const refund = page.getByRole('article', { name: 'Phản ánh của khách', exact: true });
   await expect(refund.getByRole('status')).toContainText('Đang tải');
   await expect(refund.locator('.admin-queue-count')).toHaveCount(0);
   model.release!();
@@ -239,14 +241,16 @@ test('Admin refund disclosure remains keyboard operable and explains its next ac
 
 test('Admin request filter has an honest empty state', async ({ page }) => {
   const model = await setup(page);
-  await page.route('**/api/admin/refunds?*', (route) =>
+  await page.route('**/api/admin/complaints?*', (route) =>
     route.fulfill({ json: { items: [], hasMore: false } }),
   );
   await page.route('**/api/admin/incidents?*', (route) =>
     route.fulfill({ json: { items: [], hasMore: false } }),
   );
   await page.goto('/admin/approvals');
-  await expect(page.getByRole('button', { name: 'Cập nhật danh sách', exact: true })).toBeEnabled();
+  await expect(
+    page.getByRole('article', { name: 'Phản ánh của khách' }).getByLabel('0 yêu cầu đang hiển thị'),
+  ).toBeVisible();
   await page.getByRole('button', { name: 'Có yêu cầu', exact: true }).click();
   const review = page.getByRole('region', { name: 'Admin cần xử lý', exact: true });
   await expect(review.getByRole('status')).toContainText('Chưa có yêu cầu cần xử lý');
