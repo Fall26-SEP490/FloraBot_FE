@@ -163,7 +163,10 @@ test.describe('Capture workspace UI repair inspection screenshots', () => {
       'data-platform-role',
       'seller',
     );
-    await expect(page.getByText('Vận hành cửa hàng')).toBeVisible();
+    const sellerNav = page.getByRole('navigation', { name: 'Điều hướng quản lý' });
+    const overview = sellerNav.getByRole('link', { name: 'Tổng quan cửa hàng', exact: true });
+    await expect(overview).toBeVisible();
+    await expect(overview).toHaveAttribute('aria-current', 'page');
     expect(
       await page.locator('.workspace-sidebar').evaluate((element) => {
         return window.getComputedStyle(element).backgroundColor;
@@ -401,7 +404,10 @@ test.describe('Capture workspace UI repair inspection screenshots', () => {
     // Verify quick navigation anchors in profile
     const profileNav = page.locator('.profile-quick-nav');
     await expect(profileNav).toBeVisible();
-    await expect(profileNav.getByRole('link', { name: 'Tài khoản', exact: true })).toBeVisible();
+    await expect(profileNav.getByRole('link', { name: 'Bảo mật', exact: true })).toHaveAttribute(
+      'href',
+      '#security',
+    );
     await expect(profileNav.getByRole('link', { name: 'Thông tin cá nhân' })).toBeVisible();
 
     // ==========================================
@@ -447,13 +453,12 @@ test.describe('Capture workspace UI repair inspection screenshots', () => {
       fullPage: true,
     });
 
-    // Verify tabs expose their corresponding panels in the purchase-focused layout.
-    const memberNav = page.locator('.member-tabs');
-    await expect(memberNav.getByRole('link', { name: 'Hồ sơ cá nhân' })).toHaveCount(0);
-    await expect(memberNav.getByRole('link', { name: 'Bảo mật' })).toHaveCount(0);
-    await expect(page.getByRole('link', { name: 'Chỉnh sửa hồ sơ' })).toHaveCount(0);
-    await expect(memberNav.getByRole('link', { name: 'Shop của bạn' })).toHaveCount(0);
-    await expect(memberNav.getByRole('link', { name: 'Đơn đặt trước' })).toBeVisible();
-    await expect(memberNav.getByRole('link', { name: 'Lịch sử mua' })).toBeVisible();
+    await page.getByRole('button', { name: 'Mục tài khoản' }).click();
+    const memberNav = page.getByRole('navigation', { name: 'Điều hướng tài khoản' });
+    await expect(memberNav.getByRole('link', { name: 'Đơn hàng', exact: true })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    await expect(page.getByRole('searchbox', { name: 'Tìm đơn hàng trong trang' })).toBeVisible();
   });
 });

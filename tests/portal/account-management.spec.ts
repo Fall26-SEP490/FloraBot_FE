@@ -468,11 +468,11 @@ test.describe('Account Management UI - Multi-Role, Hierarchy & Security', () => 
     await expect(page.getByRole('heading', { level: 1, name: 'Nhân viên shop' })).toBeVisible();
     const table = page.getByRole('table', { name: 'Quản lý Nhân viên shop' });
 
-    // Verify it called NEW GET /sellers/{id}/staff/accounts per coordinator finding
+    await expect(table.getByRole('row').filter({ hasText: 'Nguyễn Thị Bán Hoa' })).toBeVisible();
+    // Verify the directory request used the signed-in shop ID.
     expect(requestedDirectoryUrl).toBe(
       '/api/sellers/20000000-0000-0000-0000-000000000001/staff/accounts',
     );
-    await expect(table.getByRole('row').filter({ hasText: 'Nguyễn Thị Bán Hoa' })).toBeVisible();
 
     // Create staff
     await page.getByRole('button', { name: 'Thêm nhân viên shop' }).click();
