@@ -5,7 +5,8 @@ on:
 permissions:
   contents: read
 jobs:
-  web:
+  web_checks:
+    name: Web build and accessibility
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -21,7 +22,6 @@ jobs:
       - run: pnpm build
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm test:a11y
-      - run: pnpm test:portal
       - name: Start landing preview for accessibility and performance gates
         run: |
           pnpm --filter @florabot/web start > /tmp/florabot-preview.log 2>&1 &
@@ -49,3 +49,45 @@ jobs:
             artifacts/landing-js-budget.json
             artifacts/browser-zoom.json
             .impeccable/review/
+
+  portal:
+    name: Portal tests (${{ matrix.shard }}/6)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --global pnpm@11.10.0
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm test:portal --shard=${{ matrix.shard }}/6
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: frontend-portal-${{ matrix.shard }}
+          include-hidden-files: true
+          path: |
+            playwright-report/
+            test-results/
+            artifacts/
+            .impeccable/review/
+
+  web:
+    needs: [web_checks, portal]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Require every frontend check
+        env:
+          WEB_RESULT: ${{ needs.web_checks.result }}
+          PORTAL_RESULT: ${{ needs.portal.result }}
+        run: |
+          test "$WEB_RESULT" = success && test "$PORTAL_RESULT" = success
