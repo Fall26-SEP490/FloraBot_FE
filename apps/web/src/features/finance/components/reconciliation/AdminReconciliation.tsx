@@ -66,6 +66,8 @@ export default function AdminReconciliation() {
       setDaily(null);
       setGateway(null);
       setEditorOpen(false);
+      setEntries([{ key: nextKey.current++, txn: '', amount: '' }]);
+      setPaste(null);
       setEmpty(false);
       setError('');
     }

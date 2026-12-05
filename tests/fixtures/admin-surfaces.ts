@@ -98,6 +98,20 @@ export async function setupAdminSurfaces(page: Page) {
       return route.fulfill({
         json: paged([{ ...manager, role: 'OPERATIONS_MANAGER', bank: null }]),
       });
+    if (path === '/admin/audit-logs')
+      return route.fulfill({
+        json: paged([
+          {
+            id: 'ui-audit',
+            action: 'PRODUCT_CREATED',
+            actorType: 'USER',
+            actorId: manager.id,
+            entityType: 'flower_products',
+            entityId: 'ui-product',
+            createdAt: '2026-10-31T01:00:00Z',
+          },
+        ]),
+      });
     if (path === '/admin/sellers') return route.fulfill({ json: list([seller]) });
     if (path === '/packages') return route.fulfill({ json: [] });
     if (path === '/admin/kiosks')

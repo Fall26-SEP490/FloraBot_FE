@@ -1,5 +1,6 @@
 import { chooseOption } from '../fixtures/select';
-import { test, expect } from '@playwright/test';
+import { chooseVietnamDate } from '../fixtures/vietnam-date';
+import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { setupAdminSurfaces } from '../fixtures/admin-surfaces';
 
@@ -131,125 +132,108 @@ test('Admin shop and kiosk filters reset and the shop report opens with keyboard
   expect(model.writes).toEqual([]);
 });
 
-for (const [path, label, loaded] of [
-  ['/admin/accounts', 'Tài khoản hệ thống', '.management-table'],
-  ['/admin/reports/v_admin_queue', 'Báo cáo vận hành', '.reports-table-wrap'],
-] as const)
-  test(`Admin recovers ${label} from an API error without fake empty data`, async ({ page }) => {
-    const model = await setupAdminSurfaces(page);
-    model.fail.add(path);
-    const route = path.includes('/reports/') ? '/admin/reports' : path;
-    await page.goto(route);
-    if (path.includes('/reports/'))
-      await page.getByRole('button', { name: /^Số liệu hệ thống/ }).click();
-    await expect(page.locator('#main').getByRole('alert')).toContainText(/Chưa|gián đoạn/);
-    await expect(page.locator(loaded)).toHaveCount(0);
-    model.fail.delete(path);
-    const button =
-      path === '/admin/accounts'
-        ? 'Thử lại'
-        : path.includes('/reports/')
-          ? 'Cập nhật báo cáo'
-          : 'Cập nhật yêu cầu rút tiền';
-    await page.getByRole('button', { name: button, exact: true }).click();
-    await expect(page.locator(loaded)).toBeVisible();
-    expect(model.writes).toEqual([]);
-  });
+test('Admin recovers the accounts table from an API error', async ({ page }) => {
+  const model = await setupAdminSurfaces(page);
+  model.fail.add('/admin/accounts');
+  await page.goto('/admin/accounts');
+  await expect(page.locator('#main').getByRole('alert')).toContainText(/Chưa|gián đoạn/);
+  await expect(page.locator('.management-table')).toHaveCount(0);
+  model.fail.delete('/admin/accounts');
+  await page.getByRole('button', { name: 'Thử lại', exact: true }).click();
+  await expect(page.locator('.management-table')).toBeVisible();
+  expect(model.writes).toEqual([]);
+});
+
+test('Admin recovers the audit report from an API error', async ({ page }) => {
+  const model = await setupAdminSurfaces(page);
+  model.fail.add('/admin/audit-logs');
+  await page.goto('/admin/reports');
+  await page.getByRole('button', { name: 'Nhật ký hệ thống', exact: true }).click();
+  const audit = page.getByRole('region', { name: 'Nhật ký hệ thống', exact: true });
+  await expect(audit.getByRole('alert')).toContainText('Chưa tải được nhật ký.');
+  await expect(audit.getByRole('table')).toHaveCount(0);
+  model.fail.delete('/admin/audit-logs');
+  await audit.getByRole('button', { name: 'Thử lại nhật ký', exact: true }).click();
+  await expect(audit.getByRole('row', { name: /Tạo mẫu hoa/ })).toBeVisible();
+  expect(model.writes).toEqual([]);
+});
+
+async function openStatementEditor(page: Page) {
+  await page.getByRole('button', { name: 'Nhập sao kê PayOS', exact: true }).click();
+  return page.getByRole('dialog', { name: 'Sao kê PayOS', exact: true });
+}
 
 for (const width of [390, 1440])
-  test(`Admin statement rows preserve validation, preview and API contract at ${width}`, async ({
+  test(`Admin statement rows validate and combine matching transactions at ${width}`, async ({
     page,
   }) => {
     const model = await setupAdminSurfaces(page);
     await page.setViewportSize({ width, height: 960 });
     await page.goto('/admin/reconciliation');
-    await page.getByRole('button', { name: /^Đối chiếu sao kê/ }).click();
-    await page.getByLabel('Ngày đối soát (giờ Việt Nam)').fill('2026-10-31');
-    await page.getByRole('button', { name: 'Kiểm tra sao kê', exact: true }).click();
-    await expect(page.locator('#reconciliation-error')).not.toBeEmpty();
+    const section = page.getByRole('region', { name: 'Đối soát', exact: true });
+    await chooseVietnamDate(section, 'Ngày đối soát', '2026-10-31');
+    await section.getByRole('button', { name: 'So sánh sao kê PayOS', exact: true }).click();
+
+    const editor = await openStatementEditor(page);
+    const submit = editor.getByRole('button', { name: 'Đối chiếu', exact: true });
+    await editor.getByLabel('Mã giao dịch dòng 1').fill('TEST-ROW');
+    await submit.click();
+    await expect(editor.getByRole('alert')).toBeVisible();
     expect(model.writes).toEqual([]);
-    await page
-      .getByRole('group', { name: 'Khoản thu thứ 1', exact: true })
-      .getByLabel('Mã tham chiếu trên sao kê', { exact: true })
-      .fill('TEST-ROW');
-    await page
-      .getByRole('group', { name: 'Khoản thu thứ 1', exact: true })
-      .getByLabel('Số tiền (đồng)', { exact: true })
-      .fill('100000');
-    await page.getByRole('button', { name: 'Thêm giao dịch', exact: true }).click();
-    await page
-      .getByRole('group', { name: 'Khoản thu thứ 2', exact: true })
-      .getByLabel('Mã tham chiếu trên sao kê', { exact: true })
-      .fill('TEST-ROW');
-    await page
-      .getByRole('group', { name: 'Khoản thu thứ 2', exact: true })
-      .getByLabel('Số tiền (đồng)', { exact: true })
-      .fill('50000');
-    await page.getByRole('button', { name: 'Kiểm tra sao kê', exact: true }).click();
-    await expect(
-      page.getByRole('heading', { name: 'Kiểm tra trước khi đối soát', exact: true }),
-    ).toBeFocused();
-    await expect(page.getByText(/1 mã giao dịch · Tổng 150.000/)).toBeVisible();
+
+    await editor.getByLabel('Số tiền dòng 1').fill('100000');
+    await editor.getByRole('button', { name: 'Thêm giao dịch', exact: true }).click();
+    await editor.getByLabel('Mã giao dịch dòng 2').fill('TEST-ROW');
+    await editor.getByLabel('Số tiền dòng 2').fill('50000');
     expect(model.writes).toEqual([]);
-    await page.getByRole('button', { name: 'Sửa sao kê', exact: true }).click();
-    await expect(
-      page
-        .getByRole('group', { name: 'Khoản thu thứ 1', exact: true })
-        .getByLabel('Mã tham chiếu trên sao kê', { exact: true }),
-    ).toBeFocused();
-    await page.getByRole('button', { name: 'Kiểm tra sao kê', exact: true }).click();
-    await page.getByRole('button', { name: 'Đối soát sao kê đã kiểm tra', exact: true }).click();
-    await expect(page.getByRole('status')).toHaveText(
-      'Không tìm thấy chênh lệch với sao kê đã cung cấp.',
-    );
+    await submit.click();
+    await expect(editor).toHaveCount(0);
+    await expect(section.getByText('Không phát hiện chênh lệch với sao kê đã nhập.')).toBeVisible();
     expect(model.writes).toEqual([
       {
         path: '/admin/flows/reconcile_gateway',
         body: { p_date: '2026-10-31', p_statement: [{ txn: 'TEST-ROW', amount: 150000 }] },
       },
     ]);
-    await expect(
-      page
-        .getByRole('group', { name: 'Khoản thu thứ 1', exact: true })
-        .getByLabel('Mã tham chiếu trên sao kê', { exact: true }),
-    ).toHaveValue('');
     expect(
       await page.evaluate(() => JSON.stringify({ ...localStorage, ...sessionStorage })),
     ).not.toContain('TEST-ROW');
   });
 
-test('Admin row drafts clear when hidden and rejecting unsafe money never calls the API', async ({
+test('Admin clears hidden statement drafts and rejects unsafe amounts before calling the API', async ({
   page,
 }) => {
   const model = await setupAdminSurfaces(page);
   await page.goto('/admin/reconciliation');
-  await page.getByRole('button', { name: /^Đối chiếu sao kê/ }).click();
-  await page.getByLabel('Ngày đối soát (giờ Việt Nam)').fill('2026-10-31');
-  await page
-    .getByRole('group', { name: 'Khoản thu thứ 1', exact: true })
-    .getByLabel('Mã tham chiếu trên sao kê', { exact: true })
-    .fill('PRIVATE-DRAFT');
-  await page
-    .getByRole('group', { name: 'Khoản thu thứ 1', exact: true })
-    .getByLabel('Số tiền (đồng)', { exact: true })
-    .fill('9007199254740992');
-  await page.getByRole('button', { name: 'Kiểm tra sao kê', exact: true }).click();
-  await expect(page.locator('#reconciliation-error')).not.toBeEmpty();
+  await page.getByRole('button', { name: 'So sánh sao kê PayOS', exact: true }).click();
+  const editor = await openStatementEditor(page);
+  await editor.getByLabel('Mã giao dịch dòng 1').fill('PRIVATE-DRAFT');
+  await editor.getByLabel('Số tiền dòng 1').fill('9007199254740992');
+  await editor.getByRole('button', { name: 'Dán từ Excel', exact: true }).click();
+  await editor.getByLabel('Hai cột: mã giao dịch và số tiền (đồng)').fill('PRIVATE-EXCEL\t100');
+  await editor.getByRole('button', { name: 'Hủy', exact: true }).click();
+  await editor.getByRole('button', { name: 'Đối chiếu', exact: true }).click();
+  await expect(editor.getByRole('alert')).toContainText('số tiền phải là số nguyên dương');
   expect(model.writes).toEqual([]);
+
+  await editor.getByRole('button', { name: 'Dán từ Excel', exact: true }).click();
+  await editor.getByLabel('Hai cột: mã giao dịch và số tiền (đồng)').fill('PRIVATE-EXCEL\t100');
   await page.evaluate(() => {
     Object.defineProperty(document, 'hidden', { configurable: true, value: true });
     document.dispatchEvent(new Event('visibilitychange'));
   });
+  await expect(editor).toHaveCount(0);
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'hidden', { configurable: true, value: false });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await openStatementEditor(page);
+  await expect(editor.getByLabel('Mã giao dịch dòng 1')).toHaveValue('');
+  await expect(editor.getByLabel('Số tiền dòng 1')).toHaveValue('');
   await expect(
-    page
-      .getByRole('group', { name: 'Khoản thu thứ 1', exact: true })
-      .getByLabel('Mã tham chiếu trên sao kê', { exact: true }),
-  ).toHaveValue('');
-  await expect(
-    page
-      .getByRole('group', { name: 'Khoản thu thứ 1', exact: true })
-      .getByLabel('Số tiền (đồng)', { exact: true }),
-  ).toHaveValue('');
+    editor.getByRole('textbox', { name: 'Hai cột: mã giao dịch và số tiền (đồng)' }),
+  ).toHaveCount(0);
+  expect(model.writes).toEqual([]);
 });
 
 test('Admin manager form stays inside mobile viewport and Escape returns focus', async ({
