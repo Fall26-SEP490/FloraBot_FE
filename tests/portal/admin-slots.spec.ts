@@ -79,21 +79,31 @@ for (const width of [390, 1440]) {
     await section.getByRole('button', { name: 'Làm mới danh sách kiosk' }).click();
     await expect(section.getByLabel('Lọc phân bổ')).toHaveCount(0);
     await section.getByRole('button', { name: 'Bộ lọc', exact: true }).click();
-    await expect(section.getByLabel('Lọc phân bổ')).toHaveValue('ALL');
+    await expect(section.getByRole('combobox', { name: 'Lọc phân bổ' })).toHaveText('Tất cả kiosk');
     await section.getByLabel('Tìm kiosk hoặc shop').fill('không tìm thấy');
     await expect(section.getByText('Không có kiosk phù hợp với bộ lọc hiện tại.')).toBeVisible();
     await section.getByLabel('Tìm kiosk hoặc shop').fill('FPT-01');
     await chooseOption(section.getByLabel('Lọc phân bổ'), 'UNASSIGNED');
-    await section.getByRole('button', { name: 'Xem phân bổ FPT-01', exact: true }).click();
+    const viewAssignment = section.getByRole('button', { name: 'Xem phân bổ FPT-01', exact: true });
+    await viewAssignment.evaluate((button) => button.scrollIntoView({ block: 'center' }));
+    await viewAssignment.click();
+    const assignment = page.getByRole('dialog', { name: kiosk.name, exact: true });
 
-    await section.getByRole('button', { name: 'Gán kiosk cho shop' }).click();
-    await expect(section.getByLabel('Shop quản lý toàn bộ kiosk')).toBeFocused();
+    await assignment.getByRole('button', { name: 'Gán kiosk cho shop' }).click();
+    await expect(
+      assignment.getByRole('combobox', { name: 'Shop quản lý toàn bộ kiosk' }),
+    ).toBeFocused();
     expect(attempts).toBe(0);
 
-    await chooseOption(section.getByLabel('Shop quản lý toàn bộ kiosk'), seller.id);
-    await section.getByRole('button', { name: 'Gán kiosk cho shop' }).click();
+    await chooseOption(
+      assignment.getByRole('combobox', { name: 'Shop quản lý toàn bộ kiosk' }),
+      seller.id,
+    );
+    await assignment.getByRole('button', { name: 'Gán kiosk cho shop' }).click();
     await page.getByRole('button', { name: 'Gán toàn bộ kiosk' }).click();
-    await expect(section.getByRole('alert')).toHaveText('Kiosk còn hoa hoặc đang có giao dịch.');
+    await expect(
+      assignment.getByRole('alert').filter({ hasText: 'Kiosk còn hoa hoặc đang có giao dịch.' }),
+    ).toBeVisible();
 
     expect(
       (
@@ -109,17 +119,18 @@ for (const width of [390, 1440]) {
       path: `.impeccable/review/portal-kiosks-${width}.png`,
     });
 
-    await section.getByRole('button', { name: 'Gán kiosk cho shop' }).click();
+    await assignment.getByRole('button', { name: 'Gán kiosk cho shop' }).click();
     await page.getByRole('button', { name: 'Gán toàn bộ kiosk' }).click();
     await expect(
       section.getByRole('status').filter({ hasText: 'Đã gán toàn bộ kiosk Đại học FPT' }),
     ).toBeFocused();
     await expect(section.locator('.allocation-shop-table tbody tr')).toHaveCount(0);
     await chooseOption(section.getByLabel('Lọc phân bổ'), 'ASSIGNED');
-    await section.getByRole('button', { name: 'Xem phân bổ FPT-01', exact: true }).click();
-    await expect(section.getByText('Tiệm Hoa Ban Mai', { exact: true })).toBeVisible();
+    await viewAssignment.evaluate((button) => button.scrollIntoView({ block: 'center' }));
+    await viewAssignment.click();
+    await expect(assignment.getByText('6 ô · Tiệm Hoa Ban Mai', { exact: true })).toBeVisible();
     await expect(
-      section.getByRole('button', { name: 'Chuyển kiosk sang shop khác' }),
+      assignment.getByRole('button', { name: 'Chuyển kiosk sang shop khác' }),
     ).toBeVisible();
     expect(attempts).toBe(2);
   });

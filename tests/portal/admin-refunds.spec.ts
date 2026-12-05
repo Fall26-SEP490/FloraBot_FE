@@ -474,7 +474,7 @@ test('Admin reviews a Seller transfer without using the legacy bank payout', asy
     confirmations++;
     expect(route.request().postDataJSON()).toEqual({
       p_refund: row.id,
-      p_proof_url: 'evidence:v1:financial-proof',
+      p_proof_url: '',
     });
     return route.fulfill({ json: { result: null } });
   });
@@ -488,15 +488,9 @@ test('Admin reviews a Seller transfer without using the legacy bank payout', asy
   await section
     .getByRole('button', { name: 'Đối chiếu và xác nhận shop đã hoàn', exact: true })
     .click();
-  await section.getByLabel('Ảnh minh chứng').setInputFiles({
-    name: 'admin-check.png',
-    mimeType: 'image/png',
-    buffer: Buffer.from('test proof'),
-  });
-  await section.getByRole('button', { name: 'Tải ảnh minh chứng', exact: true }).click();
-  await expect(section.getByText(/Đã lưu ảnh admin-check.png/)).toBeVisible();
-  await section.getByRole('checkbox').check();
-  await section.getByRole('button', { name: 'Kiểm tra chứng từ hoàn', exact: true }).click();
+  await expect(section.getByRole('heading', { name: /^Xác nhận shop đã hoàn/ })).toBeFocused();
+  await expect(section.getByLabel('Ảnh minh chứng')).toHaveCount(0);
+  expect(confirmations).toBe(0);
   await section.getByRole('button', { name: 'Xác nhận khoản hoàn', exact: true }).click();
   await expect(section.getByRole('status')).toHaveText(
     'Đã xác nhận khoản hoàn do shop chuyển khoản.',

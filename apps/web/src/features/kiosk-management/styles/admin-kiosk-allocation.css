@@ -333,3 +333,11 @@
   font-size: 11px;
   line-height: 1.5;
 }
+
+@media (max-width: 767px) {
+  /* Leave room to scroll the last kiosk action above the floating support controls. */
+  .workspace-portal-root.platform-workspace[data-platform-role='admin']
+    main.admin-content:has(.admin-slots) {
+    padding-block-end: calc(160px + env(safe-area-inset-bottom, 0px));
+  }
+}

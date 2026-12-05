@@ -81,14 +81,14 @@ for (const width of [390, 1440]) {
       return route.fulfill({ json: shops.filter((shop) => !status || shop.status === status) });
     });
     await page.goto('/admin/shops');
-    await page.getByLabel('Tìm tên shop hoặc số điện thoại').fill('không tìm thấy');
+    await page.getByRole('searchbox', { name: 'Tìm kiếm', exact: true }).fill('không tìm thấy');
     await expect(page.getByText('Không có hồ sơ phù hợp với bộ lọc hiện tại.')).toBeVisible();
-    await page.getByLabel('Tìm tên shop hoặc số điện thoại').fill('');
-    await chooseOption(page.getByLabel('Lọc trạng thái shop'), 'ACTIVE');
+    await page.getByRole('searchbox', { name: 'Tìm kiếm', exact: true }).fill('');
+    await chooseOption(page.getByRole('combobox', { name: 'Trạng thái', exact: true }), 'ACTIVE');
     const shopTable = page.getByRole('region', { name: 'Danh sách shop hoa', exact: true });
     await expect(shopTable.locator('tbody tr')).toHaveCount(1);
     await expect(shopTable).toContainText('7/11/2027');
-    await chooseOption(page.getByLabel('Lọc trạng thái shop'), 'PENDING');
+    await chooseOption(page.getByRole('combobox', { name: 'Trạng thái', exact: true }), 'PENDING');
     await expect(shopTable.getByRole('cell', { name: '—', exact: true })).toBeVisible();
     await expect(shopTable.getByRole('link', { name: 'Hồ sơ thuê', exact: true })).toHaveAttribute(
       'href',

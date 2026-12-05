@@ -109,18 +109,18 @@ test('Admin narrow installation cards keep details reachable without horizontal 
   expect(model.writes).toEqual([]);
 });
 
-test('Admin shop and kiosk filters reset and disclosures work with keyboard', async ({ page }) => {
+test('Admin shop and kiosk filters reset and the shop report opens with keyboard', async ({
+  page,
+}) => {
   const model = await setupAdminSurfaces(page);
   await page.goto('/admin/shops');
-  await page.getByLabel('Tìm tên shop hoặc số điện thoại').fill('Khongco');
+  await page.getByRole('searchbox', { name: 'Tìm kiếm', exact: true }).fill('Khongco');
   await expect(page.getByText('Không có hồ sơ phù hợp với bộ lọc hiện tại.')).toBeVisible();
   await page.getByRole('button', { name: 'Xóa bộ lọc', exact: true }).click();
-  const summary = page.locator('.admin-sellers summary');
-  await expect(summary.locator('.when-closed')).toBeVisible();
-  await summary.press('Enter');
-  await expect(summary.locator('.when-open')).toBeVisible();
-  await expect(summary.locator('.when-closed')).toBeHidden();
-  await expect(page.getByText('Địa chỉ / khu vực', { exact: true })).toBeVisible();
+  const shop = page.getByRole('row', { name: /Shop kiểm thử giao diện/ });
+  await expect(shop).toContainText('Địa chỉ shop');
+  await shop.getByRole('link', { name: 'Báo cáo', exact: true }).press('Enter');
+  await expect(page).toHaveURL('/admin/reports?sellerId=ui-shop');
   await page.goto('/admin/slots');
   await expect(page.getByLabel('Lọc phân bổ', { exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: 'Bộ lọc', exact: true }).click();
