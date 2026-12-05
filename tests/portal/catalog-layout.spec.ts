@@ -19,18 +19,16 @@ for (const width of [320, 390, 820, 1440]) {
     await expect(page.locator('.flower-card')).toHaveCount(12);
     await expect(page.getByRole('button', { name: 'Xem chi tiết', exact: true })).toHaveCount(0);
     const firstCard = page.locator('.flower-card').first();
-    const order = await firstCard.getByRole('button', { name: /báo giá/i }).boundingBox();
+    const order = await firstCard
+      .getByRole('button', { name: 'Đặt trước', exact: true })
+      .boundingBox();
     const chat = await firstCard
       .getByRole('button', { name: 'Nhắn tin với shop', exact: true })
       .boundingBox();
     expect(order).not.toBeNull();
     expect(chat).not.toBeNull();
-    if (width <= 580) {
-      expect(chat!.y).toBeGreaterThanOrEqual(order!.y + order!.height);
-    } else {
-      expect(Math.abs(order!.y - chat!.y)).toBeLessThanOrEqual(1);
-      expect(chat!.x).toBeGreaterThanOrEqual(order!.x + order!.width);
-    }
+    expect(Math.abs(order!.y - chat!.y)).toBeLessThanOrEqual(1);
+    expect(chat!.x).toBeGreaterThanOrEqual(order!.x + order!.width);
     await page.evaluate(() => document.fonts.ready);
     const input = await page
       .getByRole('searchbox', { name: 'Tìm mẫu hoa, shop hoặc tủ nhận' })
@@ -39,11 +37,8 @@ for (const width of [320, 390, 820, 1440]) {
     expect(input).not.toBeNull();
     expect(button).not.toBeNull();
     expect(Math.abs(input!.height - button!.height)).toBeLessThanOrEqual(1);
-    if (width > 580) expect(Math.abs(input!.y - button!.y)).toBeLessThanOrEqual(1);
-    else {
-      expect(button!.y).toBeGreaterThanOrEqual(input!.y + input!.height);
-      expect(Math.abs(input!.width - button!.width)).toBeLessThanOrEqual(1);
-    }
+    expect(Math.abs(input!.y - button!.y)).toBeLessThanOrEqual(1);
+    expect(button!.x).toBeGreaterThanOrEqual(input!.x + input!.width);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(
       true,
     );
@@ -85,7 +80,7 @@ test('mobile filters expose selection, apply, and close with Escape', async ({ p
   await toggle.click();
   const flower = panel.getByRole('combobox', { name: 'Loại hoa' });
   await chooseOption(flower, 'rose');
-  await expect(flower).toHaveValue('rose');
+  await expect(flower).toContainText('Hoa hồng');
   await expect(panel.getByRole('button', { name: 'Áp dụng bộ lọc' })).toHaveText('Xem 3 mẫu hoa');
   await panel.getByRole('button', { name: 'Áp dụng bộ lọc' }).click();
   await expect(panel).toBeHidden();
@@ -102,12 +97,12 @@ test('mobile filters expose selection, apply, and close with Escape', async ({ p
   await expect(page.locator('.flower-card')).toHaveCount(12);
 });
 
-test('a 600,000đ product belongs to only one price range', async ({ page }) => {
+test('a 200,000đ product belongs to only one price range', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 950 });
   await page.route('**/api/shop/catalog?*', (route) =>
     route.fulfill({
       json: {
-        items: [600000, 600001, 1000000].map((price, index) => ({
+        items: [200000, 200001, 1000000].map((price, index) => ({
           productId: `product-${index}`,
           sellerId: 'seller',
           kioskId: 'kiosk',
@@ -128,20 +123,20 @@ test('a 600,000đ product belongs to only one price range', async ({ page }) => 
   await page.goto('/dat-hoa');
   await expect(page.locator('.flower-card')).toHaveCount(3);
   const panel = page.getByRole('complementary', { name: 'Bộ lọc sản phẩm' });
-  await panel.getByRole('radio', { name: /^300.000 đ/ }).click();
-  await expect(panel.getByRole('radio', { name: /^300.000 đ/ })).toBeChecked();
+  await panel.getByRole('radio', { name: /^100\.000 – 200\.000 đ/ }).click();
+  await expect(panel.getByRole('radio', { name: /^100\.000 – 200\.000 đ/ })).toBeChecked();
   await expect(page.locator('.flower-card')).toHaveCount(1);
-  await expect(page.getByRole('heading', { name: 'Mẫu 600000', exact: true })).toBeVisible();
-  await panel.getByRole('radio', { name: /^Trên 600.000 đ/ }).click();
-  await expect(panel.getByRole('radio', { name: /^Trên 600.000 đ/ })).toBeChecked();
+  await expect(page.getByRole('heading', { name: 'Mẫu 200000', exact: true })).toBeVisible();
+  await panel.getByRole('radio', { name: /^Trên 200\.000 đ/ }).click();
+  await expect(panel.getByRole('radio', { name: /^Trên 200\.000 đ/ })).toBeChecked();
   await expect(page.locator('.flower-card')).toHaveCount(2);
-  await expect(page.getByRole('heading', { name: 'Mẫu 600000', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Mẫu 200000', exact: true })).toHaveCount(0);
 });
 
 test('order action opens an accessible modal and restores focus', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/dat-hoa?demo=1');
-  const trigger = page.getByRole('button', { name: /báo giá/i }).first();
+  const trigger = page.getByRole('button', { name: 'Đặt trước', exact: true }).first();
   await trigger.click();
   const panel = page.locator('.flower-request');
   await expect(panel).toBeVisible();
@@ -161,7 +156,7 @@ test('flower image opens its detail page and allows ordering', async ({ page }) 
   await expect(page).toHaveURL(/\/dat-hoa\/[^/]+\/[^/?]+\?demo=1/);
   await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
   await page.screenshot({ path: 'artifacts/flower-detail-desktop.png', fullPage: true });
-  await page.getByRole('button', { name: /báo giá/i }).click();
+  await page.getByRole('button', { name: 'Đặt trước', exact: true }).click();
   await expect(page.getByRole('dialog')).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);

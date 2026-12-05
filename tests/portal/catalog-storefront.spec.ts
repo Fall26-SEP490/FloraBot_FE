@@ -40,6 +40,7 @@ async function mockCatalog(page: Page) {
                     ...flowers[0],
                     productId: '30000000-0000-0000-0000-000000000099',
                     sellerId: otherSeller,
+                    preorderAvailable: true,
                     name: 'Sản phẩm shop trùng tên',
                   },
                 ]
@@ -67,7 +68,7 @@ async function mockCatalog(page: Page) {
   });
 }
 
-test('sold out flowers are hidden on home and general catalog but kept in their shop', async ({
+test('sold out flowers are hidden on home, general catalog and shop storefront', async ({
   page,
 }) => {
   await mockCatalog(page);
@@ -81,9 +82,8 @@ test('sold out flowers are hidden on home and general catalog but kept in their 
   await expect(page.locator('.flower-card').filter({ hasText: 'Hết hàng' })).toHaveCount(0);
   await expect(page.locator('.flower-card').filter({ hasText: 'Mẫu hoa 01' })).toHaveCount(0);
   await page.goto(shopPath + '?page=2');
-  await expect(page.locator('.flower-card').filter({ hasText: 'Mẫu hoa 01' })).toContainText(
-    'Hết hàng',
-  );
+  await expect(page.locator('.flower-card')).toHaveCount(1);
+  await expect(page.locator('.flower-card').filter({ hasText: 'Mẫu hoa 01' })).toHaveCount(0);
 });
 
 for (const width of [390, 1440]) {
@@ -98,9 +98,8 @@ for (const width of [390, 1440]) {
     test.setTimeout(60_000);
     await page.setViewportSize({ width, height: 900 });
     await mockCatalog(page);
-    await page.goto(`/dat-hoa/${flowers[0].productId}/${kioskId}?zone=PREORDER`);
-    const alternate = page.getByRole('link', { name: 'Xem mẫu còn nhận đặt của shop' });
-    await expect(alternate).toHaveAttribute('href', shopPath + '?preorder=1');
+    await page.goto(`/dat-hoa/${flowers[1].productId}/${kioskId}?zone=PREORDER`);
+    await expect(page.getByRole('heading', { name: 'Mẫu hoa 02', exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Chat với shop', exact: true })).toBeVisible();
     if (width === 390) {
       await expect(
@@ -110,18 +109,13 @@ for (const width of [390, 1440]) {
         page.getByRole('button', { name: 'Tư vấn FloraBot', exact: true }),
       ).toBeVisible();
     }
-    await alternate.click();
-    await expect(page).toHaveURL(shopPath + '?preorder=1', { timeout: 20_000 });
-    await expect(page.locator('.flower-card').first()).toContainText('Mẫu hoa 02');
-    await expect(page.getByText('Hết hàng', { exact: true })).toHaveCount(0);
-    await page.goBack();
     await page.getByRole('link', { name: 'Xem cửa hàng Tiệm Hoa An Nhiên' }).click();
     await expect(page).toHaveURL(shopPath, { timeout: 20_000 });
     const header = page.locator('.catalog-store-header');
     await expect(header.getByRole('heading', { name: 'Tiệm Hoa An Nhiên' })).toBeVisible({
       timeout: 20_000,
     });
-    await expect(header.getByText('14 mẫu hoa')).toBeVisible();
+    await expect(header.getByText('13 mẫu hoa')).toBeVisible();
     await expect(header.getByRole('img', { name: '5 trên 5 sao' })).toBeVisible();
     await expect(header.getByText('8 đánh giá')).toBeVisible();
     await expect(page.locator('form.catalog-search-bar-wrap')).not.toHaveAttribute('novalidate');
@@ -152,9 +146,9 @@ for (const width of [390, 1440]) {
 
     await page.getByRole('button', { name: 'Trang sau' }).click();
     await expect(page).toHaveURL(shopPath + '?page=2');
-    await expect(cards).toHaveCount(2);
+    await expect(cards).toHaveCount(1);
     await expect(cards.first()).toContainText('Mẫu hoa 14');
-    await expect(cards.last()).toContainText('Hết hàng');
+    await expect(page.getByText('Hết hàng', { exact: true })).toHaveCount(0);
 
     const search = page.getByRole('searchbox', { name: 'Tìm mẫu hoa trong shop' });
     await search.fill('Mẫu hoa 13');

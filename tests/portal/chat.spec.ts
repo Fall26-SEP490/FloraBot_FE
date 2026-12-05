@@ -301,13 +301,15 @@ test('Customer views chat list with unread badge and sends a text message', asyn
   await page.route('**/hub/**', (route) => route.fulfill({ status: 503 }));
 
   await page.goto('/tai-khoan#member-chats');
-  await expect(page.getByText('Tin nhắn với các shop')).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Tin nhắn với shop', exact: true })).toBeVisible();
 
   // Verify conversation list item
   await expect(
     page.locator('.chat-list-item-name').getByText(mockChat.otherPartyName),
   ).toBeVisible();
-  await expect(page.getByLabel('1 tin nhắn chưa đọc')).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: /Cuộc trò chuyện với .*1 tin chưa đọc/ }),
+  ).toBeVisible();
 
   // Click on the conversation to open
   await page.getByRole('button', { name: new RegExp(mockChat.otherPartyName) }).click();
