@@ -503,12 +503,14 @@ test.describe('Public Customer Kiosk Locator (/tim-kiosk)', () => {
         const badge = page.locator(
           `#kiosk-item-${sampleCustomerLocations[index].id} .customer-status-badge`,
         );
-        const color = await badge.evaluate((el) => getComputedStyle(el).color);
+        await expect(badge).toHaveText(['Đang hoạt động', 'Bảo trì', 'Ngoại tuyến'][index]);
+        const dot = page.locator(`.dot-${state}`);
+        await expect(dot).toBeVisible();
+        const legendColor = await dot.evaluate((el) => getComputedStyle(el).backgroundColor);
         await expect(page.locator(`.marker-${state} .customer-map-kiosk-pin`).first()).toHaveCSS(
           'color',
-          color,
+          legendColor,
         );
-        await expect(page.locator(`.dot-${state}`)).toHaveCSS('background-color', color);
       }
       await expect(item).toHaveCSS('box-shadow', 'none');
       await page.screenshot({
@@ -697,26 +699,44 @@ test.describe('Public Customer Kiosk Locator (/tim-kiosk)', () => {
     );
   });
 
-  test('Unified card displays region filter pills when regions are present', async ({ page }) => {
-    await page.route('**/api/kiosks', (route) => route.fulfill({ json: sampleCustomerLocations }));
+  test('Public directory prioritizes active kiosks across regions and hides incomplete locations', async ({
+    page,
+  }) => {
+    const [active, maintenance, offline] = sampleCustomerLocations;
+    const northernKiosk = {
+      ...active,
+      id: 'kiosk-hanoi',
+      code: 'HN-01',
+      name: 'Kiosk Hà Nội',
+      address: 'Hồ Hoàn Kiếm, Hà Nội',
+      region: 'Hà Nội',
+      latitude: 21.0287,
+      longitude: 105.8524,
+    };
+    const incomplete = {
+      ...active,
+      id: 'kiosk-incomplete',
+      code: 'KS-MISSING',
+      name: 'Kiosk thiếu tọa độ',
+      latitude: null,
+      longitude: null,
+      locationComplete: false,
+    };
+    await page.route('**/api/kiosks', (route) =>
+      route.fulfill({ json: [offline, incomplete, maintenance, northernKiosk, active] }),
+    );
 
     await page.goto('/tim-kiosk');
 
-    // Open filter drawer if not open
-    const filterToggle = page.locator('.customer-filter-toggle-btn');
-    if (await filterToggle.isVisible()) {
-      const areasWrap = page.locator('.customer-quick-areas');
-      if (!(await areasWrap.isVisible())) {
-        await filterToggle.click();
-      }
-    }
-
-    const areasWrap = page.locator('.customer-quick-areas');
-    await expect(areasWrap).toBeVisible();
-    await expect(areasWrap.locator('.customer-area-pill')).toContainText([
-      'Tất cả',
-      'TP. Hồ Chí Minh',
+    const list = page.getByRole('list', { name: 'Danh sách các kiosk FloraBot', exact: true });
+    await expect(list.getByRole('heading', { level: 3 })).toHaveText([
+      northernKiosk.name,
+      active.name,
+      maintenance.name,
+      offline.name,
     ]);
+    await expect(page.locator('.customer-map-kiosk-marker')).toHaveCount(4);
+    await expect(page.getByRole('button', { name: 'Bộ lọc', exact: true })).toHaveCount(0);
   });
 
   test('Responsive design and accessibility at mobile (390px) and tablet (1024px)', async ({

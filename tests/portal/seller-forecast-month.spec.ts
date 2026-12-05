@@ -21,18 +21,18 @@ test('Forecast month follows applied history and excludes today shortcut', async
   await expect(popup.getByRole('button', { name: 'Tháng 12', exact: true })).toBeEnabled();
   await expect(popup.getByRole('button', { name: /Hôm nay|Tháng này|Xóa/ })).toHaveCount(0);
   await popup.getByRole('button', { name: 'Xong', exact: true }).click();
-  await page.getByRole('button', { name: 'Xem dự báo', exact: true }).click();
+  await page.getByRole('button', { name: 'Tính dự báo', exact: true }).click();
   await expect.poll(() => payloads.length).toBe(1);
   expect(payloads[0]).toMatchObject({ year: 2026, month: 12, historyTo: '2026-11-20' });
   await chooseVietnamDate(page, 'Đến ngày', '2026-10-31');
-  await page.getByRole('button', { name: 'Xem số liệu', exact: true }).click();
+  await page.getByRole('button', { name: 'Áp dụng khoảng ngày', exact: true }).click();
   await chooseVietnamDate(page, 'Tháng dự báo', '2026-11', 'month');
   await expect(month).toContainText('11/2026');
-  await page.getByRole('button', { name: 'Xem dự báo', exact: true }).click();
+  await page.getByRole('button', { name: 'Tính dự báo', exact: true }).click();
   await expect.poll(() => payloads.length).toBe(2);
   expect(payloads[1]).toMatchObject({ year: 2026, month: 11, historyTo: '2026-10-31' });
   await chooseVietnamDate(page, 'Đến ngày', '2026-11-20');
-  await page.getByRole('button', { name: 'Xem số liệu', exact: true }).click();
+  await page.getByRole('button', { name: 'Áp dụng khoảng ngày', exact: true }).click();
   await expect(month).toContainText('12/2026');
 });
 
@@ -75,7 +75,7 @@ test('A shop with no products sees advice before the forecast and during a forec
   expect(forecastRequested).toBe(false);
 
   try {
-    await page.getByRole('button', { name: 'Xem dự báo', exact: true }).click();
+    await page.getByRole('button', { name: 'Tính dự báo', exact: true }).click();
     await expect.poll(() => forecastRequested).toBe(true);
     await expect(page.getByText('Đang tạo dự báo…')).toBeVisible();
     await expect(advice.getByText('Mở đặt trước rồi theo dõi lượt hỏi.')).toBeVisible();
@@ -127,13 +127,13 @@ test('A shop with little history can retry advice and still sees null forecast u
   await expect(advice.getByText(/Thử đăng một bó gọn/)).toBeVisible();
   await advice.getByRole('button', { name: 'Thử lại gợi ý theo tháng' }).click();
   await expect(advice.getByText('Mẫu phù hợp trong shop')).toBeVisible();
-  await page.getByRole('button', { name: 'Xem dự báo', exact: true }).click();
+  await page.getByRole('button', { name: 'Tính dự báo', exact: true }).click();
   await expect(page.getByText('Chưa đủ dữ liệu')).toBeVisible();
   await expect(advice.getByText('Bó hồng của shop', { exact: false })).toBeVisible();
 });
 
 for (const unavailable of [false, true]) {
-  test(`Forecast distinguishes Gemini comments from service outage: ${unavailable}`, async ({
+  test(`Forecast distinguishes insufficient history from service outage: ${unavailable}`, async ({
     page,
   }) => {
     await page.clock.setFixedTime(new Date('2026-12-01T05:00:00Z'));
@@ -166,18 +166,20 @@ for (const unavailable of [false, true]) {
       }),
     );
     await page.goto('/seller/seasonal');
-    await page.getByRole('button', { name: 'Xem dự báo', exact: true }).click();
-    const row = page.getByRole('row').filter({ hasText: 'Bó hoa của shop' });
-    if (unavailable) {
-      await expect(row.getByText('AI tạm thời không khả dụng', { exact: true })).toBeVisible();
-      await expect(row.getByText('Chưa đủ dữ liệu', { exact: true })).toHaveCount(0);
-      await expect(row.getByText('Nhận xét AI', { exact: true })).toHaveCount(0);
-    } else {
-      await expect(row.getByText('Nhận xét AI', { exact: true })).toBeVisible();
-      await expect(
-        row.getByText('Lịch sử bán hàng chưa đủ để dự báo số bó trong tháng.'),
-      ).toBeVisible();
-      await expect(row.getByText('Chưa đủ dữ liệu', { exact: true })).toBeVisible();
-    }
+    await page.getByRole('button', { name: 'Tính dự báo', exact: true }).click();
+    const forecast = page.getByRole('list', { name: 'Dự báo theo mẫu hoa', exact: true });
+    const result = forecast.getByRole('listitem').filter({ hasText: 'Bó hoa của shop' });
+    await expect(result.getByText('Lịch sử · 13 bó đã bán · 13 hóa đơn')).toBeVisible();
+    await expect(
+      result.getByText(unavailable ? 'AI tạm thời không khả dụng' : 'Chưa đủ dữ liệu', {
+        exact: true,
+      }),
+    ).toBeVisible();
+    await result.getByText('Vì sao có kết quả này?', { exact: true }).click();
+    await expect(
+      result.getByText(
+        unavailable ? /Bạn có thể thử lại sau/ : /ít nhất 70 ngày theo dõi và 10 ngày có đơn/,
+      ),
+    ).toBeVisible();
   });
 }
