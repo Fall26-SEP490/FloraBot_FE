@@ -11,9 +11,9 @@ const sections = [
   ['installations', 'Hồ sơ thuê kiosk'],
   ['tasks', 'Giám sát công việc'],
   ['orders', 'Giám sát đơn đặt trước'],
-  ['incidents', 'Sự cố tủ'],
+  ['incidents', 'Giám sát sự cố tủ'],
   ['complaints', 'Phản ánh'],
-  ['refunds', 'Hoàn tiền'],
+  ['refunds', 'Hoàn tiền cho khách'],
   ['kiosk-refunds', 'Hoàn tiền thuê kiosk'],
   ['reconciliation', 'Đối soát'],
   ['reports', 'Báo cáo vận hành'],
@@ -60,9 +60,22 @@ for (const width of [390, 1440])
           .press('Escape');
         await expect(menu).toBeFocused();
       }
-      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
-        true,
-      );
+      expect(
+        await page.evaluate(() => {
+          if (document.documentElement.scrollWidth <= innerWidth) return [];
+          return [
+            { documentWidth: document.documentElement.scrollWidth, viewport: innerWidth },
+            ...[...document.querySelectorAll('body *')]
+              .filter((element) => element.getBoundingClientRect().right > innerWidth + 1)
+              .slice(0, 12)
+              .map((element) => [
+                element.tagName,
+                element.className,
+                Math.round(element.getBoundingClientRect().right),
+              ]),
+          ];
+        }),
+      ).toEqual([]);
       const results = await new AxeBuilder({ page })
         .include('#main')
         .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
@@ -78,7 +91,9 @@ test('Admin narrow installation cards keep details reachable without horizontal 
   const model = await setupAdminSurfaces(page);
   await page.setViewportSize({ width: 1000, height: 900 });
   await page.goto('/admin/installations');
-  const details = page.getByRole('button', { name: 'Chi tiết', exact: true });
+  const details = page
+    .getByRole('row', { name: /Shop kiểm thử giao diện/ })
+    .getByRole('button', { name: 'Xem', exact: true });
   await expect(details).toBeVisible();
   const bounds = await details.boundingBox();
   expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(1000);

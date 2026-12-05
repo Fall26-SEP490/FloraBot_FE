@@ -69,6 +69,7 @@
   main.admin-content
   .admin-accounts-page
   .management-table-wrap {
+  position: relative;
   width: 100%;
   max-width: 100%;
   max-height: none;

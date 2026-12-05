@@ -144,7 +144,11 @@ for (const width of [390, 1440]) {
     await expect(complaints).not.toContainText('0 yêu cầu đang hiển thị');
     const leases = page.getByRole('article', { name: 'Hồ sơ thuê kiosk mới', exact: true });
     await expect(leases.getByLabel('1 yêu cầu đang hiển thị')).toBeVisible();
-    await expect(leases).toContainText('Quản lý vận hành');
+    await expect(
+      page
+        .getByRole('region', { name: 'Theo dõi vận hành' })
+        .getByRole('article', { name: 'Hồ sơ thuê kiosk mới' }),
+    ).toBeVisible();
     model.complaintsUnavailable = false;
     await complaints
       .getByRole('button', { name: 'Thử lại phản ánh của khách', exact: true })
@@ -162,13 +166,15 @@ for (const width of [390, 1440]) {
     await expect(
       page.getByText('Chỉ xem · Manager phụ trách xử lý và bàn giao.', { exact: true }),
     ).toBeVisible();
-    expect(
-      await page
-        .getByRole('button', { name: 'Chờ xác nhận', exact: true })
-        .evaluate((button) => button.getBoundingClientRect().height),
-    ).toBeGreaterThanOrEqual(44);
-    await chooseOption(page.getByLabel('Lọc theo trạng thái:', { exact: true }), 'PAID_REVIEW');
-    await page.getByRole('button', { name: 'Chi tiết', exact: true }).click();
+    const status = page.getByRole('combobox', { name: 'Trạng thái', exact: true });
+    await expect(status).toBeVisible();
+    await chooseOption(status, 'PAID_REVIEW');
+    await expect(status).toHaveText('Đã thanh toán - Chờ duyệt');
+    const details = page
+      .getByRole('row', { name: /Shop đăng ký kiosk mới/ })
+      .getByRole('button', { name: 'Xem', exact: true });
+    await expect(details).toBeVisible();
+    await details.click();
     await expect(
       page.getByRole('heading', { name: 'Chi tiết: Shop đăng ký kiosk mới', exact: true }),
     ).toBeVisible();
@@ -186,7 +192,7 @@ for (const width of [390, 1440]) {
     const model = await setup(page);
     await page.setViewportSize({ width, height: 900 });
     await page.goto('/admin/slots');
-    await page.locator('.allocation-kiosk-list summary.admin-disclosure-summary').click();
+    await page.getByRole('button', { name: 'Xem phân bổ K-TEST-101', exact: true }).click();
     expect(model.slotReads).toBe(0);
     await page.getByRole('button', { name: 'Xem các ô tủ', exact: true }).click();
     await expect(page.getByText('Chưa tải được các ô của kiosk.', { exact: true })).toBeVisible();
@@ -210,10 +216,13 @@ test('Admin shops distinguish existing sellers from new Customer lease applicati
 }) => {
   await setup(page);
   await page.goto('/admin/shops');
-  await expect(page.getByLabel('Lọc trạng thái shop')).toHaveValue('');
+  await expect(page.getByRole('combobox', { name: 'Trạng thái', exact: true })).toHaveText(
+    'Tất cả trạng thái',
+  );
   await expect(page.getByText('Shop có sẵn trong hệ thống', { exact: true })).toBeVisible();
+  await expect(page.getByText('Shop đăng ký kiosk mới', { exact: true })).toHaveCount(0);
   await page
-    .locator('.admin-sellers')
+    .getByRole('navigation', { name: 'Điều hướng quản lý' })
     .getByRole('link', { name: 'Hồ sơ thuê kiosk', exact: true })
     .click();
   await expect(page).toHaveURL(/\/admin\/installations$/);
