@@ -7,6 +7,8 @@ const tile = Buffer.from(
   'base64',
 );
 test.beforeEach(async ({ request, page }) => {
+  await page.clock.setFixedTime(new Date('2026-06-15T12:00:00+07:00'));
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await expect(
     await request.post(`${mockOrigin}/__test/state`, { data: { reset: true } }),
   ).toBeOK();

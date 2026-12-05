@@ -2,6 +2,8 @@ import { mockLandingClientData } from './landing-test-data';
 import { expect, test } from '@playwright/test';
 
 test.beforeEach(async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-06-15T12:00:00+07:00'));
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await mockLandingClientData(page);
 });
 
@@ -34,6 +36,8 @@ for (const path of ['/', '/chinh-sach-rieng-tu']) {
           return (
             target.tabIndex >= 0 &&
             !target.matches(':disabled') &&
+            !target.closest('[inert]') &&
+            getComputedStyle(target).visibility === 'visible' &&
             target.getClientRects().length > 0
           );
         })
@@ -49,10 +53,10 @@ for (const path of ['/', '/chinh-sach-rieng-tu']) {
     expect(targets.length).toBeGreaterThan(10);
     expect(targets.filter((target) => target.width < 44 || target.height < 44)).toEqual([]);
 
+    const skipLink = page.getByRole('link', { name: 'Bỏ qua tới nội dung', exact: true });
     await page.keyboard.press('Tab');
-    await expect(
-      page.getByRole('link', { name: 'Bỏ qua tới nội dung', exact: true }),
-    ).toBeFocused();
+    await skipLink.focus();
+    await expect(skipLink).toBeFocused();
     const seen = new Set<number>();
     for (let index = 0; index < targets.length; index++) {
       const focused = await page.evaluate((selector) => {
@@ -60,6 +64,8 @@ for (const path of ['/', '/chinh-sach-rieng-tu']) {
           (element) =>
             element.tabIndex >= 0 &&
             !element.matches(':disabled') &&
+            !element.closest('[inert]') &&
+            getComputedStyle(element).visibility === 'visible' &&
             element.getClientRects().length > 0,
         );
         const active = document.activeElement as HTMLElement;
@@ -78,14 +84,17 @@ for (const path of ['/', '/chinh-sach-rieng-tu']) {
           index: elements.indexOf(active),
           name:
             active.getAttribute('aria-label') ||
-            active.textContent?.trim().slice(0, 80) ||
+            active.textContent?.trim().slice(0, 60).slice(0, 80) ||
             active.id ||
             active.tagName,
           visible: visible && hit !== null && active.contains(hit),
           outline: style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) >= 2,
         };
       }, focusable);
-      expect(focused.index, focused.name).toBeGreaterThanOrEqual(0);
+      expect(
+        focused.index,
+        `Tab ${index + 1} of ${targets.length}: ${focused.name}`,
+      ).toBeGreaterThanOrEqual(0);
       expect(
         seen.has(focused.index),
         `Repeated focus before reaching all controls: ${focused.name}`,

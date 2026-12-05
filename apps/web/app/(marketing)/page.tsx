@@ -7,7 +7,6 @@ import { Fragment, Suspense } from 'react';
 import '@/features/marketing/styles/home-storefront.css';
 
 export const metadata = { title: 'FloraBot - Đặt hoa theo ý bạn, nhận tại tủ' };
-export const dynamic = 'force-dynamic';
 
 const heroTitle = { text: 'Một bó hoa,', start: 160, duration: 710 };
 const heroAccent = {
@@ -99,6 +98,8 @@ export default function Page() {
                   className="home-hero-photo garden-photo"
                   src="/images/generated/florabot-hero.webp"
                   alt="Minh họa tủ hoa tự phục vụ FloraBot"
+                  width={1200}
+                  height={800}
                   fetchPriority="high"
                 />
               </figure>
