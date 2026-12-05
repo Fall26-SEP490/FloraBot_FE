@@ -6,6 +6,62 @@ const kioskId = '40000000-0000-0000-0000-000000000001';
 const productId = '30000000-0000-0000-0000-000000000001';
 const slotId = '40000000-0000-0000-0001-000000000001';
 
+test('Stock product picker searches without accents and selects within one control', async ({
+  page,
+}, testInfo) => {
+  await fixture(page);
+  await page.route('**/api/me/products', (route) =>
+    route.fulfill({
+      json: [
+        {
+          id: productId,
+          name: 'Bó hoa hồng đỏ',
+          status: 'ACTIVE',
+          price: 350000,
+          quantity: 5,
+          tags: [],
+        },
+        {
+          id: 'empty-product',
+          name: 'Bó hoa hồng trắng',
+          status: 'ACTIVE',
+          price: 250000,
+          quantity: 0,
+          tags: [],
+        },
+      ],
+    }),
+  );
+  await page.goto('/seller/stock');
+  await page.getByRole('button', { name: 'Xem chi tiết ô A01', exact: true }).click();
+  const picker = page.getByRole('combobox', { name: 'Mẫu hoa', exact: true });
+  await picker.fill('hong');
+  await expect(page.getByRole('option', { name: /hồng đỏ/ })).toBeVisible();
+  await expect(page.getByRole('option', { name: /hồng trắng/ })).toHaveAttribute(
+    'aria-disabled',
+    'true',
+  );
+  await page.getByRole('option', { name: /hồng trắng/ }).click({ force: true });
+  await expect(picker).toHaveValue('hong');
+  await picker.press('ArrowDown');
+  await picker.press('Enter');
+  await expect(picker).toHaveValue('Bó hoa hồng đỏ');
+  await expect(page.getByRole('listbox', { name: 'Mẫu hoa tại shop' })).toHaveCount(0);
+  await picker.fill('khongtimthay');
+  await expect(page.getByText('Không tìm thấy mẫu hoa phù hợp.')).toBeVisible();
+  await picker.fill('hong');
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 1000 });
+    await page
+      .getByRole('dialog')
+      .screenshot({ path: testInfo.outputPath(`stock-picker-${width}.png`) });
+  }
+  await picker.click();
+  await expect(page.getByRole('listbox', { name: 'Mẫu hoa tại shop' })).toBeVisible();
+  await picker.press('Escape');
+  await expect(page.getByRole('dialog')).toBeVisible();
+});
+
 for (const width of [390, 1440]) {
   test(`Created draft stays visible after twelve older drafts at ${width}`, async ({ page }) => {
     const state = await fixture(page);

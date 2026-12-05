@@ -42,7 +42,7 @@ const sections = [
   ['stock', 'Hoa tại tủ', '.seller-stock'],
   ['accessories', 'Phụ kiện', '.seller-accessories'],
   ['kiosks', 'Vị trí kiosk', '.seller-kiosks-page'],
-  ['tasks', 'Giao việc nhân viên', '#staff-tasks'],
+  ['tasks', 'Công việc nhân viên', '#staff-tasks'],
   ['staff', 'Nhân viên shop', '.account-management-workspace'],
   ['chats', 'Tin nhắn khách hàng', '.staff-chat-section'],
   ['staff-chats', 'Tin nhắn nhân viên', '.staff-chat-section'],
@@ -135,10 +135,10 @@ for (const width of [390, 1440]) {
     if (width === 390)
       await page.getByRole('button', { name: 'Mở danh mục quản lý', exact: true }).click();
     const nav = page.getByRole('navigation', { name: 'Điều hướng quản lý' });
-    await nav.getByRole('link', { name: 'Nhân viên & giao việc', exact: true }).click();
+    await nav.getByRole('link', { name: 'Công việc nhân viên', exact: true }).click();
     await expect(page).toHaveURL(/seller\/tasks$/);
     await page
-      .getByRole('navigation', { name: 'Phân mục Nhân viên & giao việc' })
+      .getByRole('navigation', { name: 'Phân mục Công việc nhân viên' })
       .getByRole('link', { name: 'Nhân viên shop', exact: true })
       .click();
     await expect(page).toHaveURL(/seller\/staff$/);

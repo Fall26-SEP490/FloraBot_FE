@@ -125,7 +125,7 @@ const searchable = (value: string) =>
 function kioskStatusLabel(status?: string): string {
   switch ((status ?? '').toUpperCase()) {
     case 'OFFLINE':
-      return 'Không trực tuyến';
+      return 'Ngoại tuyến';
     case 'MAINTENANCE':
       return 'Đang bảo trì';
     case 'DISABLED':
@@ -275,7 +275,6 @@ function OrderActions({
   const quotePickupError = editingQuote ? sellerQuotePickupError(pickup, now) : null;
   const quotePickupBounds = sellerQuotePickupBounds(now);
   const [slot, setSlot] = useState('');
-  const [qr, setQr] = useState('');
   const {
     setAccess: setLoadingAccess,
     expired: loadingAccessExpired,
@@ -283,6 +282,7 @@ function OrderActions({
     getCurrentAccessId,
   } = usePreorderLoadingAccess();
   const [fulfillStep, setFulfillStep] = useState<1 | 2>(1);
+  const [fulfillMode, setFulfillMode] = useState<'SELF' | 'STAFF'>('SELF');
   const [confirm, setConfirm] = useState(false);
   function changeQuoteQuantity(accessoryId: string, quantity: number) {
     setQuantityDrafts((current) => ({ ...current, [accessoryId]: undefined }));
@@ -629,8 +629,8 @@ function OrderActions({
         <p>
           {normalizedKioskStatus === 'OFFLINE'
             ? action === 'fulfill'
-              ? 'Kiosk đang không trực tuyến nên chưa thể mở cửa tủ lúc này. Vui lòng kiểm tra kết nối tủ trước khi nạp hoa.'
-              : 'Kiosk hiện không trực tuyến. Bạn vẫn có thể báo giá, nhưng tủ cần trực tuyến trở lại trước khi nạp hoa.'
+              ? 'Kiosk đang ngoại tuyến nên chưa thể mở cửa tủ lúc này. Vui lòng kiểm tra kết nối tủ trước khi nạp hoa.'
+              : 'Kiosk hiện ngoại tuyến. Bạn vẫn có thể báo giá, nhưng tủ cần trực tuyến trở lại trước khi nạp hoa.'
             : 'Kiosk đang bảo trì hoặc ngưng hoạt động — không thể nạp hoa vào tủ lúc này.'}
         </p>
       </div>
@@ -725,7 +725,7 @@ function OrderActions({
           )}
           {row.quoteNote && (
             <div>
-              <dt>Ghi chú cho khách</dt>
+              <dt>Ghi chú của shop</dt>
               <dd>{row.quoteNote}</dd>
             </div>
           )}
@@ -746,6 +746,7 @@ function OrderActions({
           <PreorderAccessories
             row={row}
             showTotal={mode === 'seller'}
+            tableView={mode === 'seller'}
             totalLabel={mode === 'seller' ? sellerTotalLabel : undefined}
           />
         ))}
@@ -874,6 +875,7 @@ function OrderActions({
                   setAction('fulfill');
                   setConfirm(false);
                   setFulfillStep(1);
+                  setFulfillMode('SELF');
                   setLoadingAccess(null);
                   setError('');
                 }}
@@ -930,13 +932,12 @@ function OrderActions({
           className={`order-action-card ${action === 'fulfill' ? 'fulfill-wizard' : ''} ${mode === 'seller' && action === 'quote' ? styles.quoteForm : ''}`}
           onSubmit={(event) => {
             event.preventDefault();
+            if (action === 'fulfill' && fulfillMode === 'STAFF') return;
             if (
               action === 'fulfill' &&
-              (fulfillStep !== 2 || !fulfillSlots.some((item) => item.id === slot) || !qr.trim())
+              (fulfillStep !== 2 || !fulfillSlots.some((item) => item.id === slot))
             ) {
-              setError(
-                'Chọn ô đặt trước có cảm biến sẵn sàng và nhập mã bó hoa trước khi xác nhận.',
-              );
+              setError('Chọn ô đặt trước có cảm biến sẵn sàng trước khi xác nhận.');
               setFulfillStep(1);
               return;
             }
@@ -983,13 +984,28 @@ function OrderActions({
                 setError('Yêu cầu mã mở ô còn hiệu lực trước khi xác nhận nạp hoa.');
                 return;
               }
-              void send('fulfill', { slotId: slot, qrCode: qr, loadingAccessId });
+              void send('fulfill', { slotId: slot, loadingAccessId });
             }
             if (action === 'cancel') void send('cancel', { reason: note });
           }}
         >
           <fieldset className="order-action-fields" disabled={busy || uncertain}>
-            {action === 'fulfill' && (
+            {action === 'fulfill' && fulfillStep === 1 && (
+              <div className={styles.fulfillMode} role="group" aria-label="Người nạp hoa">
+                {(['SELF', 'STAFF'] as const).map((value) => (
+                  <Button
+                    key={value}
+                    type="button"
+                    variant="outline"
+                    aria-pressed={fulfillMode === value}
+                    onClick={() => setFulfillMode(value)}
+                  >
+                    {value === 'SELF' ? 'Tự nạp hoa' : 'Giao nhân viên'}
+                  </Button>
+                ))}
+              </div>
+            )}
+            {action === 'fulfill' && fulfillMode === 'SELF' && (
               <ol className="fulfill-steps" aria-label="Các bước nạp hoa">
                 <li
                   aria-current={fulfillStep === 1 ? 'step' : undefined}
@@ -997,8 +1013,8 @@ function OrderActions({
                 >
                   <span>1</span>
                   <div>
-                    <strong>Chọn ô và mã bó hoa</strong>
-                    <small>Thông tin bó hoa</small>
+                    <strong>Chọn ô nhận hoa</strong>
+                    <small>Chọn ô đặt trước trống</small>
                   </div>
                 </li>
                 <li aria-current={fulfillStep === 2 ? 'step' : undefined}>
@@ -1016,9 +1032,11 @@ function OrderActions({
                 : action === 'quote'
                   ? 'Báo giá cho khách'
                   : action === 'fulfill'
-                    ? fulfillStep === 1
-                      ? 'Chọn ô nhận hoa'
-                      : 'Kiểm tra trước khi xác nhận'
+                    ? fulfillMode === 'STAFF'
+                      ? 'Giao nhân viên nạp hoa'
+                      : fulfillStep === 1
+                        ? 'Chọn ô nhận hoa'
+                        : 'Kiểm tra trước khi xác nhận'
                     : mode === 'member'
                       ? 'Xác nhận hủy yêu cầu'
                       : 'Kiểm tra trước khi hủy'}
@@ -1322,8 +1340,9 @@ function OrderActions({
             {action === 'fulfill' && fulfillStep === 1 && (
               <>
                 <p>
-                  Chọn ô tại kiosk của đơn để mở cửa và đặt hoa vào. Sau khi xác nhận nạp thành
-                  công, chọn “Gửi mã nhận hoa” để gửi OTP 8 số tới email của khách.
+                  {fulfillMode === 'STAFF'
+                    ? 'Chọn ô nhận hoa, nhân viên và hướng dẫn. Nhân viên sẽ đến đúng tủ để nạp đơn này.'
+                    : 'Chọn ô tại kiosk của đơn để mở cửa và đặt hoa vào. Sau khi nạp thành công, chọn “Gửi mã nhận hoa” để gửi OTP tới email khách.'}
                 </p>
                 <label htmlFor={`order-slot-${row.id}`}>Ô trống tại tủ nhận</label>
                 <Select
@@ -1345,7 +1364,8 @@ function OrderActions({
                     </option>
                   ))}
                 </Select>
-                {fulfillSlots.some((item) => item.id === slot) &&
+                {fulfillMode === 'STAFF' &&
+                  fulfillSlots.some((item) => item.id === slot) &&
                   row.sellerId &&
                   !loadingAccessId && (
                     <AssignPreorderStock
@@ -1353,6 +1373,7 @@ function OrderActions({
                       sellerId={row.sellerId}
                       orderId={row.id}
                       slotId={slot}
+                      onClose={() => setAction(null)}
                       onAssigned={() => {
                         setAction(null);
                         setNotice('Đã giao nhân viên nạp đúng đơn và ô đã chọn.');
@@ -1383,30 +1404,6 @@ function OrderActions({
                     />
                   )}
                 </div>
-                <label htmlFor={`order-qr-${row.id}`}>Mã định danh bó hoa</label>
-                <div className="field-action">
-                  <input
-                    id={`order-qr-${row.id}`}
-                    required
-                    maxLength={120}
-                    value={qr}
-                    aria-describedby={`order-qr-help-${row.id}`}
-                    onChange={(event) => setQr(event.target.value)}
-                  />
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() =>
-                      setQr(`BOUQUET-${(row.orderCode || row.id.slice(0, 8)).toUpperCase()}`)
-                    }
-                  >
-                    Tạo mã bó tự động
-                  </Button>
-                </div>
-                <p id={`order-qr-help-${row.id}`} className="quiet">
-                  Dùng để theo dõi bó hoa trong kho. Có thể nhập mã trên tem QR hoặc tạo mã bó tự
-                  động.
-                </p>
               </>
             )}
             {action === 'fulfill' && fulfillStep === 2 && (
@@ -1427,10 +1424,6 @@ function OrderActions({
                       {fulfillSlots.find((item) => item.id === slot)?.slotCode ||
                         'Không còn phù hợp'}
                     </dd>
-                  </div>
-                  <div>
-                    <dt>Mã định danh bó hoa</dt>
-                    <dd>{qr}</dd>
                   </div>
                 </dl>
                 <PreorderPackingList items={row.quotedAccessories} />
@@ -1482,14 +1475,14 @@ function OrderActions({
                 Quay lại
               </Button>
             )}
-            {action === 'fulfill' && fulfillStep === 1 ? (
+            {action === 'fulfill' && fulfillMode === 'STAFF' ? null : action === 'fulfill' &&
+              fulfillStep === 1 ? (
               <Button
                 type="button"
                 disabled={
                   busy ||
                   uncertain ||
                   !fulfillSlots.some((item) => item.id === slot) ||
-                  !qr.trim() ||
                   slots.isFetching
                 }
                 onClick={() => {
@@ -1538,24 +1531,31 @@ function OrderActions({
                             : 'Xác nhận gửi'}
               </Button>
             )}
-            {!((action === 'accept' || action === 'cancel') && mode === 'member') && (
-              <Button
-                type="button"
-                variant="outline"
-                disabled={busy}
-                onClick={() => {
-                  if (action === 'fulfill' && fulfillStep === 2) {
-                    setFulfillStep(1);
-                    setConfirm(false);
-                  } else {
-                    setAction(null);
-                  }
-                  setError('');
-                }}
-              >
-                {action === 'fulfill' && fulfillStep === 2 ? 'Quay lại' : 'Đóng'}
-              </Button>
-            )}
+            {!((action === 'accept' || action === 'cancel') && mode === 'member') &&
+              !(
+                action === 'fulfill' &&
+                fulfillMode === 'STAFF' &&
+                row.sellerId &&
+                !loadingAccessId &&
+                fulfillSlots.some((item) => item.id === slot)
+              ) && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={busy}
+                  onClick={() => {
+                    if (action === 'fulfill' && fulfillStep === 2) {
+                      setFulfillStep(1);
+                      setConfirm(false);
+                    } else {
+                      setAction(null);
+                    }
+                    setError('');
+                  }}
+                >
+                  {action === 'fulfill' && fulfillStep === 2 ? 'Quay lại' : 'Đóng'}
+                </Button>
+              )}
           </div>
         </form>
       )}
@@ -1592,7 +1592,7 @@ function OrderActions({
                   cause instanceof ApiError
                     ? `Không kiểm tra được trạng thái đơn: ${cause.message}`
                     : kioskNotOnline
-                      ? 'Chưa kết nối lại được với máy chủ (kiosk hiện không trực tuyến). Vui lòng thử lại sau.'
+                      ? 'Chưa kết nối lại được với máy chủ (kiosk hiện ngoại tuyến). Vui lòng thử lại sau.'
                       : 'Chưa kết nối được tới máy chủ để kiểm tra đơn. Kiểm tra mạng rồi thử lại.',
                 );
               } finally {

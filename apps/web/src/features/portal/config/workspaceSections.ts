@@ -72,7 +72,11 @@ export const workspaceSections = {
       'Kiểm tra từng ô, nạp bó hoa bán tại tủ, thu hồi hoa và báo sự cố.',
     ],
     ['accessories', 'Phụ kiện', 'Quản lý phụ kiện đi kèm chỉ áp dụng cho đơn đặt trước.'],
-    ['tasks', 'Giao việc nhân viên', 'Phân công giao hoa và theo dõi tiến độ nhân viên shop.'],
+    [
+      'tasks',
+      'Công việc nhân viên',
+      'Theo dõi tiến độ, quản lý phân công và duyệt báo cáo nhân viên shop.',
+    ],
     ['staff', 'Nhân viên shop', 'Tạo tài khoản và quản lý trạng thái nhân viên shop.'],
     [
       'kiosks',

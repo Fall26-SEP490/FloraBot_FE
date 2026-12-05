@@ -54,7 +54,7 @@ test('seller enters loading OTP on web before confirming the preorder bouquet', 
   await page.locator(`#preorder-${row.id} > summary > span`).last().click();
   await page.getByRole('button', { name: 'Nạp hoa cho đơn này', exact: true }).click();
   await chooseOption(page.getByLabel('Ô trống tại tủ nhận'), 'slot-p');
-  await page.getByLabel('Mã định danh bó hoa').fill('BOUQUET-OTP');
+  await expect(page.getByLabel('Mã định danh bó hoa')).toHaveCount(0);
   await page.getByRole('button', { name: 'Tiếp tục kiểm tra' }).click();
   const finish = page.getByRole('button', { name: 'Xác nhận nạp hoa', exact: true });
   await expect(finish).toBeDisabled();

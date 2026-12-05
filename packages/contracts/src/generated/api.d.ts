@@ -20594,7 +20594,7 @@ export interface components {
         StaffPreorderFulfillInput: {
             /** Format: uuid */
             slotId: string;
-            qrCode: string;
+            qrCode?: null | string;
             /** Format: uuid */
             loadingAccessId?: null | string;
         };
@@ -21045,7 +21045,7 @@ export interface components {
         WebFulfillInput: {
             /** Format: uuid */
             slotId: string;
-            qrCode: string;
+            qrCode?: null | string;
             /** Format: uuid */
             loadingAccessId?: null | string;
         };

@@ -289,7 +289,7 @@ export default function SellerWorkspace({ section = 'overview' }: { section?: st
               directoryEndpoint={`/sellers/${session.data.sellerId}/staff`}
               deliveryScopesEndpoint={`/sellers/${session.data.sellerId}/staff-delivery-scopes`}
               allowedKinds={['DELIVERY']}
-              canAssign
+              canAssign={false}
               canReassign
             />
           )}

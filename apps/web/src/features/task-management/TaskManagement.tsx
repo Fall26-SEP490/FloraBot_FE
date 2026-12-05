@@ -66,7 +66,9 @@ function FilteredTaskList(props: StaffTasksProps) {
   const incidentsEndpoint = props.incidentsEndpoint ?? '/admin/incidents';
   const deliveryScopesEndpoint = props.deliveryScopesEndpoint ?? '/admin/staff-delivery-scopes';
 
-  const canAssign = Boolean(props.canAssign ?? (mode === 'manager' || (props.admin && !readOnly)));
+  const canAssign =
+    role !== 'SELLER' &&
+    Boolean(props.canAssign ?? (mode === 'manager' || (props.admin && !readOnly)));
   const canReassign = Boolean(
     props.canReassign ?? (mode === 'manager' || (props.admin && !readOnly)),
   );
@@ -80,7 +82,6 @@ function FilteredTaskList(props: StaffTasksProps) {
         : ['INCIDENT', 'DELIVERY']);
 
   const [page, setPage] = useState(1);
-  const [assignmentOpen, setAssignmentOpen] = useState(false);
   const [selectedAdminTask, setSelectedAdminTask] = useState<string | null>(null);
   const [openTaskIds, setOpenTaskIds] = useState<Set<string>>(() => new Set());
   const handleTaskOpen = useCallback((id: string, open: boolean) => {
@@ -119,8 +120,7 @@ function FilteredTaskList(props: StaffTasksProps) {
     meta: {
       portalManagedRefresh: isPlatform,
       portalRefreshPaused:
-        (isPlatform || role === 'SELLER') &&
-        (!!selectedAdminTask || assignmentOpen || openTaskIds.size > 0),
+        (isPlatform || role === 'SELLER') && (!!selectedAdminTask || openTaskIds.size > 0),
     },
     queryKey: [
       'staff-tasks',
@@ -141,7 +141,7 @@ function FilteredTaskList(props: StaffTasksProps) {
     refetchOnWindowFocus: !selectedAdminTask && openTaskIds.size === 0,
     refetchOnReconnect: !selectedAdminTask && openTaskIds.size === 0,
     refetchInterval: (query) =>
-      selectedAdminTask || assignmentOpen
+      selectedAdminTask
         ? false
         : role === 'ADMIN' || role === 'OPERATIONS_MANAGER' || role === 'TECHNICIAN'
           ? selectedAdminTask || openTaskIds.size > 0
@@ -355,58 +355,27 @@ function FilteredTaskList(props: StaffTasksProps) {
         id="manager-incident-area"
         hidden={role === 'OPERATIONS_MANAGER' && managerView !== 'incidents'}
       >
-        {canAssign &&
-          actorId &&
-          (role === 'SELLER' ? (
-            <Modal
-              open={assignmentOpen}
-              title="Giao công việc"
-              onClose={() => setAssignmentOpen(false)}
-              className="seller-task-create-modal"
-            >
-              {assignmentOpen && (
-                <AdminTaskAssignment
-                  actorId={actorId}
-                  linkedTasks={tasks.data?.items ?? []}
-                  onOpenTask={(id) => {
-                    setTaskSearch('');
-                    setFocusedTaskId(id);
-                    setSelectedAdminTask(id);
-                    setManagerView('tasks');
-                    setStatus('');
-                    setPage(1);
-                  }}
-                  apiBase={apiBase}
-                  role={role}
-                  allowedKinds={allowedKinds}
-                  directoryEndpoint={directoryEndpoint}
-                  incidentsEndpoint={incidentsEndpoint}
-                  deliveryScopesEndpoint={deliveryScopesEndpoint}
-                  sellerId={sellerId}
-                />
-              )}
-            </Modal>
-          ) : (
-            <AdminTaskAssignment
-              actorId={actorId}
-              linkedTasks={tasks.data?.items ?? []}
-              onOpenTask={(id) => {
-                setTaskSearch('');
-                setFocusedTaskId(id);
-                setSelectedAdminTask(id);
-                setManagerView('tasks');
-                setStatus('');
-                setPage(1);
-              }}
-              apiBase={apiBase}
-              role={role}
-              allowedKinds={allowedKinds}
-              directoryEndpoint={directoryEndpoint}
-              incidentsEndpoint={incidentsEndpoint}
-              deliveryScopesEndpoint={deliveryScopesEndpoint}
-              sellerId={sellerId}
-            />
-          ))}
+        {canAssign && actorId && (
+          <AdminTaskAssignment
+            actorId={actorId}
+            linkedTasks={tasks.data?.items ?? []}
+            onOpenTask={(id) => {
+              setTaskSearch('');
+              setFocusedTaskId(id);
+              setSelectedAdminTask(id);
+              setManagerView('tasks');
+              setStatus('');
+              setPage(1);
+            }}
+            apiBase={apiBase}
+            role={role}
+            allowedKinds={allowedKinds}
+            directoryEndpoint={directoryEndpoint}
+            incidentsEndpoint={incidentsEndpoint}
+            deliveryScopesEndpoint={deliveryScopesEndpoint}
+            sellerId={sellerId}
+          />
+        )}
       </div>
       {role === 'TECHNICIAN' && (
         <nav className="technician-status-nav" aria-label="Chọn trạng thái công việc">
@@ -503,11 +472,7 @@ function FilteredTaskList(props: StaffTasksProps) {
               />
             </div>
           )}
-          {role === 'SELLER' && canAssign && (
-            <Button type="button" onClick={() => setAssignmentOpen(true)}>
-              Giao việc mới
-            </Button>
-          )}
+
           <div
             hidden={
               role === 'TECHNICIAN' || (role === 'OPERATIONS_MANAGER' && managerView === 'review')
