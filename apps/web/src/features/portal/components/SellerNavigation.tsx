@@ -89,11 +89,11 @@ export const sellerNavHubs: readonly { title: string; items: readonly SellerNavH
     items: [
       {
         key: 'tasks',
-        label: 'Nhân viên & giao việc',
+        label: 'Công việc nhân viên',
         icon: Users,
         sections: ['tasks', 'staff'],
         tabs: [
-          ['tasks', 'Giao việc nhân viên'],
+          ['tasks', 'Công việc nhân viên'],
           ['staff', 'Nhân viên shop'],
         ],
       },

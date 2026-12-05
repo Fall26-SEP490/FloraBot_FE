@@ -7,11 +7,13 @@ export function PreorderAccessories({
   showTotal = false,
   totalLabel = 'Tổng báo giá đã gửi',
   compact = false,
+  tableView = false,
 }: {
   row: WebOrder;
   showTotal?: boolean;
   totalLabel?: string;
   compact?: boolean;
+  tableView?: boolean;
 }) {
   const requested = row.requestedAccessories ?? [];
   const quoted = row.quotedAccessories ?? [];
@@ -36,31 +38,67 @@ export function PreorderAccessories({
       <strong>{hasBreakdown || hasTotal ? 'Chi tiết báo giá' : 'Phụ kiện khách yêu cầu'}</strong>
       {hasBreakdown ? (
         <>
-          <dl className={styles.lines}>
-            <div>
-              <dt>Bó hoa</dt>
-              <dd>{money(Number(row.quotedFlowerPrice))}</dd>
+          {tableView ? (
+            <table className={styles.breakdownTable}>
+              <caption className="sr-only">Các hạng mục trong báo giá</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Hạng mục</th>
+                  <th scope="col">SL</th>
+                  <th scope="col">Thành tiền</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row">Bó hoa</th>
+                  <td>1</td>
+                  <td>{money(Number(row.quotedFlowerPrice))}</td>
+                </tr>
+                {quoted.map(({ accessoryId, name, quantity, unitPrice, lineTotal }) => (
+                  <tr key={accessoryId}>
+                    <th scope="row">
+                      {name}
+                      <small>Đơn giá {money(Number(unitPrice))}</small>
+                    </th>
+                    <td>{quantity}</td>
+                    <td>{money(Number(lineTotal))}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          ) : (
+            <dl className={styles.lines}>
+              <div>
+                <dt>Bó hoa</dt>
+                <dd>{money(Number(row.quotedFlowerPrice))}</dd>
+              </div>
+              {quoted.map(({ accessoryId, name, quantity, unitPrice, lineTotal }) => (
+                <div key={accessoryId}>
+                  <dt>
+                    {name}{' '}
+                    {(!compact || Number(quantity) !== 1) && (
+                      <small>
+                        {quantity} × {money(Number(unitPrice))}
+                      </small>
+                    )}
+                  </dt>
+                  <dd>{money(Number(lineTotal))}</dd>
+                </div>
+              ))}
+              {!compact && (requested.length > 0 || quoted.length > 0) && (
+                <div className={styles.subtotal}>
+                  <dt>Tổng phụ kiện</dt>
+                  <dd>{money(Number(row.quotedAccessoryTotal ?? 0))}</dd>
+                </div>
+              )}
+            </dl>
+          )}
+          {tableView && (requested.length > 0 || quoted.length > 0) && (
+            <div className={styles.accessorySubtotal}>
+              <span>Tổng phụ kiện</span>
+              <span>{money(Number(row.quotedAccessoryTotal ?? 0))}</span>
             </div>
-            {quoted.map(({ accessoryId, name, quantity, unitPrice, lineTotal }) => (
-              <div key={accessoryId}>
-                <dt>
-                  {name}{' '}
-                  {(!compact || Number(quantity) !== 1) && (
-                    <small>
-                      {quantity} × {money(Number(unitPrice))}
-                    </small>
-                  )}
-                </dt>
-                <dd>{money(Number(lineTotal))}</dd>
-              </div>
-            ))}
-            {!compact && (requested.length > 0 || quoted.length > 0) && (
-              <div className={styles.subtotal}>
-                <dt>Tổng phụ kiện</dt>
-                <dd>{money(Number(row.quotedAccessoryTotal ?? 0))}</dd>
-              </div>
-            )}
-          </dl>
+          )}
           {reductions.length > 0 && (
             <div
               className={styles.adjustments}
@@ -91,7 +129,7 @@ export function PreorderAccessories({
         </ul>
       ) : null}
       {hasTotal && (
-        <dl className={`${styles.lines} ${styles.subtotal}`}>
+        <dl className={`${styles.lines} ${tableView ? styles.paymentTotal : styles.subtotal}`}>
           <div>
             <dt>
               <strong>{totalLabel}</strong>

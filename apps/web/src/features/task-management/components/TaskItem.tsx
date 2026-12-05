@@ -676,7 +676,7 @@ export function TaskItem({
       )}
       {canWorkOnInventory && actorId && (!qualityTask || inventory.data || inventory.isError) && (
         <div className="staff-stocking-section">
-          {!(compactStaff && inventory.data) && (
+          {inventory.data && !compactStaff && (
             <div className="staff-stocking-header">
               <h3>Thao tác tại tủ</h3>
             </div>
@@ -703,18 +703,21 @@ export function TaskItem({
             </p>
           )}
           {!qualityTask && inventory.data === null && (
-            <StaffStock
-              taskId={task.id}
-              actorId={actorId}
-              sellerId={sellerId}
-              role={role}
-              active={task.status === 'IN_PROGRESS'}
-              apiBase={apiBase}
-            />
-          )}
-          {!qualityTask && inventory.data === null && (
             <StaffPreorderFulfillment taskId={task.id} actorId={actorId} active />
           )}
+          {!qualityTask &&
+            inventory.data === null &&
+            preorderPreview.isSuccess &&
+            preorderPreview.data.preorders.length === 0 && (
+              <StaffStock
+                taskId={task.id}
+                actorId={actorId}
+                sellerId={sellerId}
+                role={role}
+                active={task.status === 'IN_PROGRESS'}
+                apiBase={apiBase}
+              />
+            )}
         </div>
       )}
       {canCancelOpenTask && (

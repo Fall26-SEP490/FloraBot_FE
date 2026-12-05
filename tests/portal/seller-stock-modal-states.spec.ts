@@ -93,7 +93,7 @@ for (const state of cases) {
         writes++;
         return route.fulfill({
           status: 409,
-          json: { detail: 'Kiosk hiện đang không trực tuyến.' },
+          json: { detail: 'Kiosk hiện đang ngoại tuyến.' },
         });
       }
       if (path.endsWith('/kiosks'))
@@ -143,7 +143,7 @@ for (const state of cases) {
       } else await expect(start).toBeEnabled();
       if (state === 'conflict') {
         await start.click();
-        await expect(dialog.getByRole('alert')).toContainText('Kiosk hiện đang không trực tuyến.');
+        await expect(dialog.getByRole('alert')).toContainText('Kiosk hiện đang ngoại tuyến.');
         await expect(dialog).not.toContainText('HTTP 409');
       }
     } else if (state === 'loading')

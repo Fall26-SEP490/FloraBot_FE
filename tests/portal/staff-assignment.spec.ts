@@ -103,9 +103,7 @@ test('Operations Manager assigns INCIDENT and recovers the same request after re
   ).toBe(true);
 });
 
-test('Shop Owner assigns DELIVERY to own seller staff and recovers the same request after reload', async ({
-  page,
-}) => {
+test('Shop Owner manages existing tasks without a generic create action', async ({ page }) => {
   let payload: unknown;
   let writes = 0;
   const requestedUrls: string[] = [];
@@ -143,7 +141,7 @@ test('Shop Owner assigns DELIVERY to own seller staff and recovers the same requ
       expect(route.request().headers()['idempotency-key']).toMatch(/^[a-f0-9-]{36}$/);
       return route.fulfill({ json: { id: 'task-1' } });
     }
-    if (path === '/api/sellers/shop-lan/staff-tasks' && writes === 2)
+    if (path === '/api/sellers/shop-lan/staff-tasks')
       return route.fulfill({
         json: {
           items: [
@@ -167,47 +165,15 @@ test('Shop Owner assigns DELIVERY to own seller staff and recovers the same requ
   });
 
   await page.goto('/seller/tasks');
-  await page.getByRole('button', { name: 'Giao việc mới', exact: true }).click();
-
-  await expect(page.getByLabel('Loại công việc')).toHaveCount(0);
-
-  await page.getByRole('button', { name: 'Giao công việc', exact: true }).click();
-  await expect(page.getByText('Chọn nhân viên phụ trách.', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Giao việc mới', exact: true })).toHaveCount(0);
   expect(writes).toBe(0);
-
-  await chooseOption(page.getByLabel('Nhân viên phụ trách'), 'staff-lan-1');
-  await chooseOption(page.getByLabel('Tủ giao hoa'), 'shop-lan:kiosk-2');
-  await page.getByLabel('Hướng dẫn công việc').fill('Giao 5 bó hồng pastel vào ô tủ Landmark');
-
-  expect(
-    (
-      await new AxeBuilder({ page })
-        .include('#staff-tasks')
-        .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
-        .analyze()
-    ).violations,
-  ).toEqual([]);
-
-  await page.getByRole('button', { name: 'Giao công việc', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Thử lại với mã yêu cầu cũ' })).toBeVisible();
-  expect(writes).toBe(1);
-
-  await page.reload();
-  await page.getByRole('button', { name: 'Giao việc mới', exact: true }).click();
-  await page.getByRole('button', { name: 'Thử lại với mã yêu cầu cũ' }).click();
-  await expect(
-    page.getByText('Đã phân công. Nhân viên sẽ thấy công việc trong tài khoản.'),
-  ).toBeVisible();
-  expect(writes).toBe(2);
-  await page
-    .getByRole('dialog')
-    .getByRole('button', { name: 'Đóng hộp thoại', exact: true })
-    .click();
   await page
     .getByRole('button', { name: /^Xem công việc / })
     .first()
     .click();
-  const task = page.getByRole('dialog').getByRole('article', { name: 'Giao hoa', exact: true });
+  const task = page
+    .getByRole('dialog')
+    .getByRole('article', { name: 'Thao tác hoa tại tủ', exact: true });
   await expect(task.getByText('Chờ bắt đầu', { exact: true })).toBeVisible();
   await expect(task.getByLabel('Bước tiếp theo')).toHaveCount(0);
   await task.getByRole('button', { name: 'Hủy công việc', exact: true }).click();

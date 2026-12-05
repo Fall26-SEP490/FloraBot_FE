@@ -21,6 +21,7 @@ import SlotMaintenance, {
   type MaintenanceSession,
 } from './SlotMaintenance';
 import AssignInventoryTask from './AssignInventoryTask';
+import StockProductPicker from './StockProductPicker';
 import SellerSlotSensors from './SellerSlotSensors';
 import { getKioskStatusLabel, isKioskActive } from '../kiosk-location/kiosk-location.utils';
 import { stockKioskOptions, selectedStockKiosk } from './seller-stock-kiosks';
@@ -416,7 +417,6 @@ export default function SellerStock({ session }: { session: Session }) {
   const [slotSearch, setSlotSearch] = useState('');
   const [message, setMessage] = useState('');
   const [mapOpen, setMapOpen] = useState(false);
-  const [productSearch, setProductSearch] = useState('');
   const [stockReason, setStockReason] = useState('Nạp hoa bán trực tiếp');
   const [detailSlotId, setDetailSlotId] = useState<string | null>(null);
   const [sensorSettingsOpen, setSensorSettingsOpen] = useState(false);
@@ -896,7 +896,6 @@ export default function SellerStock({ session }: { session: Session }) {
                         const progress = slotMaintenanceProgress(slot, legacyProgress.get(slot.id));
                         const openDetails = () => {
                           form.reset({ slotId: slot.id, productId: '' });
-                          setProductSearch('');
                           stock.reset();
                           setDetailSlotId(slot.id);
                         };
@@ -1140,45 +1139,20 @@ export default function SellerStock({ session }: { session: Session }) {
                                   <div>
                                     <label htmlFor="stock-product">Mẫu hoa</label>
                                     <input type="hidden" {...form.register('productId')} />
-                                    {available.length > 8 && (
-                                      <input
-                                        id="stock-product-search"
-                                        type="search"
-                                        aria-label="Tìm mẫu hoa"
-                                        placeholder="Tìm mẫu hoa"
-                                        value={productSearch}
-                                        disabled={stock.isPending}
-                                        onChange={(event) => setProductSearch(event.target.value)}
-                                      />
-                                    )}
-                                    <CustomSelect
-                                      id="stock-product"
+                                    <StockProductPicker
                                       value={selectedProductId || ''}
+                                      products={(products.data ?? []).filter(
+                                        (product) => product.status === 'ACTIVE',
+                                      )}
                                       disabled={productSelectDisabled}
-                                      onValueChange={(value) =>
+                                      invalid={Boolean(form.formState.errors.productId)}
+                                      onChange={(value) => {
+                                        if (!value) form.clearErrors('productId');
                                         form.setValue('productId', value, {
-                                          shouldValidate: true,
+                                          shouldValidate: Boolean(value),
                                           shouldDirty: true,
-                                        })
-                                      }
-                                      options={[
-                                        { value: '', label: 'Chọn mẫu hoa' },
-                                        ...available
-                                          .filter(
-                                            (product) =>
-                                              product.id === selectedProductId ||
-                                              product.name
-                                                .toLocaleLowerCase('vi')
-                                                .includes(
-                                                  productSearch.trim().toLocaleLowerCase('vi'),
-                                                ),
-                                          )
-                                          .map((product) => ({
-                                            value: product.id,
-                                            label: `${product.name}${product.quantity == null ? '' : ` — Còn ${product.quantity} bó`}`,
-                                            disabled: Number(product.quantity) === 0,
-                                          })),
-                                      ]}
+                                        });
+                                      }}
                                     />
                                     {form.formState.errors.productId && (
                                       <p className="error" id="stock-product-error">

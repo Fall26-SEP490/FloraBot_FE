@@ -1,4 +1,5 @@
 import Select from '@/shared/components/Select';
+import styles from './seller-orders.module.css';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Button } from '@florabot/ui';
@@ -9,13 +10,14 @@ export default function AssignPreorderStock({
   orderId,
   slotId,
   onAssigned,
+  onClose,
 }: {
   sellerId: string;
   orderId: string;
   slotId: string;
   onAssigned: () => void;
+  onClose: () => void;
 }) {
-  const [expanded, setExpanded] = useState(false);
   const [assigneeId, setAssigneeId] = useState('');
   const [instructions, setInstructions] = useState('Nạp bó hoa của đơn này vào ô đã chọn.');
   const [busy, setBusy] = useState(false);
@@ -29,7 +31,6 @@ export default function AssignPreorderStock({
   const staff = useQuery({
     queryKey: ['preorder-assignment-staff', sellerId],
     queryFn: () => request<{ id: string; name: string }[]>(`/sellers/${sellerId}/staff`),
-    enabled: expanded,
   });
 
   async function assign() {
@@ -59,39 +60,50 @@ export default function AssignPreorderStock({
   }
 
   return (
-    <details onToggle={(event) => setExpanded(event.currentTarget.open)}>
-      <summary>Giao nhân viên nạp vào ô này</summary>
-      <label htmlFor={`preorder-assignee-${orderId}`}>Nhân viên của shop</label>
-      <Select
-        id={`preorder-assignee-${orderId}`}
-        value={assigneeId}
-        onChange={(event) => setAssigneeId(event.target.value)}
-        disabled={busy || pending !== null || !staff.data}
-      >
-        <option value="">Chọn nhân viên</option>
-        {staff.data?.map((member) => (
-          <option key={member.id} value={member.id}>
-            {member.name}
-          </option>
-        ))}
-      </Select>
-      <label htmlFor={`preorder-instructions-${orderId}`}>Hướng dẫn nạp hoa</label>
-      <textarea
-        id={`preorder-instructions-${orderId}`}
-        value={instructions}
-        maxLength={2000}
-        disabled={busy || pending !== null}
-        onChange={(event) => setInstructions(event.target.value)}
-      />
+    <div className={styles.assignmentForm} aria-label="Giao nhân viên nạp hoa">
+      <div className={styles.assignmentField}>
+        <label htmlFor={`preorder-assignee-${orderId}`}>Nhân viên của shop</label>
+        <Select
+          id={`preorder-assignee-${orderId}`}
+          value={assigneeId}
+          onChange={(event) => setAssigneeId(event.target.value)}
+          disabled={busy || pending !== null || !staff.data}
+        >
+          <option value="">Chọn nhân viên</option>
+          {staff.data?.map((member) => (
+            <option key={member.id} value={member.id}>
+              {member.name}
+            </option>
+          ))}
+        </Select>
+      </div>
+      <div className={styles.assignmentField}>
+        <label htmlFor={`preorder-instructions-${orderId}`}>Hướng dẫn nạp hoa</label>
+        <textarea
+          id={`preorder-instructions-${orderId}`}
+          value={instructions}
+          maxLength={2000}
+          disabled={busy || pending !== null}
+          onChange={(event) => setInstructions(event.target.value)}
+        />
+      </div>
       {staff.isError && <p role="alert">Chưa tải được nhân viên của shop.</p>}
       {error && <p role="alert">{error}</p>}
-      <Button
-        type="button"
-        disabled={busy || !assigneeId || instructions.trim().length < 10}
-        onClick={() => void assign()}
-      >
-        {busy ? 'Đang giao…' : 'Xác nhận giao nhân viên'}
-      </Button>
-    </details>
+      {staff.isSuccess && staff.data.length === 0 && (
+        <p role="status">Shop chưa có nhân viên để giao việc.</p>
+      )}
+      <div className={styles.assignmentActions}>
+        <Button
+          type="button"
+          disabled={busy || !assigneeId || instructions.trim().length < 10}
+          onClick={() => void assign()}
+        >
+          {busy ? 'Đang giao…' : 'Xác nhận giao nhân viên'}
+        </Button>
+        <Button type="button" variant="outline" disabled={busy} onClick={onClose}>
+          Đóng
+        </Button>
+      </div>
+    </div>
   );
 }

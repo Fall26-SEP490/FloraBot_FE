@@ -29,6 +29,67 @@
   gap: 7px;
 }
 
+.breakdownTable {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 14px;
+  color: #214532;
+}
+.breakdownTable thead th {
+  padding: 10px 0;
+  border-bottom: 1px solid #dae4d9;
+  font-size: 12px;
+  font-weight: 500;
+  color: #52685d;
+  text-align: left;
+}
+.breakdownTable :is(th, td):nth-child(2) {
+  width: 40px;
+  text-align: center;
+}
+.breakdownTable :is(th, td):last-child {
+  width: 115px;
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.breakdownTable tbody :is(th, td) {
+  padding: 12px 0;
+  vertical-align: top;
+  border-bottom: 1px solid #eef2ee;
+}
+.breakdownTable tbody th {
+  text-align: left;
+  font-weight: 500;
+  padding-right: 12px;
+  overflow-wrap: anywhere;
+}
+.breakdownTable small {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  font-weight: 400;
+  color: #52685d;
+}
+.accessorySubtotal {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  color: #52685d;
+  font-size: 13px;
+}
+.paymentTotal {
+  background: #edf5ee;
+  border-radius: 6px;
+  padding: 14px 12px;
+  margin-top: 4px;
+}
+.paymentTotal dd {
+  font-size: 18px;
+}
+
 .lines > div {
   display: flex;
   justify-content: space-between;
