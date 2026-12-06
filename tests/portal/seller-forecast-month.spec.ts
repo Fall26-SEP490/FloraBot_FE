@@ -181,3 +181,63 @@ for (const unavailable of [false, true]) {
     }
   });
 }
+
+test('January forecast shows actual sales and the bouquet formula', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-06T05:00:00Z'));
+  await setupSellerUsability(page);
+  await page.route(`**/api/sellers/${shopId}/ai/seasonal-sales?*`, (route) => {
+    const { searchParams } = new URL(route.request().url());
+    const from = searchParams.get('from');
+    const to = searchParams.get('to');
+    const count = to === '2025-01-31' ? 8 : to === '2026-01-31' ? 12 : 35;
+    return route.fulfill({
+      json: {
+        from,
+        to,
+        totalUnits: count,
+        totalInvoices: count,
+        products: [
+          { productId: 'rose', name: 'Bó hoa hồng', totalUnits: count, totalInvoices: count },
+        ],
+      },
+    });
+  });
+  await page.route(`**/api/sellers/${shopId}/ai/seasonal-forecast`, (route) => {
+    expect(route.request().postDataJSON()).toMatchObject({
+      year: 2027,
+      month: 1,
+      historyFrom: '2025-01-01',
+      historyTo: '2026-12-06',
+    });
+    return route.fulfill({
+      json: {
+        historyStart: '2025-01-01',
+        historyEnd: '2026-12-06',
+        forecastStart: '2027-01-01',
+        forecastEnd: '2027-01-31',
+        warnings: [],
+        products: [
+          {
+            productId: 'rose',
+            name: 'Bó hoa hồng',
+            availableSince: '2024-12-01',
+            observedUnits: 35,
+            observedInvoiceCount: 28,
+            forecastInvoiceCount: 2.39,
+            forecastUnits: 2.99,
+            modelStatus: 'WEEKDAY_BASELINE',
+          },
+        ],
+      },
+    });
+  });
+
+  await page.goto('/seller/seasonal');
+  await page.getByRole('button', { name: 'Tính dự báo', exact: true }).click();
+  const result = page.getByRole('list', { name: 'Dự báo theo mẫu hoa' }).getByRole('listitem');
+  await expect(result.getByText('≈ 3 bó', { exact: true })).toBeVisible();
+  await result.getByText('Vì sao có kết quả này?', { exact: true }).click();
+  await expect(result.getByText('Tháng 1/2025 · 8 bó · 8 đơn', { exact: true })).toBeVisible();
+  await expect(result.getByText('Tháng 1/2026 · 12 bó · 12 đơn', { exact: true })).toBeVisible();
+  await expect(result.getByText('2,39 đơn × (35 bó ÷ 28 đơn) ≈ 2,99 bó')).toBeVisible();
+});

@@ -2,7 +2,12 @@
 
 import { useState } from 'react';
 import { seasonalExcel } from '../seasonal-excel';
-import { forecastDisplay } from '../forecast-display';
+import {
+  defaultForecastHistory,
+  forecastDisplay,
+  forecastEquation,
+  sameMonthHistory,
+} from '../forecast-display';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Button } from '@florabot/ui';
 import type { components } from '../../../../../../packages/contracts/src/generated/api';
@@ -41,12 +46,9 @@ function forecastWarning(message: string) {
 
 export default function SellerSeasonal({ session }: { session: Session }) {
   const sellerId = session.sellerId;
-  const [from, setFrom] = useState(() => date(new Date(Date.now() - 365 * 86400000)));
-  const [to, setTo] = useState(() => date(new Date()));
-  const [range, setRange] = useState(() => ({
-    from: date(new Date(Date.now() - 365 * 86400000)),
-    to: date(new Date()),
-  }));
+  const [range, setRange] = useState(() => defaultForecastHistory(date()));
+  const [from, setFrom] = useState(range.from);
+  const [to, setTo] = useState(range.to);
   const [target, setTarget] = useState(() => {
     const [year, month] = vietnamDate().split('-').map(Number);
     return `${month === 12 ? year + 1 : year}-${String(month === 12 ? 1 : month + 1).padStart(2, '0')}`;
@@ -93,6 +95,25 @@ export default function SellerSeasonal({ session }: { session: Session }) {
         undefined,
         'json',
         forecastTimeoutMs,
+      ),
+  });
+  const historyStart = forecast.data?.historyStart ?? range.from;
+  const historyEnd = forecast.data?.historyEnd ?? range.to;
+  const comparisonMonths = forecast.data
+    ? sameMonthHistory(forecast.data.forecastStart, historyStart, historyEnd)
+    : [];
+  const forecastComparisons = useQuery({
+    queryKey: ['seller-seasonal-comparison', sellerId, comparisonMonths],
+    enabled: Boolean(sellerId && forecast.data?.products.length),
+    queryFn: async () =>
+      Promise.allSettled(
+        comparisonMonths.map((month) =>
+          month.covered
+            ? request<Sales>(
+                `/sellers/${sellerId}/ai/seasonal-sales?from=${month.from}&to=${month.to}`,
+              )
+            : Promise.resolve(null),
+        ),
       ),
   });
   const exportCsv = useMutation({
@@ -292,6 +313,7 @@ export default function SellerSeasonal({ session }: { session: Session }) {
                 <ul className="seasonal-result-list" aria-label="Dự báo theo mẫu hoa">
                   {forecast.data.products.map((item) => {
                     const display = forecastDisplay(item, forecast.data.warnings ?? []);
+                    const equation = forecastEquation(item);
                     return (
                       <li key={item.productId}>
                         <div className="seasonal-result-top">
@@ -313,6 +335,41 @@ export default function SellerSeasonal({ session }: { session: Session }) {
                         </div>
                         <details className="forecast-explanation">
                           <summary>Vì sao có kết quả này?</summary>
+                          <p>
+                            Dữ liệu dùng để dự báo từ {displayVietnamDate(historyStart)} đến{' '}
+                            {displayVietnamDate(historyEnd)}. Mẫu này bán được {item.observedUnits}{' '}
+                            bó trong {item.observedInvoiceCount} đơn trong kỳ.
+                          </p>
+                          {comparisonMonths.map((month, index) => {
+                            const comparison = forecastComparisons.data?.[index];
+                            const product =
+                              comparison?.status === 'fulfilled'
+                                ? comparison.value?.products?.find(
+                                    (sale) => sale.productId === item.productId,
+                                  )
+                                : undefined;
+                            const salesLabel = !month.covered
+                              ? 'Ngoài kỳ dữ liệu đã chọn'
+                              : item.availableSince && item.availableSince > month.to
+                                ? 'Mẫu chưa có trong danh mục'
+                                : !comparison
+                                  ? 'Đang tải số bán…'
+                                  : comparison.status === 'rejected'
+                                    ? 'Chưa tải được số bán'
+                                    : `${product?.totalUnits ?? 0} bó · ${product?.totalInvoices ?? 0} đơn`;
+                            return (
+                              <p key={month.label}>
+                                <strong>{month.label}</strong> · {salesLabel}
+                                {month.covered && month.partial && (
+                                  <>
+                                    {' '}
+                                    ({displayVietnamDate(month.from)} đến{' '}
+                                    {displayVietnamDate(month.to)})
+                                  </>
+                                )}
+                              </p>
+                            );
+                          })}
                           {item.forecastUnits == null ? (
                             <p>
                               {display.emptyLabel === 'Chưa đủ dữ liệu'
@@ -320,11 +377,29 @@ export default function SellerSeasonal({ session }: { session: Session }) {
                                 : 'Bạn có thể thử lại sau hoặc xem gợi ý bán theo dịp bên dưới.'}
                             </p>
                           ) : (
-                            <p>
-                              Hệ thống dựa vào những ngày mẫu này có đơn và số bó đã bán trong
-                              khoảng lịch sử bạn chọn để ước tính cho cả tháng. Dùng con số này để
-                              tham khảo khi chuẩn bị hàng.
-                            </p>
+                            <>
+                              <p>
+                                Số đơn dự kiến cả tháng = tổng số đơn ước tính của từng ngày.
+                                {item.modelStatus === 'WEEKDAY_BASELINE'
+                                  ? ' Mỗi ngày lấy số đơn trung bình của cùng thứ trong lịch sử.'
+                                  : item.modelStatus === 'POISSON_REGRESSION'
+                                    ? ' Hệ thống ước tính theo lịch bán hàng, gồm thứ trong tuần, tháng và dịp lễ.'
+                                    : ''}
+                              </p>
+                              <p>
+                                <strong>Công thức:</strong> Số bó dự kiến = số đơn dự kiến × (số bó
+                                đã bán ÷ số đơn đã bán).
+                              </p>
+                              {equation && (
+                                <p>
+                                  <strong>{equation}</strong>
+                                </p>
+                              )}
+                              <p>
+                                Số trên thẻ được làm tròn đến bó gần nhất để tham khảo khi chuẩn bị
+                                hàng. Số bán cùng tháng các năm trước giúp đối chiếu với lịch sử.
+                              </p>
+                            </>
                           )}
                         </details>
                       </li>
