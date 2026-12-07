@@ -8,6 +8,7 @@ import {
   ClipboardList,
   Clock,
   FileText,
+  KeyRound,
   QrCode,
 } from '@florabot/ui';
 import type { components } from '../../../../../packages/contracts/src/generated/api';
@@ -69,11 +70,16 @@ function ReceiptContent({
   const [openingLink, setOpeningLink] = useState(() =>
     Boolean(initial.orderId.trim() && initial.token.trim()),
   );
+  const [showLookup, setShowLookup] = useState(
+    () => !(initial.orderId.trim() && initial.token.trim()),
+  );
   const [receipt, setReceipt] = useState<ReceiptData | null>(null);
   const [receiptRevision, setReceiptRevision] = useState(0);
   const [receiptCheckedAt, setReceiptCheckedAt] = useState(0);
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
   const [pending, setPending] = useState(false);
+  const [reopeningDoor, setReopeningDoor] = useState(false);
   const orderOrigin = orderId.trim() === initial.orderId.trim() ? initial.returnTo : null;
   const controller = useRef<AbortController | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -129,17 +135,20 @@ function ReceiptContent({
       const result = (await response.json()) as ReceiptData;
       if (!active.signal.aborted) {
         setReceipt(result);
+        setShowLookup(false);
         setReceiptCheckedAt(Date.now());
         setReceiptRevision((value) => value + 1);
         return result;
       }
     } catch (cause) {
-      if (!active.signal.aborted)
+      if (!active.signal.aborted) {
+        setShowLookup(true);
         setError(
           cause instanceof Error && cause.name === 'Error'
             ? cause.message
             : 'Kết nối bị gián đoạn. Kiểm tra mạng rồi chọn xem biên nhận lần nữa.',
         );
+      }
     } finally {
       if (!active.signal.aborted) setPending(false);
     }
@@ -169,6 +178,36 @@ function ReceiptContent({
       controller.current?.abort();
     };
   }, [initial, complaintOnly]);
+
+  async function reopenDoor() {
+    if (!receipt || reopeningDoor) return;
+    if (!window.confirm('Bạn đang ở trước đúng kiosk? Hệ thống sẽ gửi lệnh mở ô nhận hoa.')) return;
+    setError('');
+    setNotice('');
+    setReopeningDoor(true);
+    try {
+      const response = await fetch(`/api/receipts/${receipt.orderId}/pickup`, {
+        method: 'POST',
+        credentials: 'omit',
+        cache: 'no-store',
+        referrerPolicy: 'no-referrer',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ trackingToken: token.trim().toUpperCase() }),
+      });
+      if (!response.ok) {
+        const problem = (await response.json().catch(() => null)) as { detail?: string } | null;
+        throw new Error(problem?.detail || 'Chưa gửi được lệnh mở cửa. Vui lòng thử lại.');
+      }
+      setNotice('Đã gửi lệnh mở cửa. Vui lòng lấy hoa và đóng cửa sau khi nhận.');
+      await lookup(true);
+    } catch (cause) {
+      setError(
+        cause instanceof Error ? cause.message : 'Chưa gửi được lệnh mở cửa. Vui lòng thử lại.',
+      );
+    } finally {
+      setReopeningDoor(false);
+    }
+  }
 
   const complaintExpired = Boolean(
     receipt &&
@@ -216,7 +255,7 @@ function ReceiptContent({
           </p>
         </div>
       )}
-      {!complaintOnly && (
+      {!complaintOnly && showLookup && (
         <section
           className="receipt-lookup"
           aria-labelledby="receipt-lookup-title"
@@ -374,6 +413,11 @@ function ReceiptContent({
               {error}
             </p>
           )}
+          {notice && (
+            <p role="status" className="quiet">
+              {notice}
+            </p>
+          )}
           {complaintOnly ? (
             <ComplaintOrderSummary
               receipt={receipt}
@@ -392,13 +436,37 @@ function ReceiptContent({
                 headingRef={heading}
               />
               <div className="receipt-actions receipt-paper-actions">
+                {['PAID', 'DISPENSING'].includes(receipt.status) && receipt.items.length > 0 && (
+                  <Button
+                    type="button"
+                    disabled={pending || reopeningDoor}
+                    onClick={() => void reopenDoor()}
+                  >
+                    <KeyRound size={16} aria-hidden="true" />
+                    {reopeningDoor ? 'Đang gửi lệnh mở…' : 'Mở cửa lại'}
+                  </Button>
+                )}
                 <Button
                   type="button"
                   variant="outline"
-                  disabled={pending}
+                  disabled={pending || reopeningDoor}
                   onClick={() => void lookup(true)}
                 >
                   {pending ? 'Đang cập nhật…' : 'Cập nhật trạng thái'}
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={pending || reopeningDoor}
+                  onClick={() => {
+                    setReceipt(null);
+                    setError('');
+                    setNotice('');
+                    setShowLookup(true);
+                    queueMicrotask(() => document.getElementById('receipt-order')?.focus());
+                  }}
+                >
+                  Tra cứu biên nhận khác
                 </Button>
                 {(receipt.status === 'COMPLETED' || receipt.hasComplaint) && (
                   <Button asChild variant="outline">
@@ -421,9 +489,8 @@ function ReceiptContent({
                     <ChevronDown size={18} aria-hidden="true" />
                   </summary>
                   <p>
-                    Hai mã này khác với OTP nhận đơn đặt trước trong email. Chỉ nhập khi màn hình
-                    kiosk yêu cầu tại mục “Đã thanh toán nhưng chưa nhận hoa?”. Biên nhận không xác
-                    nhận hoa đã sẵn sàng hoặc tủ đã mở.
+                    Bạn không cần nhập lại hai mã khi mở biên nhận bằng QR. Giữ kín mã để tra cứu
+                    hoặc hỗ trợ tại kiosk khi cần.
                   </p>
                   <dl className="receipt-totals" aria-label="Mã nhận hoa tại Kiosk">
                     <div>
