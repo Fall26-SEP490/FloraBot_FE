@@ -320,7 +320,7 @@ for (const route of ['/technician', '/technician/installations']) {
   }
 }
 
-for (const width of [390, 1440]) {
+for (const width of [390, 768, 1440]) {
   for (const status of ['ASSIGNED', 'IN_PROGRESS', 'SUBMITTED', 'COMPLETED', 'CANCELLED']) {
     test(`Technician drawer layout ${status} at ${width}`, async ({ page }, testInfo) => {
       await fixture(page);
@@ -363,7 +363,17 @@ for (const width of [390, 1440]) {
       const bounds = await drawer.boundingBox();
       expect(bounds!.width).toBeLessThanOrEqual(width + 1);
       await expect(drawer.getByText('Kiểm tra chốt cửa bị kẹt', { exact: true })).toBeVisible();
-      await drawer.locator('.staff-task-details > summary').click();
+      if (status === 'SUBMITTED' || status === 'COMPLETED') {
+        await expect(
+          drawer.getByRole('heading', {
+            name:
+              status === 'SUBMITTED' ? 'Nội dung báo cáo gửi duyệt' : 'Kết quả công việc đã duyệt',
+          }),
+        ).toBeVisible();
+        await expect(drawer.getByText('Chưa có ảnh minh chứng.', { exact: true })).toBeVisible();
+      } else {
+        await drawer.locator('.staff-task-details > summary').click();
+      }
       await expect(drawer.getByRole('button', { name: 'Lịch sử', exact: true })).toHaveAttribute(
         'aria-pressed',
         'true',
@@ -376,10 +386,18 @@ for (const width of [390, 1440]) {
         0,
       );
       await drawer.getByRole('button', { name: 'Lịch sử', exact: true }).click();
+      if (status === 'SUBMITTED' && width === 768) {
+        const accessibility = await new AxeBuilder({ page })
+          .include('.technician-task-detail-modal')
+          .withTags(['wcag2a', 'wcag2aa'])
+          .analyze();
+        expect(accessibility.violations).toEqual([]);
+      }
       await page.mouse.move(0, 0);
       await page.screenshot({ path: testInfo.outputPath(`drawer-${status}-${width}.png`) });
-      await drawer.getByRole('button', { name: /Đóng/ }).click();
+      await page.keyboard.press('Escape');
       await expect(drawer).toHaveCount(0);
+      await expect(page.getByRole('button', { name: /công việc task-a/ })).toBeFocused();
     });
   }
 }
@@ -395,19 +413,23 @@ test('Evidence viewer stays centered over a scrolled Technician drawer', async (
       },
     }),
   );
-  await page.route('**/api/staff/tasks/task-a/evidence/photo-a', (route) =>
-    route.fulfill({
-      contentType: 'image/png',
-      body: Buffer.from(
-        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=',
-        'base64',
-      ),
-    }),
+  await page.route(/\/api\/staff\/tasks\/task-a\/evidence\/photo-a(?:\?.*)?$/, (route) =>
+    new URL(route.request().url()).searchParams.has('retry')
+      ? route.fulfill({
+          contentType: 'image/png',
+          body: Buffer.from(
+            'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=',
+            'base64',
+          ),
+        })
+      : route.fulfill({ status: 503 }),
   );
   await page.goto('/technician');
   await page.getByRole('button', { name: /công việc task-a/ }).click();
   const drawer = page.locator('.technician-task-detail-modal');
   await drawer.locator('.staff-evidence > summary').click();
+  await expect(drawer.getByText('Không thể tải ảnh.', { exact: true })).toBeVisible();
+  await drawer.getByRole('button', { name: 'Thử lại', exact: true }).click();
   const photo = drawer.getByRole('button', { name: 'Xem lớn ảnh minh chứng 1', exact: true });
   await photo.scrollIntoViewIfNeeded();
   const thumbnail = await photo.boundingBox();

@@ -1696,3 +1696,43 @@
   box-shadow: none !important;
   border-color: transparent !important;
 }
+
+#staff-tasks .management-modal-header .staff-task-label[data-status='SUBMITTED'] {
+  --role-status-bg: #fff0cf;
+  --role-status-ink: #694108;
+  --role-status-line: #ead5a4;
+  background: #fff0cf;
+  color: #694108;
+}
+
+#staff-tasks .incident-panel-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));
+  gap: 8px 16px;
+  margin: 0 0 12px;
+}
+
+#staff-tasks .incident-panel-summary dt,
+#staff-tasks .incident-assignment-meta,
+#staff-tasks .incident-report time {
+  color: #4c6255;
+  font-size: 0.8125rem;
+}
+
+#staff-tasks .incident-panel-summary dd {
+  margin: 2px 0 0;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+#staff-tasks .incident-address-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px 12px;
+  flex-wrap: wrap;
+}
+
+#staff-tasks .incident-instructions-list {
+  margin: 4px 0 0;
+  padding-inline-start: 20px;
+}

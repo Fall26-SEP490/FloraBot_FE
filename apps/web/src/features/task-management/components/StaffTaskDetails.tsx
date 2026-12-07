@@ -34,10 +34,11 @@ export default function StaffTaskDetails({
   actorId,
   sellerId,
   role,
-}: StaffTaskDetailsProps) {
+  initiallyExpanded = false,
+}: StaffTaskDetailsProps & { initiallyExpanded?: boolean }) {
   const apiBase = explicitApiBase ?? (admin ? '/admin/staff-tasks' : '/staff/tasks');
   const scopeKey = sellerId ? `seller:${sellerId}` : apiBase;
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(initiallyExpanded);
   const [page, setPage] = useState(1);
   const [view, setView] = useState<'history' | 'device'>('history');
   const technician = role === 'TECHNICIAN';
@@ -46,19 +47,20 @@ export default function StaffTaskDetails({
     enabled: open,
     refetchInterval: open ? 30_000 : false,
   });
-  const tableHistory = role === 'ADMIN' || role === 'TECHNICIAN' || role === 'OPERATIONS_MANAGER';
+  const tableHistory = role === 'ADMIN' || role === 'OPERATIONS_MANAGER';
   const history = newestFirst(details.data?.history ?? []);
   return (
     <details
       className="staff-task-details"
       data-seller-details={role === 'SELLER' ? '' : undefined}
+      open={open}
       onToggle={(event) => setOpen(event.currentTarget.open)}
     >
       <summary>
         {role === 'SELLER' || role === 'SELLER_STAFF'
           ? 'Thông tin tủ và lịch sử'
           : technician
-            ? 'Tra cứu công việc'
+            ? 'Lịch sử xử lý công việc'
             : 'Chi tiết tủ & lịch sử'}
       </summary>
       {open && technician && (
@@ -82,9 +84,7 @@ export default function StaffTaskDetails({
         <p role="status">Đang tải thông tin công việc…</p>
       ) : details.isError ? (
         <>
-          <p role="alert">
-            Chưa tải được chi tiết. Công việc có thể đã thay đổi hoặc kết nối bị gián đoạn.
-          </p>
+          <p role="alert">Chưa tải được thông tin công việc. Bạn có thể thử tải lại.</p>
           <Button onClick={() => void details.refetch()}>Thử tải lại chi tiết</Button>
         </>
       ) : (

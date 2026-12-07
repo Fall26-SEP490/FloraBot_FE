@@ -1,3 +1,4 @@
+import { Button } from '@florabot/ui';
 import type { ReactNode } from 'react';
 import type { ActiveTaskRole, Task } from '../task-management.types';
 import StaffTaskDetails from './StaffTaskDetails';
@@ -15,6 +16,9 @@ export default function ManagerTaskReview({
   location,
   decision,
   showReadiness,
+  readinessError,
+  checkingReadiness,
+  onRetryReadiness,
 }: {
   task: Task;
   apiBase: string;
@@ -26,12 +30,15 @@ export default function ManagerTaskReview({
   location: ReactNode;
   decision: ReactNode;
   showReadiness: boolean;
+  readinessError: boolean;
+  checkingReadiness: boolean;
+  onRetryReadiness: () => void;
 }) {
   return (
     <div className={styles.review}>
       <div className={styles.overview}>
         <section className={styles.report} aria-label="Báo cáo kỹ thuật viên">
-          <h4>Kết quả kiểm tra</h4>
+          <h4>Nội dung báo cáo gửi duyệt</h4>
           <p>{task.report || 'Chưa có nội dung báo cáo.'}</p>
         </section>
         <div className={styles.evidence}>{evidence}</div>
@@ -49,12 +56,21 @@ export default function ManagerTaskReview({
             actorId={actorId}
             sellerId={sellerId}
             role={role}
+            initiallyExpanded
           />
         </div>
       </div>
       <div className={styles.decision}>
-        <h4 className={styles.decisionTitle}>Kết quả nghiệm thu</h4>
-        {decision}
+        <h4 className={styles.decisionTitle}>Quyết định nghiệm thu</h4>
+        {checkingReadiness && <p role="status">Đang kiểm tra thông tin sự cố…</p>}
+        {readinessError && (
+          <div>
+            <p role="alert">Chưa tải được thông tin để nghiệm thu.</p>
+            <Button type="button" variant="outline" onClick={onRetryReadiness}>
+              Tải lại thông tin sự cố
+            </Button>
+          </div>
+        )}
         {showReadiness && (
           <RepairReadinessPanel
             taskId={task.id}
@@ -64,6 +80,7 @@ export default function ManagerTaskReview({
             phase="review"
           />
         )}
+        {decision}
       </div>
     </div>
   );

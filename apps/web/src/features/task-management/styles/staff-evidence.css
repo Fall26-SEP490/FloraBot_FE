@@ -137,3 +137,15 @@ body > .management-modal-backdrop > .management-modal.task-evidence-viewer {
   max-height: calc(100dvh - 24px);
   transform: none;
 }
+
+.task-evidence-image-error {
+  padding: 8px;
+  border: 1px solid #e4dfd5;
+  border-radius: 6px;
+  background: #fffaf2;
+  color: #694108;
+}
+
+.task-evidence-image-error button {
+  min-height: 32px;
+}
