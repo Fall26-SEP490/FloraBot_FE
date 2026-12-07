@@ -61,27 +61,36 @@ export default function TechnicianRepairAccess({
   }
 
   return (
-    <section className="staff-resolution" aria-label="Mã xác nhận sửa ô tủ">
-      <h4>Mã xác nhận sửa ô tủ{slotCode ? ` · ${slotCode}` : ''}</h4>
-      <p>Đứng tại đúng ô tủ và nhập mã để mở (cần chủ shop duyệt).</p>
-      {access ? (
+    <section className="staff-resolution tech-repair-access" aria-label="Mã xác nhận sửa ô tủ">
+      <div className="tech-repair-access-head">
         <div>
-          <p role="status">
-            Mã xác nhận <strong>{access.code}</strong> · Hết hạn lúc{' '}
-            <time dateTime={access.expiresAt}>
-              {new Date(access.expiresAt).toLocaleTimeString('vi-VN', {
-                timeZone: 'Asia/Ho_Chi_Minh',
-              })}
-            </time>
-          </p>
+          <h4>Mã xác nhận sửa ô tủ{slotCode ? ` · Ô ${slotCode}` : ''}</h4>
+          <p>Đứng tại đúng ô tủ và nhập mã để mở khóa sửa chữa (cần chủ shop đã duyệt).</p>
+        </div>
+        {!access && (
+          <Button type="button" variant="outline" disabled={busy} onClick={() => void issue()}>
+            {busy ? 'Đang lấy mã…' : expired ? 'Lấy mã mới' : 'Lấy mã sửa ô tủ'}
+          </Button>
+        )}
+      </div>
+      {access && (
+        <div className="tech-repair-code-panel">
+          <div className="tech-repair-code-row" role="status">
+            <span className="tech-repair-code-label">Mã xác nhận</span>
+            <strong className="tech-repair-code-value">{access.code}</strong>
+            <span className="tech-repair-code-expiry">
+              Hết hạn lúc{' '}
+              <time dateTime={access.expiresAt}>
+                {new Date(access.expiresAt).toLocaleTimeString('vi-VN', {
+                  timeZone: 'Asia/Ho_Chi_Minh',
+                })}
+              </time>
+            </span>
+          </div>
           <MaintenanceCodeForm key={access.id} challenge={access} onConfirmed={() => {}} />
         </div>
-      ) : (
-        <Button type="button" variant="outline" disabled={busy} onClick={() => void issue()}>
-          {busy ? 'Đang lấy mã…' : expired ? 'Lấy mã mới' : 'Lấy mã sửa ô tủ'}
-        </Button>
       )}
-      {expired && !access && <p role="status">Mã đã hết hạn.</p>}
+      {expired && !access && <p role="status">Mã đã hết hạn. Bấm Lấy mã mới để tiếp tục.</p>}
       {error && <p role="alert">{error}</p>}
     </section>
   );

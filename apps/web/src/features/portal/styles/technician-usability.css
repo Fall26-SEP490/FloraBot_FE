@@ -538,3 +538,1496 @@
     margin-bottom: 1rem;
   }
 }
+
+/* ==========================================================================
+   Technician Technical Tasks: Seller-style Excel Sheet + Slide-Over Detail UX
+   ========================================================================== */
+
+.workspace-portal-root.platform-workspace .technician-workspace #staff-tasks.technician-task-panel {
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+/* Status pill tabs with live counts */
+.workspace-portal-root.platform-workspace
+  .technician-workspace
+  #staff-tasks.technician-task-panel
+  .technician-status-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 16px;
+}
+
+.workspace-portal-root.platform-workspace
+  .technician-workspace
+  #staff-tasks.technician-task-panel
+  .technician-status-nav
+  button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 8px 14px;
+  border: 1px solid #d4e1d1;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #355444;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.workspace-portal-root.platform-workspace
+  .technician-workspace
+  #staff-tasks.technician-task-panel
+  .technician-status-nav
+  button:hover:not([aria-pressed='true']) {
+  background: #f3f7f0;
+  border-color: #b7ccb6;
+  color: #183e2b;
+}
+
+.workspace-portal-root.platform-workspace
+  .technician-workspace
+  #staff-tasks.technician-task-panel
+  .technician-status-nav
+  button[aria-pressed='true'] {
+  background: #194b38;
+  border-color: #194b38;
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.workspace-portal-root.platform-workspace
+  .technician-workspace
+  #staff-tasks.technician-task-panel
+  .technician-status-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #edf3ec;
+  color: #2f5440;
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.workspace-portal-root.platform-workspace
+  .technician-workspace
+  #staff-tasks.technician-task-panel
+  .technician-status-nav
+  button[aria-pressed='true']
+  .technician-status-count {
+  background: rgba(255, 255, 255, 0.2);
+  color: #ffffff;
+}
+
+/* Main Excel Sheet Card Container (matched with Seller) */
+.workspace-portal-root.platform-workspace
+  .technician-workspace
+  #staff-tasks.technician-task-panel
+  #manager-task-area {
+  padding: 0;
+  border: 1px solid #d4e1d1;
+  border-radius: 12px;
+  background: #ffffff;
+  box-shadow: none;
+  overflow: hidden;
+}
+
+/* Toolbar inside Sheet Card */
+.workspace-portal-root.platform-workspace
+  .technician-workspace
+  #staff-tasks.technician-task-panel
+  .staff-task-toolbar.technician-task-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: flex-start;
+  gap: 12px;
+  padding: 16px 18px;
+  margin: 0;
+  border: 0;
+  border-bottom: 1px solid #e1e8df;
+  border-radius: 0;
+  background: #ffffff;
+}
+
+.workspace-portal-root.platform-workspace
+  .technician-workspace
+  #staff-tasks.technician-task-panel
+  .technician-task-toolbar
+  label {
+  position: static;
+  width: auto;
+  height: auto;
+  overflow: visible;
+  clip-path: none;
+  display: block;
+  margin: 0 0 6px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 18px;
+  color: #52665b;
+}
+
+.workspace-portal-root.platform-workspace
+  .technician-workspace
+  #staff-tasks.technician-task-panel
+  .technician-task-toolbar
+  > .seller-task-search {
+  flex: 1 1 280px;
+  max-width: 520px;
+  min-width: 0;
+}
+
+.workspace-portal-root.platform-workspace
+  .technician-workspace
+  #staff-tasks.technician-task-panel
+  .technician-task-toolbar
+  > .technician-kiosk-filter {
+  flex: 0 1 240px;
+  min-width: 190px;
+  margin-left: auto;
+}
+
+.workspace-portal-root.platform-workspace
+  .technician-workspace
+  #staff-tasks.technician-task-panel
+  .technician-task-toolbar
+  .kiosk-filter {
+  display: grid;
+  min-width: 0;
+}
+
+.workspace-portal-root.platform-workspace
+  .technician-workspace
+  #staff-tasks.technician-task-panel
+  .technician-task-toolbar
+  :is(input, select, button[aria-haspopup]) {
+  width: 100%;
+  height: 44px;
+  min-height: 44px;
+  margin: 0;
+  padding: 0 12px;
+  border: 1px solid #cfd9d0;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #183e2b;
+  font-size: 14px;
+  box-sizing: border-box;
+}
+
+.workspace-portal-root.platform-workspace
+  .technician-workspace
+  #staff-tasks.technician-task-panel
+  .technician-task-toolbar
+  > [data-icon-action] {
+  flex: 0 0 auto;
+  height: 44px;
+  min-height: 44px;
+  margin: 0;
+}
+
+/* Result summary & sort strip */
+.workspace-portal-root.platform-workspace
+  .technician-workspace
+  #staff-tasks.technician-task-panel
+  .technician-sheet-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 9px 18px;
+  background: #f9fbf8;
+  border-bottom: 1px solid #e6ede7;
+  font-size: 12px;
+  color: #52665b;
+}
+
+.workspace-portal-root.platform-workspace
+  .technician-workspace
+  #staff-tasks.technician-task-panel
+  .technician-sheet-meta
+  p[role='status'] {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #52665b;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.workspace-portal-root.platform-workspace
+  .technician-workspace
+  #staff-tasks.technician-task-panel
+  .technician-sheet-sort {
+  font-weight: 500;
+  color: #3f5c4c;
+}
+
+/* Excel Table (matched with Seller flat rows) */
+.workspace-portal-root.platform-workspace
+  .technician-workspace
+  #staff-tasks.technician-task-panel
+  .workspace-table {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  overflow-x: auto;
+}
+
+.workspace-portal-root.platform-workspace
+  .technician-workspace
+  #staff-tasks.technician-task-panel
+  .technician-task-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.workspace-portal-root.platform-workspace
+  .technician-workspace
+  #staff-tasks.technician-task-panel
+  .technician-task-table
+  :is(th, td) {
+  border-right: 0;
+  padding: 14px 16px;
+  vertical-align: middle;
+  text-align: left;
+}
+
+.workspace-portal-root.platform-workspace
+  .technician-workspace
+  #staff-tasks.technician-task-panel
+  .technician-task-table
+  th {
+  background: #f3f7f0;
+  color: #52665b;
+  font-size: 12px;
+  font-weight: 600;
+  padding-block: 12px;
+  border-bottom: 1px solid #dce5dc;
+  white-space: nowrap;
+}
+
+.workspace-portal-root.platform-workspace
+  .technician-workspace
+  #staff-tasks.technician-task-panel
+  .technician-task-table
+  th:nth-child(1) {
+  width: 22%;
+}
+
+.workspace-portal-root.platform-workspace
+  .technician-workspace
+  #staff-tasks.technician-task-panel
+  .technician-task-table
+  th:nth-child(2) {
+  width: 31%;
+}
+
+.workspace-portal-root.platform-workspace
+  .technician-workspace
+  #staff-tasks.technician-task-panel
+  .technician-task-table
+  th:nth-child(3) {
+  width: 155px;
+}
+
+.workspace-portal-root.platform-workspace
+  .technician-workspace
+  #staff-tasks.technician-task-panel
+  .technician-task-table
+  th:nth-child(4) {
+  width: 24%;
+}
+
+.workspace-portal-root.platform-workspace
+  .technician-workspace
+  #staff-tasks.technician-task-panel
+  .technician-task-table
+  th:nth-child(5) {
+  width: 52px;
+}
+
+.workspace-portal-root.platform-workspace
+  .technician-workspace
+  #staff-tasks.technician-task-panel
+  .technician-task-table
+  tbody
+  tr {
+  background: #ffffff;
+  border-bottom: 1px solid #e7eee8;
+  cursor: pointer;
+  transition: background-color 0.14s ease;
+}
+
+.workspace-portal-root.platform-workspace
+  .technician-workspace
+  #staff-tasks.technician-task-panel
+  .technician-task-table
+  tbody
+  tr:last-child {
+  border-bottom: 0;
+}
+
+.workspace-portal-root.platform-workspace
+  .technician-workspace
+  #staff-tasks.technician-task-panel
+  .technician-task-table
+  tbody
+  tr:hover {
+  background: #f8fbf6;
+}
+
+.workspace-portal-root.platform-workspace
+  .technician-workspace
+  #staff-tasks.technician-task-panel
+  .technician-task-table
+  tbody
+  tr:focus-visible {
+  outline: 2px solid #24543b;
+  outline-offset: -2px;
+}
+
+.workspace-portal-root.platform-workspace
+  .technician-workspace
+  #staff-tasks.technician-task-panel
+  .technician-table-address {
+  display: block;
+  color: #183e2b;
+  font-weight: 500;
+  max-width: 340px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.workspace-portal-root.platform-workspace
+  .technician-workspace
+  #staff-tasks.technician-task-panel
+  .technician-table-time {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+  color: #183e2b;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.workspace-portal-root.platform-workspace
+  .technician-workspace
+  #staff-tasks.technician-task-panel
+  .table-secondary {
+  display: block;
+  margin-top: 3px;
+  font-size: 13px;
+  color: #5b6f63;
+}
+
+.workspace-portal-root.platform-workspace
+  .technician-workspace
+  #staff-tasks.technician-task-panel
+  .table-truncate {
+  display: block;
+  max-width: 320px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.workspace-portal-root.platform-workspace
+  .technician-workspace
+  #staff-tasks.technician-task-panel
+  .table-badge {
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.workspace-portal-root.platform-workspace
+  .technician-workspace
+  #staff-tasks.technician-task-panel
+  .seller-task-open {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: #245b3e;
+  min-width: 36px;
+  width: 36px;
+  height: 36px;
+  min-height: 36px;
+  padding: 0;
+  margin: 0;
+}
+
+.workspace-portal-root.platform-workspace
+  .technician-workspace
+  #staff-tasks.technician-task-panel
+  .seller-task-open:hover {
+  background: #eaf3eb;
+  color: #174b35;
+}
+
+.workspace-portal-root.platform-workspace
+  .technician-workspace
+  #staff-tasks.technician-task-panel
+  .operations-empty {
+  margin: 0;
+  padding: 40px 20px;
+  background: #ffffff;
+  border: 0;
+  border-radius: 0;
+}
+
+.workspace-portal-root.platform-workspace
+  .technician-workspace
+  #staff-tasks.technician-task-panel
+  .order-pagination {
+  margin: 0;
+  padding: 14px 18px;
+  border-top: 1px solid #e1e8df;
+  background: #ffffff;
+}
+
+/* ==========================================================================
+   Technician Slide-Over Detail Drawer (Right-aligned like Seller)
+   ========================================================================== */
+
+#staff-tasks .management-modal.management-modal--right.technician-task-detail-modal {
+  width: min(760px, 100vw);
+  max-width: 760px;
+  height: 100dvh;
+  max-height: 100dvh;
+  padding: 0;
+  border: 0;
+  border-left: 1px solid #dce6df;
+  border-radius: 0;
+  overflow: hidden;
+  background: #ffffff;
+  text-align: left;
+}
+
+#staff-tasks
+  .management-modal.management-modal--right.technician-task-detail-modal
+  > .management-modal-header {
+  padding: 18px 24px;
+  margin: 0;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 1px solid #e2ebe4;
+  background: #ffffff;
+}
+
+#staff-tasks
+  .management-modal.management-modal--right.technician-task-detail-modal
+  > .management-modal-header
+  h2 {
+  font-size: 17px;
+  font-weight: 700;
+  color: #183e2b;
+}
+
+#staff-tasks .technician-task-detail-modal > .staff-task-card {
+  margin: 0;
+  padding: 20px 24px 32px;
+  border: 0;
+  border-radius: 0;
+  background: #ffffff;
+  box-shadow: none;
+  gap: 16px;
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+
+#staff-tasks .technician-task-detail-modal > .staff-task-card:hover {
+  scrollbar-color: rgba(24, 62, 43, 0.22) transparent;
+}
+
+#staff-tasks .technician-task-detail-modal > .staff-task-card::-webkit-scrollbar {
+  width: 4px;
+}
+
+#staff-tasks .technician-task-detail-modal > .staff-task-card::-webkit-scrollbar-thumb {
+  background: transparent;
+  border-radius: 999px;
+}
+
+#staff-tasks .technician-task-detail-modal > .staff-task-card:hover::-webkit-scrollbar-thumb {
+  background: rgba(24, 62, 43, 0.22);
+}
+
+#staff-tasks .technician-task-detail-modal .technician-drawer-body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* 3-Step Workflow Stepper */
+#staff-tasks .technician-task-detail-modal .tech-workflow-stepper {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  list-style: none;
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid #e2ebe4;
+  border-radius: 10px;
+  background: #fafcfa;
+}
+
+#staff-tasks .technician-task-detail-modal .tech-workflow-stepper li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: 12.5px;
+  color: #6b7f73;
+}
+
+#staff-tasks .technician-task-detail-modal .tech-step-dot {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 24px;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background: #e6eee8;
+  color: #5b7164;
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+#staff-tasks .technician-task-detail-modal .tech-workflow-stepper li[data-step-state='current'] {
+  color: #183e2b;
+  font-weight: 600;
+}
+
+#staff-tasks
+  .technician-task-detail-modal
+  .tech-workflow-stepper
+  li[data-step-state='current']
+  .tech-step-dot {
+  background: #194b38;
+  color: #ffffff;
+}
+
+#staff-tasks .technician-task-detail-modal .tech-workflow-stepper li[data-step-state='done'] {
+  color: #245c40;
+  font-weight: 500;
+}
+
+#staff-tasks
+  .technician-task-detail-modal
+  .tech-workflow-stepper
+  li[data-step-state='done']
+  .tech-step-dot {
+  background: #dff0e4;
+  color: #1f5c3d;
+}
+
+#staff-tasks .technician-task-detail-modal .tech-step-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Next Step Hint & Outcome Banner */
+#staff-tasks .technician-task-detail-modal .technician-next-step {
+  margin: 0;
+  padding: 10px 14px;
+  border-left: 3px solid #2e6b4c;
+  border-radius: 0 8px 8px 0;
+  background: #f2f8f3;
+  color: #254b37;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+#staff-tasks .technician-task-detail-modal .staff-work-outcome {
+  padding: 14px 16px;
+  border: 1px solid #c6dfc9;
+  border-radius: 10px;
+  background: #f0f8f2;
+  color: #1b4a33;
+}
+
+#staff-tasks .technician-task-detail-modal .staff-work-outcome-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 650;
+}
+
+#staff-tasks .technician-task-detail-modal .staff-work-outcome-report {
+  margin: 8px 0 0;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: #264836;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+#staff-tasks .technician-task-detail-modal .staff-work-outcome-report span {
+  font-weight: 600;
+  color: #4f6b5c;
+}
+
+/* Field Brief Card (Address + Maps + Live Status + Instructions) */
+#staff-tasks .technician-task-detail-modal .staff-task-destination-card.technician-destination {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 16px 18px;
+  border: 1px solid #dce6df;
+  border-radius: 10px;
+  background: #f7faf7;
+}
+
+#staff-tasks .technician-task-detail-modal .staff-destination-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+}
+
+#staff-tasks .technician-task-detail-modal .staff-destination-address {
+  flex: 1 1 240px;
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: #183e2b;
+}
+
+#staff-tasks .technician-task-detail-modal .tech-maps-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 1px solid #c8d9cc;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #1d553b;
+  font-size: 12.5px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 0.15s ease;
+}
+
+#staff-tasks .technician-task-detail-modal .tech-maps-link:hover {
+  background: #edf5ef;
+}
+
+#staff-tasks .technician-task-detail-modal .tech-quick-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+#staff-tasks .technician-task-detail-modal .tech-fact-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border: 1px solid #d9e5dc;
+  border-radius: 999px;
+  background: #ffffff;
+  font-size: 12px;
+  color: #4b6557;
+}
+
+#staff-tasks .technician-task-detail-modal .tech-fact-pill strong {
+  color: #183e2b;
+  font-weight: 650;
+}
+
+#staff-tasks .technician-task-detail-modal .tech-fact-pill[data-state='FAULT'],
+#staff-tasks .technician-task-detail-modal .tech-fact-pill[data-state='OFFLINE'] {
+  background: #fff5f5;
+  border-color: #f1c7c7;
+  color: #962b2b;
+}
+
+#staff-tasks .technician-task-detail-modal .tech-fact-pill[data-state='FAULT'] strong,
+#staff-tasks .technician-task-detail-modal .tech-fact-pill[data-state='OFFLINE'] strong {
+  color: #962b2b;
+}
+
+#staff-tasks .technician-task-detail-modal .tech-fact-pill[data-state='ONLINE'],
+#staff-tasks .technician-task-detail-modal .tech-fact-pill[data-state='RESOLVED'] {
+  background: #eef8f1;
+  border-color: #c5e2cd;
+  color: #1f5c3d;
+}
+
+#staff-tasks .technician-task-detail-modal .technician-destination .staff-instructions-callout {
+  margin: 0;
+  padding: 12px 0 0;
+  border: 0;
+  border-top: 1px solid #e1eae3;
+  border-radius: 0;
+  background: transparent;
+}
+
+#staff-tasks .technician-task-detail-modal .technician-destination .staff-instructions-callout p {
+  margin: 6px 0 0;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: #1e3d2d;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Main Task Body Sections */
+#staff-tasks .technician-task-detail-modal .staff-task-body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 0;
+}
+
+#staff-tasks .technician-task-detail-modal .staff-transition-form {
+  padding: 18px;
+  border: 1px solid #dce6df;
+  border-radius: 10px;
+  background: #ffffff;
+}
+
+#staff-tasks .technician-task-detail-modal .task-required {
+  color: #c5221f;
+}
+
+/* Repair Readiness Bar */
+#staff-tasks .technician-task-detail-modal .repair-readiness-panel {
+  margin: 0;
+  padding: 14px 16px;
+  border: 1px solid #cde2d3;
+  border-radius: 10px;
+  background: #f2f9f4;
+}
+
+#staff-tasks .technician-task-detail-modal .repair-readiness-panel[data-blocked='true'] {
+  border-color: #eed49b;
+  background: #fffaf0;
+}
+
+#staff-tasks .technician-task-detail-modal .repair-readiness-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin-bottom: 6px;
+}
+
+#staff-tasks .technician-task-detail-modal .repair-readiness-head h4 {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #183e2b;
+}
+
+#staff-tasks .technician-task-detail-modal .repair-readiness-head button {
+  min-height: 34px;
+  padding: 4px 12px;
+  font-size: 12px;
+}
+
+#staff-tasks .technician-task-detail-modal .repair-readiness-panel > p[role='status'] {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-size: 13px;
+  color: #2f5440;
+}
+
+#staff-tasks
+  .technician-task-detail-modal
+  .repair-readiness-panel[data-blocked='true']
+  > p[role='status'] {
+  color: #7c5206;
+}
+
+/* Slot Repair Access Code Card */
+#staff-tasks .technician-task-detail-modal .tech-repair-access {
+  padding: 16px 18px;
+  border: 1px solid #c9decb;
+  border-left: 3px solid #194b38;
+  border-radius: 10px;
+  background: #f8fbf8;
+}
+
+#staff-tasks .technician-task-detail-modal .tech-repair-access-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+#staff-tasks .technician-task-detail-modal .tech-repair-access-head h4 {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 700;
+  color: #183e2b;
+}
+
+#staff-tasks .technician-task-detail-modal .tech-repair-access-head p {
+  margin: 4px 0 0;
+  font-size: 12.5px;
+  color: #52685b;
+}
+
+#staff-tasks .technician-task-detail-modal .tech-repair-code-panel {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid #dce8de;
+  display: grid;
+  gap: 12px;
+}
+
+#staff-tasks .technician-task-detail-modal .tech-repair-code-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  padding: 12px 14px;
+  border: 1px solid #c5decc;
+  border-radius: 8px;
+  background: #ffffff;
+}
+
+#staff-tasks .technician-task-detail-modal .tech-repair-code-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #52685b;
+}
+
+#staff-tasks .technician-task-detail-modal .tech-repair-code-value {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  color: #143d2a;
+  font-variant-numeric: tabular-nums;
+}
+
+#staff-tasks .technician-task-detail-modal .tech-repair-code-expiry {
+  margin-left: auto;
+  font-size: 12px;
+  color: #52685b;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Evidence, Incident Resolution & Details Accordions */
+#staff-tasks .technician-task-detail-modal .staff-secondary-details {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 0;
+}
+
+#staff-tasks .technician-task-detail-modal .staff-secondary-details > details {
+  border: 1px solid #dce6df;
+  border-radius: 10px;
+  background: #ffffff;
+  padding: 0 18px;
+  overflow: hidden;
+}
+
+#staff-tasks .technician-task-detail-modal .staff-secondary-details > details[open] {
+  padding-bottom: 18px;
+}
+
+#staff-tasks .technician-task-detail-modal .staff-secondary-details > details > summary {
+  margin: 0 -18px;
+  padding: 13px 18px;
+  min-height: 46px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 14px;
+  font-weight: 700;
+  color: #183e2b;
+  background: #f8faf8;
+  cursor: pointer;
+}
+
+#staff-tasks .technician-task-detail-modal .staff-secondary-details > details[open] > summary {
+  margin-bottom: 16px;
+  border-bottom: 1px solid #e4ece6;
+}
+
+#staff-tasks .technician-task-detail-modal .staff-secondary-details > details > summary:hover {
+  background: #f1f6f2;
+}
+
+#staff-tasks .technician-task-detail-modal .staff-resolution form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+#staff-tasks .technician-task-detail-modal .tech-confirm-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid #e1eae3;
+  border-radius: 8px;
+  background: #fafcfa;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: #183e2b;
+  cursor: pointer;
+}
+
+#staff-tasks .technician-task-detail-modal .tech-confirm-check input[type='checkbox'] {
+  width: 18px;
+  height: 18px;
+  margin: 2px 0 0;
+  accent-color: #194b38;
+  flex-shrink: 0;
+}
+
+#staff-tasks .technician-task-detail-modal p[role='status'].tech-evidence-warning {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid #eed49b;
+  border-radius: 8px;
+  background: #fff9ec;
+  color: #7c5206;
+  font-size: 13px;
+}
+
+#staff-tasks .technician-task-detail-modal .staff-task-details .account-details {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 20px;
+  margin: 0 0 18px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+#staff-tasks .technician-task-detail-modal .staff-task-details .account-details > div {
+  display: grid;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+#staff-tasks .technician-task-detail-modal .staff-task-details .account-details dt {
+  font-size: 12px;
+  color: #5d7266;
+  font-weight: 500;
+}
+
+#staff-tasks .technician-task-detail-modal .staff-task-details .account-details dd {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #183e2b;
+}
+
+#staff-tasks .technician-task-detail-modal .staff-task-details h3,
+#staff-tasks .technician-task-detail-modal .staff-task-details h4 {
+  margin: 18px 0 10px;
+  font-size: 14px;
+  font-weight: 700;
+  color: #183e2b;
+}
+
+#staff-tasks .technician-task-detail-modal .staff-task-details .workspace-table {
+  border: 1px solid #e2ebe4;
+  border-radius: 8px;
+  overflow-x: auto;
+  margin: 10px 0 14px;
+}
+
+#staff-tasks .technician-task-detail-modal .staff-task-details table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+
+#staff-tasks .technician-task-detail-modal .staff-task-details th {
+  background: #f3f7f0;
+  color: #52665b;
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 9px 10px;
+  border-bottom: 1px solid #dce5dc;
+  text-align: left;
+}
+
+#staff-tasks .technician-task-detail-modal .staff-task-details td {
+  padding: 10px;
+  border-bottom: 1px solid #ecf2ed;
+  vertical-align: top;
+}
+
+/* Responsive adjustments for Technician Excel Sheet & Drawer */
+@media (max-width: 850px) {
+  .workspace-portal-root.platform-workspace
+    .technician-workspace
+    #staff-tasks.technician-task-panel
+    .technician-task-toolbar
+    > .seller-task-search {
+    flex-basis: 100%;
+    max-width: none;
+  }
+
+  .workspace-portal-root.platform-workspace
+    .technician-workspace
+    #staff-tasks.technician-task-panel
+    .technician-task-toolbar
+    > .technician-kiosk-filter {
+    margin-left: 0;
+    flex: 1 1 200px;
+  }
+}
+
+@media (max-width: 700px) {
+  .workspace-portal-root.platform-workspace
+    .technician-workspace
+    #staff-tasks.technician-task-panel
+    .technician-task-toolbar
+    > [data-icon-action] {
+    width: auto;
+  }
+
+  .workspace-portal-root.platform-workspace
+    .technician-workspace
+    #staff-tasks.technician-task-panel
+    .technician-task-table {
+    display: block;
+    min-width: 0;
+    width: 100%;
+  }
+
+  .workspace-portal-root.platform-workspace
+    .technician-workspace
+    #staff-tasks.technician-task-panel
+    .technician-task-table
+    thead {
+    display: none;
+  }
+
+  .workspace-portal-root.platform-workspace
+    .technician-workspace
+    #staff-tasks.technician-task-panel
+    .technician-task-table
+    tbody {
+    display: block;
+  }
+
+  .workspace-portal-root.platform-workspace
+    .technician-workspace
+    #staff-tasks.technician-task-panel
+    .technician-task-table
+    tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px 12px;
+    padding: 14px 16px;
+    border: 0;
+    border-bottom: 1px solid #e1e8df;
+  }
+
+  .workspace-portal-root.platform-workspace
+    .technician-workspace
+    #staff-tasks.technician-task-panel
+    .technician-task-table
+    td {
+    padding: 0;
+    border: 0;
+    min-width: 0;
+  }
+
+  .workspace-portal-root.platform-workspace
+    .technician-workspace
+    #staff-tasks.technician-task-panel
+    .technician-task-table
+    td:nth-child(1) {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .workspace-portal-root.platform-workspace
+    .technician-workspace
+    #staff-tasks.technician-task-panel
+    .technician-task-table
+    td:nth-child(3) {
+    grid-column: 2;
+    grid-row: 1;
+    text-align: right;
+  }
+
+  .workspace-portal-root.platform-workspace
+    .technician-workspace
+    #staff-tasks.technician-task-panel
+    .technician-task-table
+    td:nth-child(2) {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .workspace-portal-root.platform-workspace
+    .technician-workspace
+    #staff-tasks.technician-task-panel
+    .technician-task-table
+    td:nth-child(4) {
+    grid-column: 1;
+    grid-row: 3;
+  }
+
+  .workspace-portal-root.platform-workspace
+    .technician-workspace
+    #staff-tasks.technician-task-panel
+    .technician-task-table
+    td:nth-child(5) {
+    grid-column: 2;
+    grid-row: 3;
+    align-self: center;
+  }
+
+  .workspace-portal-root.platform-workspace
+    .technician-workspace
+    #staff-tasks.technician-task-panel
+    .technician-table-address,
+  .workspace-portal-root.platform-workspace
+    .technician-workspace
+    #staff-tasks.technician-task-panel
+    .table-truncate {
+    max-width: none;
+    white-space: normal;
+  }
+
+  #staff-tasks .management-modal.management-modal--right.technician-task-detail-modal {
+    width: 100vw;
+    max-width: none;
+  }
+
+  #staff-tasks
+    .management-modal.management-modal--right.technician-task-detail-modal
+    > .management-modal-header {
+    padding: 14px 16px;
+  }
+
+  #staff-tasks .technician-task-detail-modal > .staff-task-card {
+    padding: 16px 16px 28px;
+  }
+
+  #staff-tasks .technician-task-detail-modal .tech-workflow-stepper {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  #staff-tasks .technician-task-detail-modal .staff-task-details .account-details {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  #staff-tasks .technician-task-detail-modal .tech-repair-code-expiry {
+    margin-left: 0;
+    flex-basis: 100%;
+  }
+}
+/* Isolate drawer content from empty-state layouts and keep its header visible. */
+#staff-tasks .management-modal.technician-task-detail-modal {
+  display: flex;
+  flex-direction: column;
+  font: 14px/1.6 var(--font-body, 'Be Vietnam Pro', sans-serif);
+}
+#staff-tasks .technician-task-detail-modal > .management-modal-header {
+  flex: 0 0 auto;
+  min-width: 0;
+}
+#staff-tasks .technician-task-detail-modal > .management-modal-header h2 {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  line-height: 1.4;
+}
+#staff-tasks .technician-task-detail-modal > .staff-task-card.member-empty {
+  display: block;
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+  width: 100%;
+  max-width: none;
+  overflow: auto;
+  overscroll-behavior: contain;
+  text-align: left;
+  box-sizing: border-box;
+}
+#staff-tasks .technician-task-detail-modal :is(.staff-task-body, .staff-secondary-details) {
+  min-width: 0;
+  width: 100%;
+}
+#staff-tasks .technician-task-detail-modal :is(p, dd, td) {
+  overflow-wrap: anywhere;
+}
+#staff-tasks .technician-task-detail-modal :is(input:not([type='checkbox']), textarea, select) {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  font: inherit;
+}
+#staff-tasks .technician-task-detail-modal textarea {
+  min-height: 104px;
+  resize: vertical;
+}
+#staff-tasks .technician-task-detail-modal .staff-work-outcome,
+#staff-tasks .technician-task-detail-modal .staff-task-destination-card.technician-destination {
+  background: #fff;
+  border: 0;
+  border-bottom: 1px solid var(--color-workspace-line, #e2ebe4);
+  border-radius: 0;
+  padding: 0 0 16px;
+}
+#staff-tasks .technician-task-detail-modal .staff-secondary-details > details {
+  border-radius: 8px;
+}
+#staff-tasks .technician-task-detail-modal .staff-task-details .workspace-table table {
+  table-layout: fixed;
+  min-width: 560px;
+}
+#staff-tasks .technician-task-detail-modal .staff-task-details th:nth-child(1) {
+  width: 24%;
+}
+#staff-tasks .technician-task-detail-modal .staff-task-details th:nth-child(2) {
+  width: 28%;
+}
+#staff-tasks .technician-task-detail-modal .staff-task-details th:nth-child(3) {
+  width: 20%;
+}
+#staff-tasks .technician-task-detail-modal .staff-task-details th:nth-child(4) {
+  width: 28%;
+}
+.workspace-portal-root.platform-workspace
+  .technician-workspace
+  #staff-tasks.technician-task-panel
+  .technician-task-toolbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(180px, 240px) 44px;
+  align-items: end;
+  gap: 12px;
+}
+.workspace-portal-root.platform-workspace
+  .technician-workspace
+  #staff-tasks.technician-task-panel
+  .technician-task-toolbar
+  > .seller-task-search {
+  max-width: none;
+  width: 100%;
+}
+.workspace-portal-root.platform-workspace
+  .technician-workspace
+  #staff-tasks.technician-task-panel
+  .technician-task-toolbar
+  > .technician-kiosk-filter {
+  margin: 0;
+  width: 100%;
+}
+@media (max-width: 700px) {
+  .workspace-portal-root.platform-workspace
+    .technician-workspace
+    #staff-tasks.technician-task-panel
+    .technician-task-toolbar {
+    grid-template-columns: minmax(0, 1fr) 44px;
+  }
+  .workspace-portal-root.platform-workspace
+    .technician-workspace
+    #staff-tasks.technician-task-panel
+    .technician-task-toolbar
+    > .seller-task-search {
+    grid-column: 1 / -1;
+  }
+}
+/* One reading column: brief, action, evidence/report, then optional history. */
+#staff-tasks .technician-task-detail-modal .technician-drawer-body {
+  gap: 20px;
+}
+#staff-tasks .technician-task-detail-modal .staff-task-body {
+  gap: 20px;
+}
+#staff-tasks .technician-task-detail-modal .staff-secondary-details {
+  gap: 24px;
+}
+#staff-tasks .technician-task-detail-modal .staff-secondary-details > details {
+  border: 0;
+  border-top: 1px solid var(--color-workspace-line, #e2ebe4);
+  padding: 0;
+  border-radius: 0;
+  overflow: visible;
+  background: transparent;
+}
+#staff-tasks .technician-task-detail-modal .staff-secondary-details > details > summary {
+  min-height: 44px;
+  margin: 0;
+  padding: 12px 0;
+  background: transparent;
+  font-size: 14px;
+}
+#staff-tasks .technician-task-detail-modal .staff-secondary-details > details[open] {
+  padding-bottom: 0;
+}
+#staff-tasks .technician-task-detail-modal .staff-secondary-details > details[open] > summary {
+  margin-bottom: 8px;
+  border: 0;
+}
+#staff-tasks .technician-task-detail-modal .staff-secondary-details > details > summary:hover {
+  background: transparent;
+  color: var(--color-workspace-ink);
+}
+#staff-tasks .technician-task-detail-modal .technician-destination .staff-instructions-callout {
+  padding: 12px 0 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+}
+#staff-tasks .technician-task-detail-modal .staff-transition-form {
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+#staff-tasks .technician-task-detail-modal .staff-history-pagination:empty {
+  display: none;
+}
+#staff-tasks .technician-task-detail-modal .staff-quick-templates {
+  margin-block: 8px;
+}
+#staff-tasks .technician-task-detail-modal .staff-quick-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+#staff-tasks .technician-task-detail-modal .staff-chip-btn {
+  text-align: left;
+  white-space: normal;
+}
+#staff-tasks
+  .technician-task-detail-modal.technician-task-detail-modal
+  .staff-instructions-callout {
+  margin: 8px 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+#staff-tasks
+  .technician-task-detail-modal.technician-task-detail-modal
+  .staff-secondary-details
+  > details {
+  margin: 0;
+  padding-block: 0;
+}
+#staff-tasks .technician-task-detail-modal.technician-task-detail-modal .staff-evidence p {
+  margin-block: 8px;
+}
+#staff-tasks .technician-task-detail-modal .staff-quick-templates {
+  display: none;
+}
+#staff-tasks .technician-task-detail-modal .staff-evidence-grid:empty {
+  display: none;
+}
+#staff-tasks .technician-task-detail-modal .technician-detail-tabs {
+  display: flex;
+  gap: 16px;
+  margin: 0 0 16px;
+  border-bottom: 1px solid #e2ebe4;
+}
+#staff-tasks .technician-task-detail-modal .technician-detail-tabs button {
+  border: 0;
+  border-bottom: 2px solid transparent;
+  padding: 10px 0;
+  background: transparent;
+  color: #52665b;
+  font: inherit;
+  cursor: pointer;
+}
+#staff-tasks .technician-task-detail-modal .technician-detail-tabs button[aria-pressed='true'] {
+  color: #194b38;
+  border-bottom-color: currentColor;
+  font-weight: 700;
+}
+#staff-tasks .technician-task-detail-modal .technician-assigned-slot {
+  margin: 0;
+}
+#staff-tasks .technician-task-detail-modal .staff-evidence-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 8px 0;
+  padding: 0;
+  list-style: none;
+}
+#staff-tasks .technician-task-detail-modal .staff-evidence-grid li {
+  width: 112px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+#staff-tasks .technician-task-detail-modal .task-evidence-photo {
+  display: block;
+  width: 112px;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid #e2ebe4;
+  border-radius: 6px;
+  background: transparent;
+}
+#staff-tasks .technician-task-detail-modal .task-evidence-photo img {
+  width: 110px;
+  height: 96px;
+  object-fit: cover;
+}
+#staff-tasks .technician-task-detail-modal .staff-evidence-grid time {
+  font-size: 11px;
+  line-height: 1.4;
+  margin-top: 4px;
+}
+#staff-tasks .technician-task-detail-modal .staff-work-outcome:empty {
+  display: none;
+}
+#staff-tasks .technician-task-detail-modal .staff-task-body:empty {
+  display: none;
+}
+#staff-tasks .technician-task-detail-modal .staff-secondary-details > details {
+  padding: 0;
+}
+#staff-tasks
+  .technician-task-detail-modal.technician-task-detail-modal
+  :is(.staff-task-body, .staff-secondary-details) {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-height: 0;
+  background: transparent;
+}
+#staff-tasks .technician-task-detail-modal .staff-work-outcome {
+  padding: 0;
+  border: 0;
+}

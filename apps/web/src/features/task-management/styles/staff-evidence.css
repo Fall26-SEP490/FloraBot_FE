@@ -69,6 +69,11 @@
   background: #f3f5f1;
   cursor: zoom-in;
 }
+.task-evidence-photo {
+  position: relative;
+  overflow: hidden;
+  cursor: zoom-in;
+}
 .task-evidence-photo img {
   display: block;
   width: 100%;
@@ -108,4 +113,27 @@
   justify-content: space-between;
   gap: 12px;
   padding: 12px;
+}
+/* The viewer is portaled to body: anchor it to the viewport, never drawer scroll. */
+body > .management-modal-backdrop:has(> .task-evidence-viewer) {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: grid;
+  place-items: center;
+  padding: 12px;
+  margin: 0;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+body > .management-modal-backdrop > .management-modal.task-evidence-viewer {
+  position: relative;
+  inset: auto;
+  grid-area: 1 / 1;
+  align-self: center;
+  justify-self: center;
+  margin: 0;
+  max-width: calc(100vw - 24px);
+  max-height: calc(100dvh - 24px);
+  transform: none;
 }

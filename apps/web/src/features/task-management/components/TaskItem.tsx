@@ -180,7 +180,8 @@ export function TaskItem({
       actorId,
       task.version,
     ),
-    enabled: (checkRepairReadiness && taskOpen) || showIncidentOutcome,
+    enabled:
+      (checkRepairReadiness && taskOpen) || showIncidentOutcome || (isTechnician && initiallyOpen),
     refetchInterval: checkRepairReadiness && taskOpen ? 15_000 : false,
   });
   const slotRepair =
@@ -420,11 +421,14 @@ export function TaskItem({
             ]
           : [];
 
+  const technicianDrawer = isTechnician && initiallyOpen;
+  const singleChoiceWorker = compactStaff || (isTechnician && choices.length === 1);
+
   const transitionForm = (
     <form
       noValidate
       onSubmit={form.handleSubmit((values) =>
-        submit(compactStaff ? { ...values, status: choices[0] } : values),
+        submit(singleChoiceWorker ? { ...values, status: choices[0] } : values),
       )}
       className="staff-transition-form"
     >
@@ -434,37 +438,41 @@ export function TaskItem({
             <h4>
               {canCancelOpenTask
                 ? 'Hủy công việc'
-                : startingDelivery
-                  ? 'Bắt đầu công việc'
+                : startingDelivery || (isTechnician && task.status === 'ASSIGNED')
+                  ? 'Bắt đầu xử lý công việc'
                   : reviewingIncident
                     ? 'Nghiệm thu'
                     : role === 'SELLER' && task.status === 'SUBMITTED'
                       ? 'Duyệt báo cáo'
-                      : 'Cập nhật tiến độ & Báo cáo'}
+                      : isTechnician
+                        ? 'Gửi báo cáo công việc'
+                        : 'Cập nhật tiến độ & Báo cáo'}
             </h4>
           </div>
-          <div className="staff-form-group">
-            <label htmlFor={`action-${task.id}`}>
-              {reviewingIncident || (role === 'SELLER' && task.status === 'SUBMITTED')
-                ? 'Kết quả xét duyệt'
-                : 'Bước tiếp theo'}
-            </label>
-            <Select
-              id={`action-${task.id}`}
-              {...form.register('status', { required: true })}
-              disabled={busy || uncertain}
-            >
-              {choices.map((choice) => (
-                <option key={choice} value={choice}>
-                  {choice === 'IN_PROGRESS' && isManager
-                    ? 'Yêu cầu kiểm tra lại'
-                    : choice === 'CANCELLED'
-                      ? 'Hủy công việc'
-                      : TASK_STATUS_LABELS[choice]}
-                </option>
-              ))}
-            </Select>
-          </div>
+          {!singleChoiceWorker && (
+            <div className="staff-form-group">
+              <label htmlFor={`action-${task.id}`}>
+                {reviewingIncident || (role === 'SELLER' && task.status === 'SUBMITTED')
+                  ? 'Kết quả xét duyệt'
+                  : 'Bước tiếp theo'}
+              </label>
+              <Select
+                id={`action-${task.id}`}
+                {...form.register('status', { required: true })}
+                disabled={busy || uncertain}
+              >
+                {choices.map((choice) => (
+                  <option key={choice} value={choice}>
+                    {choice === 'IN_PROGRESS' && isManager
+                      ? 'Yêu cầu kiểm tra lại'
+                      : choice === 'CANCELLED'
+                        ? 'Hủy công việc'
+                        : TASK_STATUS_LABELS[choice]}
+                  </option>
+                ))}
+              </Select>
+            </div>
+          )}
         </>
       )}
       <div className="staff-form-group">
@@ -480,7 +488,7 @@ export function TaskItem({
                 : reviewingIncident
                   ? 'Ghi chú nghiệm thu'
                   : 'Nội dung cập nhật'}
-          {role === 'SELLER' && (
+          {(role === 'SELLER' || isTechnician) && (
             <span className="task-required" aria-hidden="true">
               {' '}
               *
@@ -637,8 +645,41 @@ export function TaskItem({
       admin={!isWorker}
       taskStatus={task.status}
       active={isWorker && task.status === 'IN_PROGRESS'}
+      defaultOpen={technicianDrawer && task.status === 'IN_PROGRESS'}
     />
   );
+
+  const technicianDetailsSection = (
+    <StaffTaskDetails
+      taskId={task.id}
+      version={task.version}
+      apiBase={apiBase}
+      admin={!isWorker}
+      readOnly={readOnly}
+      actorId={actorId}
+      sellerId={sellerId}
+      role={role}
+    />
+  );
+
+  const technicianIncidentSection =
+    isTechnician &&
+    actorId &&
+    task.kind === 'INCIDENT' &&
+    (!needsRepairContext || repairDetails.isSuccess) ? (
+      <StaffIncidentResolution
+        taskId={task.id}
+        actorId={actorId}
+        sellerId={sellerId}
+        role={role}
+        version={task.version}
+        active={task.status === 'IN_PROGRESS'}
+        slotRepair={slotRepair}
+        defaultOpen={technicianDrawer && task.status === 'IN_PROGRESS'}
+        onRefresh={refreshTask}
+        apiBase={apiBase}
+      />
+    ) : null;
 
   const taskContent = (
     <>
@@ -649,6 +690,9 @@ export function TaskItem({
           actorId={actorId}
           version={task.version}
         />
+      )}
+      {technicianDrawer && slotRepair && taskOpen && repairDetails.data.slotStatus === 'FAULT' && (
+        <TechnicianRepairAccess taskId={task.id} slotCode={repairDetails.data.slotCode} />
       )}
       {qualityTask && staffDelivery && (
         <div className="staff-stocking-section">
@@ -752,7 +796,7 @@ export function TaskItem({
         transitionForm}
       {task.report &&
         !(
-          compactStaff &&
+          (compactStaff || technicianDrawer) &&
           (task.status === 'IN_PROGRESS' ||
             task.status === 'SUBMITTED' ||
             task.status === 'COMPLETED')
@@ -774,22 +818,14 @@ export function TaskItem({
       {role === 'SELLER' && choices.length > 0 && !needsRepairContext && transitionForm}
       <div className="staff-secondary-details">
         {taskEvidence}
+        {technicianDrawer && technicianIncidentSection}
         {compactStaff && canWorkOnInventory && choices.length > 0 && !needsRepairContext && (
           <details className="staff-report-disclosure">
             <summary>Viết báo cáo</summary>
             {transitionForm}
           </details>
         )}
-        <StaffTaskDetails
-          taskId={task.id}
-          version={task.version}
-          apiBase={apiBase}
-          admin={!isWorker}
-          readOnly={readOnly}
-          actorId={actorId}
-          sellerId={sellerId}
-          role={role}
-        />
+        {technicianDetailsSection}
         {isManager && role === 'OPERATIONS_MANAGER'
           ? (canEditInstructions ||
               (canReassign &&
@@ -820,25 +856,10 @@ export function TaskItem({
           />
         </div>
       )}
-      {slotRepair && taskOpen && repairDetails.data.slotStatus === 'FAULT' && (
+      {!technicianDrawer && slotRepair && taskOpen && repairDetails.data.slotStatus === 'FAULT' && (
         <TechnicianRepairAccess taskId={task.id} slotCode={repairDetails.data.slotCode} />
       )}
-      {isTechnician &&
-        actorId &&
-        task.kind === 'INCIDENT' &&
-        (!needsRepairContext || repairDetails.isSuccess) && (
-          <StaffIncidentResolution
-            taskId={task.id}
-            actorId={actorId}
-            sellerId={sellerId}
-            role={role}
-            version={task.version}
-            active={task.status === 'IN_PROGRESS'}
-            slotRepair={slotRepair}
-            onRefresh={refreshTask}
-            apiBase={apiBase}
-          />
-        )}
+      {!technicianDrawer && technicianIncidentSection}
       {conflictVersion !== null &&
         (needsLatestVersion ? (
           <div>
@@ -864,24 +885,32 @@ export function TaskItem({
   );
   const taskDestination = (
     <div className={`staff-task-destination-card${isTechnician ? 'technician-destination' : ''}`}>
-      <p className="staff-destination-address">
-        <MapPin size={15} aria-hidden="true" />
-        <span className="staff-destination-text">
-          <span>{task.address}</span>
-          {isTechnician && task.address && (
-            <a
-              href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(task.address)}`}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Chỉ đường Google Maps
-            </a>
-          )}
-          {task.shopName && !compactStaff ? (
-            <span className="staff-destination-shop">{task.shopName}</span>
-          ) : null}
-        </span>
-      </p>
+      <div className="staff-destination-row">
+        <p className="staff-destination-address">
+          <MapPin size={16} aria-hidden="true" />
+          <span className="staff-destination-text">
+            <span>{task.address || 'Chưa cập nhật địa chỉ kiosk'}</span>
+            {task.shopName && !compactStaff ? (
+              <span className="staff-destination-shop">{task.shopName}</span>
+            ) : null}
+          </span>
+        </p>
+        {isTechnician && task.address && (
+          <a
+            className="tech-maps-link"
+            href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(task.address)}`}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Chỉ đường Google Maps
+          </a>
+        )}
+      </div>
+      {technicianDrawer && repairDetails.data?.slotCode && (
+        <p className="technician-assigned-slot">
+          Ô cần kiểm tra: <strong>{repairDetails.data.slotCode}</strong>
+        </p>
+      )}
       {task.instructions && (
         <div
           className="staff-instructions-callout"
@@ -986,6 +1015,20 @@ export function TaskItem({
             </SidePanel>
           )}
         </>
+      ) : technicianDrawer ? (
+        <div className="technician-drawer-body">
+          {taskDestination}
+          {(task.status === 'SUBMITTED' || task.status === 'COMPLETED') && (
+            <div className="staff-work-outcome" data-status={task.status}>
+              {task.report && (
+                <p className="staff-work-outcome-report">
+                  <span>Báo cáo gần nhất:</span> {task.report}
+                </p>
+              )}
+            </div>
+          )}
+          <div className="staff-task-body">{taskContent}</div>
+        </div>
       ) : isTechnician ? (
         <details
           className="technician-task-body"
@@ -1017,30 +1060,32 @@ export function TaskItem({
       className={
         compactStaff ? 'staff-task-card staff-task-compact' : 'staff-task-card member-empty'
       }
-      aria-labelledby={`task-${task.id}`}
+      aria-labelledby={technicianDrawer ? undefined : `task-${task.id}`}
       data-focused={focused || undefined}
     >
-      <div className="staff-task-heading">
-        <div>
-          <CardTitle id={`task-${task.id}`}>
-            {task.kind === 'INCIDENT'
-              ? 'Kiểm tra sự cố'
-              : task.kind === 'KIOSK_REMOVAL'
-                ? 'Tháo dỡ kiosk'
-                : deliveryTitle}{' '}
-            {!(role === 'SELLER' && initiallyOpen) && <>· {task.kioskName}</>}
-          </CardTitle>
-          {!isTechnician && !compactStaff && (
-            <p className="staff-assignee-text">
-              Người thực hiện: <strong>{task.assigneeName}</strong>
-            </p>
-          )}
+      {!technicianDrawer && (
+        <div className="staff-task-heading">
+          <div>
+            <CardTitle id={`task-${task.id}`}>
+              {task.kind === 'INCIDENT'
+                ? 'Kiểm tra sự cố'
+                : task.kind === 'KIOSK_REMOVAL'
+                  ? 'Tháo dỡ kiosk'
+                  : deliveryTitle}{' '}
+              {!(role === 'SELLER' && initiallyOpen) && <>· {task.kioskName}</>}
+            </CardTitle>
+            {!isTechnician && !compactStaff && (
+              <p className="staff-assignee-text">
+                Người thực hiện: <strong>{task.assigneeName}</strong>
+              </p>
+            )}
+          </div>
+          <span className="staff-task-label" data-status={task.status}>
+            {TASK_STATUS_LABELS[task.status] || task.status}
+          </span>
         </div>
-        <span className="staff-task-label" data-status={task.status}>
-          {TASK_STATUS_LABELS[task.status] || task.status}
-        </span>
-      </div>
-      {showIncidentOutcome && (
+      )}
+      {showIncidentOutcome && !technicianDrawer && (
         <p className="manager-incident-outcome" role="status">
           {repairDetails.data?.incident
             ? `Sự cố: ${TASK_DETAIL_STATES[repairDetails.data.incident.status] || repairDetails.data.incident.status}`

@@ -37,7 +37,12 @@ export default function RepairReadinessPanel({
       data-blocked={Boolean(query.data?.code)}
       aria-label={title}
     >
-      <h4>{title}</h4>
+      <div className="repair-readiness-head">
+        <h4>{title}</h4>
+        <Button variant="outline" disabled={query.isFetching} onClick={() => void query.refetch()}>
+          Kiểm tra lại điều kiện
+        </Button>
+      </div>
       {query.isPending ? (
         <p role="status">Đang kiểm tra điều kiện…</p>
       ) : query.isError ? (
@@ -85,9 +90,6 @@ export default function RepairReadinessPanel({
           )}
         </>
       )}
-      <Button variant="outline" disabled={query.isFetching} onClick={() => void query.refetch()}>
-        Kiểm tra lại điều kiện
-      </Button>
     </section>
   );
 }
