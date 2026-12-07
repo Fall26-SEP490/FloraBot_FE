@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { Button, ChevronDown, Clock, HelpCircle, KeyRound } from '@florabot/ui';
 import type { WebOrder } from './orders.types';
-import { when } from './orders.utils';
+import { isStorePickup, when } from './orders.utils';
 import styles from './customer-orders.module.css';
 
 import { pickupWindow } from './pickup-window';
@@ -17,6 +17,54 @@ export default function CustomerPickupGuide({
 }) {
   const [copied, setCopied] = useState<'' | 'orderId' | 'token'>('');
   const [copyError, setCopyError] = useState('');
+  if (isStorePickup(row.state)) {
+    const available =
+      row.state === 'STORE_PICKUP_READY' &&
+      !!row.storePickupBefore &&
+      Date.parse(row.storePickupBefore) > now;
+    return (
+      <section className={styles.pickupGuide} aria-label="Nhận hoa tại cửa hàng">
+        <h3>
+          {available
+            ? 'Nhận hoa tại cửa hàng'
+            : row.state === 'RETRIEVAL_PENDING'
+              ? 'Shop đang thu hồi hoa'
+              : 'Shop đang xử lý việc nhận hoa'}
+        </h3>
+        {available ? (
+          <dl className={styles.pickupCodes}>
+            <div>
+              <dt>Địa chỉ cửa hàng</dt>
+              <dd>{row.storePickupAddress}</dd>
+            </div>
+            <div>
+              <dt>Giờ nhận</dt>
+              <dd>{row.storePickupHours}</dd>
+            </div>
+            <div>
+              <dt>Nhận trước</dt>
+              <dd>{when(row.storePickupBefore!)}</dd>
+            </div>
+            {row.storePickupCode && (
+              <div>
+                <dt>Mã nhận tại shop</dt>
+                <dd>
+                  <code>{row.storePickupCode}</code>
+                </dd>
+              </div>
+            )}
+          </dl>
+        ) : (
+          <p>
+            {row.state === 'RETRIEVAL_PENDING'
+              ? 'Hãy chờ shop xác nhận hoa đã về cửa hàng.'
+              : 'Liên hệ shop để được hướng dẫn nhận hoa hoặc xử lý đơn.'}
+          </p>
+        )}
+        {contactAction}
+      </section>
+    );
+  }
   const ready = row.orderStatus === 'PAID' && row.ready;
   if (!ready && row.orderStatus !== 'DISPENSING') return null;
   const timing = pickupWindow(row.pickupAt, row.pickupBefore, now);

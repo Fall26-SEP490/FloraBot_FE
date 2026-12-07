@@ -33,6 +33,10 @@ export type WebOrder = {
   shopName?: string | null;
   kioskName?: string | null;
   address?: string | null;
+  storePickupAddress?: string | null;
+  storePickupHours?: string | null;
+  storePickupBefore?: string | null;
+  storePickupCode?: string | null;
 };
 
 export type OrderPage = {

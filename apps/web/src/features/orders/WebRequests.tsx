@@ -30,6 +30,7 @@ import { ApiError, queryClient, request, sessionQuery } from '@/shared/lib/api';
 import type { components } from '../../../../../packages/contracts/src/generated/api';
 import {
   canSendPreorderPickupOtp,
+  isStorePickup,
   matchesOrderFilter,
   requestPickupElapsed,
   orderClosed,
@@ -552,6 +553,7 @@ function OrderActions({
   }
   const canCancel =
     mode !== 'admin' &&
+    !isStorePickup(row.state) &&
     (!row.orderStatus
       ? ['REQUESTED', 'QUOTED'].includes(row.state)
       : row.orderStatus === 'AWAITING_PAYMENT' ||

@@ -17651,6 +17651,139 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/sellers/{sellerId}/preorder-retrievals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Các đơn đặt trước quá hạn cần shop thu hồi hoa */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    sellerId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PreorderRetrievalItem"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sellers/{sellerId}/preorder-retrievals/{requestId}/assignment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Giao việc thu hồi hoa preorder quá hạn cho nhân viên shop */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    sellerId: string;
+                    requestId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AssignPreorderRetrievalInput"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StaffTaskResult"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sellers/{sellerId}/preorder-retrievals/{requestId}/store-pickup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Xác nhận hoa về shop, xác nhận giao, báo hoa không đạt hoặc yêu cầu hoàn tiền */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    sellerId: string;
+                    requestId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PreorderStorePickupInput"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PreorderStorePickupResult"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -21125,6 +21258,11 @@ export interface components {
             quotedAccessories: components["schemas"]["QuotedPreorderAccessory"][];
             /** Format: date-time */
             createdAt?: null | string;
+            storePickupAddress?: null | string;
+            storePickupHours?: null | string;
+            /** Format: date-time */
+            storePickupBefore?: null | string;
+            storePickupCode?: null | string;
         };
         WithdrawalBankResponse: {
             bankName: string;
@@ -21174,6 +21312,55 @@ export interface components {
             /** Format: int32 */
             page: number | string;
             hasMore: boolean;
+        };
+        AssignPreorderRetrievalInput: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            assigneeId: string;
+            instructions: string;
+        };
+        PreorderRetrievalItem: {
+            /** Format: uuid */
+            requestId: string;
+            /** Format: uuid */
+            orderId: string;
+            orderCode: string;
+            productName: string;
+            kioskName: string;
+            slotCode: string;
+            customerName: string;
+            state: string;
+            /** Format: uuid */
+            taskId: null | string;
+            /** Format: uuid */
+            assigneeId: null | string;
+            assigneeName: null | string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: uuid */
+            kioskId: string;
+            /** Format: uuid */
+            slotId: string;
+            /** Format: uuid */
+            bouquetId: string;
+            /** Format: uuid */
+            selfSessionId: null | string;
+            shopAddress: null | string;
+            /** Format: date-time */
+            storePickupBefore: null | string;
+            reviewReason: null | string;
+        };
+        PreorderStorePickupInput: {
+            action: string;
+            address: null | string;
+            hours: null | string;
+            code: null | string;
+            reason: null | string;
+        };
+        PreorderStorePickupResult: {
+            /** Format: uuid */
+            orderId: string;
         };
     };
     responses: never;
