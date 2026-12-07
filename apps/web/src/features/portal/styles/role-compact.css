@@ -53,8 +53,8 @@
       display: flex;
       flex-direction: column;
       position: sticky;
-      top: 72px;
-      height: calc(100dvh - 72px);
+      top: var(--workspace-header-height, 76px);
+      height: calc(100dvh - var(--workspace-header-height, 76px));
       padding: 18px 10px;
     }
     & .workspace-sidebar nav {
@@ -207,14 +207,16 @@
 }
 
 @media (min-width: 768px) {
-  .workspace-portal-root.platform-workspace[data-platform-role='operations'] {
-    & .dashboard-header {
-      z-index: 35;
-    }
+  .workspace-portal-root.platform-workspace[data-platform-role] .dashboard-header {
+    z-index: 35;
+  }
+}
 
-    & .manager-workspace .workspace-sidebar {
-      top: var(--manager-header-height, 94px);
-      height: calc(100dvh - var(--manager-header-height, 94px));
-    }
+@media (min-width: 901px) {
+  .workspace-portal-root.platform-workspace[data-platform-role]
+    .dashboard-shell
+    .workspace-sidebar {
+    top: var(--workspace-header-height, 76px);
+    height: calc(100dvh - var(--workspace-header-height, 76px));
   }
 }

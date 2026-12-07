@@ -51,11 +51,11 @@ export function WorkspaceHeader({
   const headerRef = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
     const header = headerRef.current;
-    const workspace = header?.closest<HTMLElement>('[data-platform-role="operations"]');
-    if (!header || !workspace || role !== 'OPERATIONS_MANAGER') return;
+    const workspace = header?.closest<HTMLElement>('.platform-workspace[data-platform-role]');
+    if (!header || !workspace) return;
     const measure = () => {
       workspace.style.setProperty(
-        '--manager-header-height',
+        '--workspace-header-height',
         `${header.getBoundingClientRect().height}px`,
       );
     };
@@ -64,7 +64,7 @@ export function WorkspaceHeader({
     observer.observe(header, { box: 'border-box' });
     return () => {
       observer.disconnect();
-      workspace.style.removeProperty('--manager-header-height');
+      workspace.style.removeProperty('--workspace-header-height');
     };
   }, [role]);
 

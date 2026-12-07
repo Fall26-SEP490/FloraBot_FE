@@ -18,6 +18,31 @@ async function setup(page: Page) {
       route.fulfill({ json: { items: [], page: 1, hasMore: false } }),
     );
 }
+
+test('Admin sidebar stays below the header when the page scrolls', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 620 });
+  await setup(page);
+  await page.goto('/admin/reconciliation');
+  await expect(page.getByRole('heading', { level: 1, name: 'Đối soát' })).toBeVisible();
+  await page.addStyleTag({
+    content:
+      '.dashboard-content { min-height: 1800px; } .dashboard-header { min-height: 120px !important; }',
+  });
+  await page.evaluate(() => window.scrollTo(0, 450));
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(100);
+  const sidebar = page.locator('.workspace-sidebar');
+  const clearance = () =>
+    sidebar.evaluate(
+      (element) =>
+        element.getBoundingClientRect().top -
+        document.querySelector('.dashboard-header')!.getBoundingClientRect().bottom,
+    );
+  await expect.poll(clearance).toBeGreaterThanOrEqual(-0.5);
+  await sidebar.hover();
+  await expect(sidebar).toHaveClass(/role-sidebar-expanded/);
+  await expect.poll(clearance).toBeGreaterThanOrEqual(-0.5);
+});
+
 const daily = {
   result: [
     {
