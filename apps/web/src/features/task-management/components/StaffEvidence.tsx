@@ -32,7 +32,9 @@ export default function StaffEvidence({
   apiBase: explicitApiBase,
   mode,
   role,
-}: StaffEvidenceProps & { taskStatus?: string }) {
+  defaultOpen = false,
+}: StaffEvidenceProps & { taskStatus?: string; defaultOpen?: boolean }) {
+  const autoAttach = role === 'SELLER_STAFF' || role === 'TECHNICIAN';
   const isWorker = mode !== undefined ? mode === 'worker' : !admin;
   const path = explicitApiBase
     ? `${explicitApiBase}/${taskId}/evidence`
@@ -45,7 +47,7 @@ export default function StaffEvidence({
     !isWorker ? null : restoreEvidenceAttempt(key),
   );
   const [reference, setReference] = useState('');
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(defaultOpen);
   const [viewerId, setViewerId] = useState<string | null>(null);
   const [page, setPage] = useState(1);
   const [busy, setBusy] = useState(false);
@@ -112,6 +114,7 @@ export default function StaffEvidence({
   return (
     <details
       className="staff-evidence"
+      open={defaultOpen || undefined}
       data-seller-evidence={role === 'SELLER' ? '' : undefined}
       onToggle={(event) => setOpen(event.currentTarget.open)}
     >
@@ -138,7 +141,7 @@ export default function StaffEvidence({
             <ol className="staff-evidence-grid">
               {evidence.data.items.map((item, index) => (
                 <li key={item.id}>
-                  {role === 'SELLER' || role === 'SELLER_STAFF' ? (
+                  {role === 'SELLER' || role === 'SELLER_STAFF' || role === 'TECHNICIAN' ? (
                     <button
                       type="button"
                       className="task-evidence-photo"
@@ -185,7 +188,7 @@ export default function StaffEvidence({
                 open
                 title="Ảnh minh chứng công việc"
                 size="lg"
-                className={photoStyles.photoModal}
+                className={`${photoStyles.photoModal} task-evidence-viewer`}
                 onClose={() => setViewerId(null)}
               >
                 <div className="task-evidence-lightbox">
@@ -272,7 +275,7 @@ export default function StaffEvidence({
           </>
         ) : active ? (
           <>
-            {role !== 'SELLER_STAFF' && (
+            {!autoAttach && (
               <p className="staff-evidence-instruction">
                 Tải ảnh → <strong>Gắn ảnh vào công việc</strong>.
               </p>
@@ -282,23 +285,23 @@ export default function StaffEvidence({
               id={`task-evidence-${taskId}`}
               endpoint={`/api${path}/upload`}
               disabled={busy}
-              autoUpload={role === 'SELLER_STAFF'}
-              showPreview={role === 'SELLER_STAFF'}
+              autoUpload={autoAttach}
+              showPreview={autoAttach}
               helpText={
-                role === 'SELLER_STAFF'
+                autoAttach
                   ? 'Ảnh tự động gắn vào công việc · PNG, JPEG hoặc WebP, tối đa 5 MB.'
                   : undefined
               }
               onReference={(value) => {
                 setReference(value);
-                if (value && role === 'SELLER_STAFF')
+                if (value && autoAttach)
                   void send({ id: crypto.randomUUID(), version, reference: value }, false);
               }}
             />
-            {reference && role !== 'SELLER_STAFF' && (
+            {reference && !autoAttach && (
               <p role="status">Ảnh đã tải lên, chưa gắn vào công việc.</p>
             )}
-            {role !== 'SELLER_STAFF' ? (
+            {!autoAttach ? (
               <Button
                 disabled={busy || !reference}
                 onClick={() => void send({ id: crypto.randomUUID(), version, reference }, false)}
@@ -314,7 +317,7 @@ export default function StaffEvidence({
               </Button>
             ) : null}
           </>
-        ) : role === 'SELLER_STAFF' &&
+        ) : autoAttach &&
           (taskStatus === 'SUBMITTED' ||
             taskStatus === 'COMPLETED' ||
             taskStatus === 'CANCELLED') ? null : (

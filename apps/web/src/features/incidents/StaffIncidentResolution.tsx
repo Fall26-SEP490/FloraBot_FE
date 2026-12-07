@@ -20,10 +20,11 @@ export default function StaffIncidentResolution({
   version,
   active,
   slotRepair = false,
+  defaultOpen = false,
   blockedReason,
   onRefresh,
   apiBase = '/staff/tasks',
-}: StaffIncidentResolutionProps) {
+}: StaffIncidentResolutionProps & { defaultOpen?: boolean }) {
   const scopeKey = sellerId ? `seller:${sellerId}` : apiBase;
   const key = `florabot-staff-resolution:${actorId}:${scopeKey}:${taskId}`;
   const [attempt, setAttempt] = useState<StaffIncidentResolutionAttempt | null>(() =>
@@ -96,8 +97,18 @@ export default function StaffIncidentResolution({
         )}
       </section>
     );
+  const resolutionTemplates = slotRepair
+    ? [
+        'Đã kiểm tra chốt cửa, cảm biến và thử vận hành ô tủ ổn định.',
+        'Đã vệ sinh cảm biến, kiểm tra khóa ô tủ và xác nhận đóng mở bình thường.',
+      ]
+    : [
+        'Đã kiểm tra thực tế tại tủ và khắc phục xong sự cố.',
+        'Đã kiểm tra nguồn, kết nối thiết bị và xác nhận tủ hoạt động ổn định.',
+      ];
+
   return (
-    <details className="staff-resolution">
+    <details className="staff-resolution" open={defaultOpen || undefined}>
       <summary>{slotRepair ? 'Báo cáo sửa ô tủ' : 'Báo cáo sửa sự cố'}</summary>
       {attempt ? (
         <>
@@ -117,26 +128,49 @@ export default function StaffIncidentResolution({
             void send({ id: crypto.randomUUID(), version, report: values.report.trim() });
           })}
         >
-          <label htmlFor={`resolution-report-${taskId}`}>Kết quả kiểm tra</label>
-          <textarea
-            id={`resolution-report-${taskId}`}
-            rows={4}
-            maxLength={2000}
-            disabled={busy}
-            {...form.register('report', {
-              validate: (value) => value.trim().length >= 10 || 'Mô tả ít nhất 10 ký tự.',
-            })}
-            aria-invalid={!!form.formState.errors.report}
-            aria-describedby={
-              form.formState.errors.report ? `resolution-report-error-${taskId}` : undefined
-            }
-          />
-          {form.formState.errors.report?.message && (
-            <p id={`resolution-report-error-${taskId}`} className="error">
-              {form.formState.errors.report.message}
-            </p>
-          )}
-          <label>
+          <div className="staff-form-group">
+            <label htmlFor={`resolution-report-${taskId}`}>
+              Kết quả kiểm tra{' '}
+              <span className="task-required" aria-hidden="true">
+                *
+              </span>
+            </label>
+            <div className="staff-quick-templates" aria-label="Gợi ý kết quả kiểm tra">
+              <span className="staff-quick-label">Gợi ý nhanh:</span>
+              <div className="staff-quick-chips">
+                {resolutionTemplates.map((template) => (
+                  <button
+                    key={template}
+                    type="button"
+                    className="staff-chip-btn"
+                    onClick={() => form.setValue('report', template, { shouldValidate: true })}
+                  >
+                    {template}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <textarea
+              id={`resolution-report-${taskId}`}
+              rows={4}
+              maxLength={2000}
+              placeholder="Mô tả lỗi đã kiểm tra và cách xử lý tại tủ (ít nhất 10 ký tự)…"
+              disabled={busy}
+              {...form.register('report', {
+                validate: (value) => value.trim().length >= 10 || 'Mô tả ít nhất 10 ký tự.',
+              })}
+              aria-invalid={!!form.formState.errors.report}
+              aria-describedby={
+                form.formState.errors.report ? `resolution-report-error-${taskId}` : undefined
+              }
+            />
+            {form.formState.errors.report?.message && (
+              <p id={`resolution-report-error-${taskId}`} className="error">
+                {form.formState.errors.report.message}
+              </p>
+            )}
+          </div>
+          <label className="tech-confirm-check">
             <input
               type="checkbox"
               disabled={busy}
@@ -145,8 +179,8 @@ export default function StaffIncidentResolution({
               aria-describedby={
                 form.formState.errors.confirm ? `resolution-confirm-error-${taskId}` : undefined
               }
-            />{' '}
-            Đã kiểm tra tại tủ và xác nhận đã sửa.
+            />
+            <span>Đã kiểm tra tại tủ và xác nhận đã sửa.</span>
           </label>
           {form.formState.errors.confirm?.message && (
             <p id={`resolution-confirm-error-${taskId}`} className="error">
@@ -154,12 +188,11 @@ export default function StaffIncidentResolution({
             </p>
           )}
           {missingEvidence && (
-            <p role="status">
-              Cần tải ảnh và bấm <strong>Gắn ảnh vào công việc</strong> ở mục Ảnh minh chứng công
-              việc trước khi gửi báo cáo.
+            <p role="status" className="tech-evidence-warning">
+              Thêm ít nhất một ảnh minh chứng ở mục phía trên trước khi gửi báo cáo.
             </p>
           )}
-          <Button disabled={busy || missingEvidence} type="submit">
+          <Button className="staff-submit-btn" disabled={busy || missingEvidence} type="submit">
             {slotRepair ? 'Gửi báo cáo sửa ô tủ' : 'Ghi nhận và gửi báo cáo'}
           </Button>
         </form>

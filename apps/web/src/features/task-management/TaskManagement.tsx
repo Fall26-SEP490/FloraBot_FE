@@ -171,6 +171,7 @@ function FilteredTaskList(props: StaffTasksProps) {
       matchesTaskSearch(
         [
           task.kioskName,
+          task.address,
           task.assigneeName,
           task.shopName,
           task.id,
@@ -195,6 +196,16 @@ function FilteredTaskList(props: StaffTasksProps) {
     ? matchedTasks.slice((currentPage - 1) * 25, currentPage * 25)
     : matchedTasks;
   const hasMore = isPlatform ? currentPage * 25 < matchedCount : (tasks.data?.hasMore ?? false);
+  const technicianStatusCounts =
+    role === 'TECHNICIAN' && tasks.isSuccess
+      ? {
+          '': tasks.data.items.length,
+          ASSIGNED: tasks.data.items.filter((t) => t.status === 'ASSIGNED').length,
+          IN_PROGRESS: tasks.data.items.filter((t) => t.status === 'IN_PROGRESS').length,
+          SUBMITTED: tasks.data.items.filter((t) => t.status === 'SUBMITTED').length,
+          COMPLETED: tasks.data.items.filter((t) => t.status === 'COMPLETED').length,
+        }
+      : null;
 
   const sectionTitle =
     role === 'OPERATIONS_MANAGER'
@@ -224,11 +235,13 @@ function FilteredTaskList(props: StaffTasksProps) {
       className={
         role === 'OPERATIONS_MANAGER'
           ? 'platform-task-panel manager-service-desk'
-          : isPlatform
-            ? 'platform-task-panel'
-            : role === 'SELLER'
-              ? 'seller-task-panel'
-              : undefined
+          : role === 'TECHNICIAN'
+            ? 'platform-task-panel technician-task-panel'
+            : isPlatform
+              ? 'platform-task-panel'
+              : role === 'SELLER'
+                ? 'seller-task-panel'
+                : undefined
       }
       aria-labelledby="staff-tasks-title"
     >
@@ -379,13 +392,15 @@ function FilteredTaskList(props: StaffTasksProps) {
       </div>
       {role === 'TECHNICIAN' && (
         <nav className="technician-status-nav" aria-label="Chọn trạng thái công việc">
-          {[
-            ['', 'Tất cả'],
-            ['ASSIGNED', 'Cần bắt đầu'],
-            ['IN_PROGRESS', 'Đang làm'],
-            ['SUBMITTED', 'Chờ quản lý duyệt'],
-            ['COMPLETED', 'Đã hoàn thành'],
-          ].map(([value, label]) => (
+          {(
+            [
+              ['', 'Tất cả'],
+              ['ASSIGNED', 'Cần bắt đầu'],
+              ['IN_PROGRESS', 'Đang làm'],
+              ['SUBMITTED', 'Chờ quản lý duyệt'],
+              ['COMPLETED', 'Đã hoàn thành'],
+            ] as const
+          ).map(([value, label]) => (
             <button
               key={value}
               type="button"
@@ -395,7 +410,10 @@ function FilteredTaskList(props: StaffTasksProps) {
                 setPage(1);
               }}
             >
-              {label}
+              <span>{label}</span>
+              {technicianStatusCounts && (
+                <span className="technician-status-count">{technicianStatusCounts[value]}</span>
+              )}
             </button>
           ))}
         </nav>
@@ -411,7 +429,7 @@ function FilteredTaskList(props: StaffTasksProps) {
             </div>
           </div>
         )}
-        {isPlatform && (
+        {isPlatform && role !== 'TECHNICIAN' && (
           <div className="task-page-search">
             <label htmlFor="task-page-search">Tìm công việc</label>
             <input
@@ -456,17 +474,42 @@ function FilteredTaskList(props: StaffTasksProps) {
             )}
           </div>
         )}
-        <div className="staff-task-toolbar">
-          {role === 'SELLER' && (
+        <div
+          className={`staff-task-toolbar${role === 'TECHNICIAN' ? 'technician-task-toolbar' : ''}`}
+        >
+          {(role === 'SELLER' || role === 'TECHNICIAN') && (
             <div className="seller-task-search">
-              <label htmlFor="seller-task-search">Tìm công việc</label>
+              <label htmlFor={role === 'TECHNICIAN' ? 'task-page-search' : 'seller-task-search'}>
+                Tìm công việc
+              </label>
               <input
-                id="seller-task-search"
+                id={role === 'TECHNICIAN' ? 'task-page-search' : 'seller-task-search'}
+                ref={role === 'TECHNICIAN' ? searchRef : undefined}
                 type="search"
                 value={taskSearch}
-                placeholder="Kiosk, nhân viên hoặc mã công việc"
+                placeholder={
+                  role === 'TECHNICIAN'
+                    ? 'Tên tủ, địa chỉ, hướng dẫn hoặc mã công việc'
+                    : 'Kiosk, nhân viên hoặc mã công việc'
+                }
                 onChange={(event) => {
                   setTaskSearch(event.target.value);
+                  setPage(1);
+                }}
+              />
+            </div>
+          )}
+
+          {role === 'TECHNICIAN' && (
+            <div className="technician-kiosk-filter">
+              <KioskFilter
+                items={(tasks.data?.items ?? []).map((task) => ({
+                  id: task.kioskId,
+                  name: task.kioskName,
+                }))}
+                value={kioskFilter}
+                onChange={(value) => {
+                  setKioskFilter(value);
                   setPage(1);
                 }}
               />
@@ -516,7 +559,10 @@ function FilteredTaskList(props: StaffTasksProps) {
               Đã hoàn thành
             </Button>
           )}
-          {(role === 'SELLER' || role === 'SELLER_STAFF' || tasks.isError) && (
+          {(role === 'SELLER' ||
+            role === 'SELLER_STAFF' ||
+            role === 'TECHNICIAN' ||
+            tasks.isError) && (
             <IconActionButton
               variant="outline"
               aria-label="Tải lại công việc"
@@ -529,17 +575,20 @@ function FilteredTaskList(props: StaffTasksProps) {
               label="Làm mới"
             />
           )}
-          {role === 'SELLER' && (taskSearch.trim() || status) && (
-            <IconActionButton
-              action="clear"
-              label="Xóa bộ lọc công việc"
-              onClick={() => {
-                setTaskSearch('');
-                setStatus('');
-                setPage(1);
-              }}
-            />
-          )}
+          {(role === 'SELLER' || role === 'TECHNICIAN') &&
+            (taskSearch.trim() || status || kioskFilter) && (
+              <IconActionButton
+                action="clear"
+                label="Xóa bộ lọc công việc"
+                onClick={() => {
+                  setTaskSearch('');
+                  setStatus('');
+                  setKioskFilter('');
+                  setPage(1);
+                  if (role === 'TECHNICIAN') searchRef.current?.focus({ preventScroll: true });
+                }}
+              />
+            )}
         </div>
         {tasks.isPending ? (
           <p role="status">Đang tải công việc…</p>
@@ -550,29 +599,36 @@ function FilteredTaskList(props: StaffTasksProps) {
             {tasks.isError && (
               <p role="status">Chưa tải được công việc mới nhất. Đang hiển thị danh sách đã tải.</p>
             )}
-            {isPlatform && tasks.data.items.length > 0 && matchedCount === 0 && (
-              <p role="status" className="task-search-empty">
-                {isPlatform
-                  ? 'Không có công việc khớp tìm kiếm.'
-                  : 'Không có công việc khớp tìm kiếm trong trang này.'}
-              </p>
-            )}
-            {tasks.data.items.length === 0 || (role === 'SELLER' && matchedCount === 0) ? (
+            {isPlatform &&
+              role !== 'TECHNICIAN' &&
+              tasks.data.items.length > 0 &&
+              matchedCount === 0 && (
+                <p role="status" className="task-search-empty">
+                  {isPlatform
+                    ? 'Không có công việc khớp tìm kiếm.'
+                    : 'Không có công việc khớp tìm kiếm trong trang này.'}
+                </p>
+              )}
+            {tasks.data.items.length === 0 ||
+            ((role === 'SELLER' || role === 'TECHNICIAN') && matchedCount === 0) ? (
               <div className="operations-empty">
                 <ClipboardList size={36} aria-hidden="true" />
                 <h3>
                   {role === 'OPERATIONS_MANAGER' && managerView === 'review'
                     ? 'Chưa có báo cáo chờ duyệt'
-                    : role === 'SELLER' && taskSearch
-                      ? 'Không có công việc khớp tìm kiếm'
+                    : (role === 'SELLER' || role === 'TECHNICIAN') &&
+                        (taskSearch.trim() || status || kioskFilter)
+                      ? 'Không có công việc khớp bộ lọc'
                       : 'Chưa có công việc'}
                 </h3>
                 {role === 'SELLER_STAFF' && <p>Chưa có công việc trong danh sách này.</p>}
-                {isPlatform && (status || page > 1) && (
-                  <p className="platform-empty-hint">Thử đổi trạng thái hoặc về trang đầu.</p>
+                {isPlatform && (status || page > 1 || taskSearch.trim() || kioskFilter) && (
+                  <p className="platform-empty-hint">
+                    Thử đổi trạng thái hoặc xóa bộ lọc tìm kiếm.
+                  </p>
                 )}
               </div>
-            ) : role === 'ADMIN' || role === 'SELLER' || managerTable ? (
+            ) : role === 'ADMIN' || role === 'SELLER' || role === 'TECHNICIAN' || managerTable ? (
               <>
                 <TaskTable
                   tasks={visibleTasks}
@@ -587,15 +643,28 @@ function FilteredTaskList(props: StaffTasksProps) {
                       key={task.id}
                       open={selectedAdminTask === task.id}
                       onClose={() => setSelectedAdminTask(null)}
-                      title={`${managerReview ? 'Nghiệm thu' : 'Công việc'} · ${task.kioskName}`}
+                      title={
+                        role === 'TECHNICIAN'
+                          ? `${task.kind === 'KIOSK_REMOVAL' ? 'Tháo dỡ kiosk' : 'Kiểm tra sự cố'} · ${task.kioskName}`
+                          : `${managerReview ? 'Nghiệm thu' : 'Công việc'} · ${task.kioskName}`
+                      }
+                      headerActions={
+                        role === 'TECHNICIAN' ? (
+                          <span className="staff-task-label" data-status={task.status}>
+                            {TASK_STATUS_LABELS[task.status] || task.status}
+                          </span>
+                        ) : undefined
+                      }
                       size="lg"
-                      placement={role === 'SELLER' ? 'right' : 'center'}
+                      placement={role === 'SELLER' || role === 'TECHNICIAN' ? 'right' : 'center'}
                       className={
                         managerTable
                           ? reviewStyles.dialog
                           : role === 'SELLER'
                             ? 'seller-task-detail-modal'
-                            : 'admin-monitor-dialog'
+                            : role === 'TECHNICIAN'
+                              ? 'technician-task-detail-modal'
+                              : 'admin-monitor-dialog'
                       }
                     >
                       {selectedAdminTask === task.id && (
@@ -634,7 +703,7 @@ function FilteredTaskList(props: StaffTasksProps) {
                 : visibleTasks
               ).map((task) => (
                 <TaskItem
-                  key={`${task.id}-${role === 'TECHNICIAN' ? task.status : task.version}-${reload}`}
+                  key={`${task.id}-${task.version}-${reload}`}
                   hidden={!matchesSearch(task)}
                   task={task}
                   focused={focusedTaskId === task.id}
@@ -653,12 +722,14 @@ function FilteredTaskList(props: StaffTasksProps) {
             {(page > 1 ||
               (role === 'SELLER_STAFF' || role === 'SELLER'
                 ? tasks.data.hasMore
-                : tasks.data.items.length > 0)) &&
-              (role === 'SELLER' ? (
+                : role === 'TECHNICIAN'
+                  ? hasMore
+                  : tasks.data.items.length > 0)) &&
+              (role === 'SELLER' || role === 'TECHNICIAN' ? (
                 <SellerPagination
                   ariaLabel="Phân trang công việc"
-                  page={page}
-                  hasMore={tasks.data.hasMore}
+                  page={role === 'TECHNICIAN' ? currentPage : page}
+                  hasMore={role === 'TECHNICIAN' ? hasMore : tasks.data.hasMore}
                   busy={tasks.isFetching}
                   onPageChange={setPage}
                 />
