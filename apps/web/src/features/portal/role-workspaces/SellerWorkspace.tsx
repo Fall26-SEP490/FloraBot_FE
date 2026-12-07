@@ -42,6 +42,7 @@ const DashboardOverview = dynamic(() => import('../../dashboard/DashboardOvervie
 const WebRequests = dynamic(() => import('../../orders/WebRequests'), {
   loading: () => <WorkspaceSectionSkeleton />,
 });
+const PreorderRetrievalQueue = dynamic(() => import('../../orders/PreorderRetrievalQueue'));
 
 const SellerChatSection = dynamic(
   () => import('@/features/chat/SellerChatSection').then((mod) => mod.SellerChatSection),
@@ -260,8 +261,11 @@ export default function SellerWorkspace({ section = 'overview' }: { section?: st
           {section === 'complaints' && session.data.sellerId && (
             <QualityComplaintQueue sellerId={session.data.sellerId} />
           )}
-          {section === 'orders' && (
-            <WebRequests mode="seller" sellerId={session.data.sellerId || undefined} />
+          {section === 'orders' && session.data.sellerId && (
+            <>
+              <PreorderRetrievalQueue sellerId={session.data.sellerId} />
+              <WebRequests mode="seller" sellerId={session.data.sellerId} />
+            </>
           )}
           {section === 'chats' && <SellerChatSection session={session.data} />}
           {section === 'staff-chats' && (
