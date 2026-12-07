@@ -361,7 +361,7 @@ export function TaskItem({
       ) {
         setUncertain(true);
         setError(
-          cause.code === 'TASK_VERSION_CONFLICT'
+          cause instanceof ApiError && cause.message
             ? cause.message
             : 'Chưa duyệt được báo cáo. Tải lại công việc và kiểm tra kết quả xác minh tại tủ trước khi duyệt lại.',
         );
