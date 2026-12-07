@@ -21,12 +21,10 @@ interface AdminKioskRefundsProps {
 
 function RefundDetailCard({
   refund: selectedRefund,
-  sessionId,
   onInvalidate,
   onCompleted,
 }: {
   refund: AdminKioskRefundSummary;
-  sessionId: string;
   onInvalidate: () => void;
   onCompleted: (message: string) => void;
 }) {
@@ -175,7 +173,6 @@ function RefundDetailCard({
   });
 
   const isApproved = !!selectedRefund.refundApprovedBy;
-  const isApprover = selectedRefund.refundApprovedBy === sessionId;
 
   return (
     <section className="operations-detail-panel" aria-labelledby="refund-action-heading">
@@ -241,8 +238,8 @@ function RefundDetailCard({
           <div className="refund-step-card">
             <h3>Bước 2: Chuyển khoản thực tế & Xác nhận</h3>
             <p>
-              Quản trị viên thứ hai (khác người đã duyệt ở Bước 1) thực hiện chuyển tiền qua ngân
-              hàng, tải ảnh ủy nhiệm chi và ghi nhận mã giao dịch.
+              Sau khi duyệt, quản trị viên chuyển tiền qua ngân hàng, tải ảnh chứng từ và ghi nhận
+              mã giao dịch.
             </p>
 
             {selectedRefund.status === 'REFUNDED' ? (
@@ -254,14 +251,6 @@ function RefundDetailCard({
               <p className="kiosk-help-text">
                 Cần hoàn thành Bước 1 (Phê duyệt) trước khi có thể thực hiện chi trả.
               </p>
-            ) : isApprover ? (
-              <div role="alert" className="kiosk-field-error-banner">
-                <CircleAlert size={18} aria-hidden="true" />
-                <span>
-                  Bạn là người đã phê duyệt ở Bước 1. Theo quy trình đối soát hai bước, một Quản trị
-                  viên khác cần thực hiện chi trả và ghi nhận chứng từ.
-                </span>
-              </div>
             ) : (
               <div className="confirm-payout-form">
                 {/* Bank Account Reveal Section */}
@@ -415,8 +404,8 @@ export default function AdminKioskRefunds({ session }: AdminKioskRefundsProps) {
       <div role="status" className="status-notice notice-info">
         <CircleAlert size={18} aria-hidden="true" />
         <span>
-          Số tài khoản được che bảo mật. Người duyệt và người chi trả phải là hai quản trị viên khác
-          nhau.
+          Số tài khoản được che bảo mật. Chỉ hiển thị khi quản trị viên bấm xem để thực hiện chuyển
+          khoản và lưu chứng từ.
         </span>
       </div>
 
@@ -537,7 +526,6 @@ export default function AdminKioskRefunds({ session }: AdminKioskRefundsProps) {
         <RefundDetailCard
           key={`${session.id}-${selectedRefund.id}`}
           refund={selectedRefund}
-          sessionId={session.id}
           onInvalidate={invalidate}
           onCompleted={(message) => {
             setCompletion({ actor: session.id, message });
