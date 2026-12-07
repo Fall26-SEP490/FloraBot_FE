@@ -48,6 +48,15 @@ export default function StaffEvidence({
   );
   const [reference, setReference] = useState('');
   const [open, setOpen] = useState(defaultOpen);
+  const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
+  const [imageAttempts, setImageAttempts] = useState<Record<string, number>>({});
+  const imageUrl = (id: string) =>
+    `/api${path}/${id}${imageAttempts[id] ? `?retry=${imageAttempts[id]}` : ''}`;
+  const imageFailed = (id: string) => setFailedImages((current) => ({ ...current, [id]: true }));
+  function retryImage(id: string) {
+    setFailedImages((current) => ({ ...current, [id]: false }));
+    setImageAttempts((current) => ({ ...current, [id]: (current[id] ?? 0) + 1 }));
+  }
   const [viewerId, setViewerId] = useState<string | null>(null);
   const [page, setPage] = useState(1);
   const [busy, setBusy] = useState(false);
@@ -114,7 +123,7 @@ export default function StaffEvidence({
   return (
     <details
       className="staff-evidence"
-      open={defaultOpen || undefined}
+      open={open}
       data-seller-evidence={role === 'SELLER' ? '' : undefined}
       onToggle={(event) => setOpen(event.currentTarget.open)}
     >
@@ -141,7 +150,14 @@ export default function StaffEvidence({
             <ol className="staff-evidence-grid">
               {evidence.data.items.map((item, index) => (
                 <li key={item.id}>
-                  {role === 'SELLER' || role === 'SELLER_STAFF' || role === 'TECHNICIAN' ? (
+                  {failedImages[item.id] ? (
+                    <div className="task-evidence-image-error">
+                      <p role="alert">Không thể tải ảnh.</p>
+                      <Button variant="outline" onClick={() => retryImage(item.id)}>
+                        Thử lại
+                      </Button>
+                    </div>
+                  ) : role === 'SELLER' || role === 'SELLER_STAFF' || role === 'TECHNICIAN' ? (
                     <button
                       type="button"
                       className="task-evidence-photo"
@@ -149,7 +165,8 @@ export default function StaffEvidence({
                       aria-label={`Xem lớn ảnh minh chứng ${(page - 1) * 25 + index + 1}`}
                     >
                       <Image
-                        src={`/api${path}/${item.id}`}
+                        src={imageUrl(item.id)}
+                        onError={() => imageFailed(item.id)}
                         alt={`Ảnh minh chứng ${(page - 1) * 25 + index + 1}`}
                         width={240}
                         height={180}
@@ -163,7 +180,8 @@ export default function StaffEvidence({
                       <a href={`/api${path}/${item.id}`} target="_blank" rel="noopener noreferrer">
                         <span className="staff-evidence-preview">
                           <Image
-                            src={`/api${path}/${item.id}`}
+                            src={imageUrl(item.id)}
+                            onError={() => imageFailed(item.id)}
                             alt={`Ảnh minh chứng ${(page - 1) * 25 + index + 1}`}
                             width={240}
                             height={160}
@@ -192,13 +210,23 @@ export default function StaffEvidence({
                 onClose={() => setViewerId(null)}
               >
                 <div className="task-evidence-lightbox">
-                  <Image
-                    src={`/api${path}/${viewerId}`}
-                    alt="Ảnh minh chứng công việc"
-                    width={1200}
-                    height={900}
-                    unoptimized
-                  />
+                  {failedImages[viewerId] ? (
+                    <div className="task-evidence-image-error">
+                      <p role="alert">Không thể tải ảnh.</p>
+                      <Button variant="outline" onClick={() => retryImage(viewerId)}>
+                        Thử lại
+                      </Button>
+                    </div>
+                  ) : (
+                    <Image
+                      src={imageUrl(viewerId)}
+                      onError={() => imageFailed(viewerId)}
+                      alt="Ảnh minh chứng công việc"
+                      width={1200}
+                      height={900}
+                      unoptimized
+                    />
+                  )}
                   {evidence.data.items.length > 1 && (
                     <div className="task-evidence-nav">
                       <Button

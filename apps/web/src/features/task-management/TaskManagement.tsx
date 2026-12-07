@@ -649,7 +649,7 @@ function FilteredTaskList(props: StaffTasksProps) {
                           : `${managerReview ? 'Nghiệm thu' : 'Công việc'} · ${task.kioskName}`
                       }
                       headerActions={
-                        role === 'TECHNICIAN' ? (
+                        role === 'TECHNICIAN' || managerReview ? (
                           <span className="staff-task-label" data-status={task.status}>
                             {TASK_STATUS_LABELS[task.status] || task.status}
                           </span>

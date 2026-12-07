@@ -231,6 +231,7 @@ test('Manager sees a repair verification conflict and can retry after reloading'
     report: 'Đã kiểm tra cửa và cảm biến.',
   };
   let writes = 0;
+  let ready = false;
   await page.route('**/api/**', (route) => {
     const path = new URL(route.request().url()).pathname;
     if (path === '/api/auth/me') {
@@ -244,8 +245,29 @@ test('Manager sees a repair verification conflict and can retry after reloading'
     }
     if (path === '/api/operations/staff-tasks/task-to-review') {
       return route.fulfill({
-        json: { ...task, kioskStatus: 'ONLINE', history: [], page: 1, hasMore: false },
+        json: {
+          ...task,
+          slotCode: 'S01',
+          kioskStatus: 'ONLINE',
+          history: [],
+          page: 1,
+          hasMore: false,
+        },
       });
+    }
+    if (path === '/api/operations/staff-tasks/task-to-review/repair-readiness') {
+      return route.fulfill({
+        json: {
+          code: ready ? null : 'REPAIR_SESSION_RECOVERY_REQUIRED',
+          detail: null,
+          pendingCommandIds: [],
+          blockingSessionId: null,
+          blockingSessionStage: null,
+        },
+      });
+    }
+    if (path === '/api/operations/staff-tasks/task-to-review/evidence') {
+      return route.fulfill({ json: { items: [], page: 1, hasMore: false } });
     }
     if (path === '/api/operations/staff-tasks/task-to-review/transition') {
       expect(route.request().postDataJSON()).toMatchObject({
@@ -253,7 +275,11 @@ test('Manager sees a repair verification conflict and can retry after reloading'
         version: task.version,
       });
       writes++;
-      if (writes === 1) return route.fulfill({ status: 409 });
+      if (writes === 1)
+        return route.fulfill({
+          status: 409,
+          json: { detail: 'Chưa duyệt được báo cáo. Tải lại công việc.' },
+        });
       task.status = 'COMPLETED';
       task.version++;
       return route.fulfill({ json: { id: task.id, version: task.version } });
@@ -263,22 +289,30 @@ test('Manager sees a repair verification conflict and can retry after reloading'
 
   await page.goto('/operations/tasks');
   await page.getByRole('button', { name: /Chờ nghiệm thu/ }).click();
-  const card = page.locator('article').filter({ hasText: 'Đã kiểm tra cửa và cảm biến.' });
-  await card.locator('.manager-task-details > summary').click();
-  await expect(card.getByRole('heading', { name: 'Duyệt báo cáo sự cố' })).toBeVisible();
-  await card.getByLabel('Nội dung cập nhật').fill('Đã đối chiếu báo cáo sửa và tín hiệu tại tủ.');
-  const confirm = card.getByRole('button', { name: 'Xác nhận hoàn thành' });
-  await confirm.click();
-  await expect(card.getByRole('alert')).toContainText('Chưa duyệt được báo cáo');
+  await page.getByRole('button', { name: 'Nghiệm thu công việc task-to-review' }).click();
+  const panel = page.getByRole('dialog', { name: 'Nghiệm thu · Tủ FPT' });
+  await expect(panel.getByRole('heading', { name: 'Nội dung báo cáo gửi duyệt' })).toBeVisible();
+  await expect(panel.getByText('Chưa có ảnh minh chứng.', { exact: true })).toBeVisible();
+  await expect(panel.getByText('Chưa đủ điều kiện nghiệm thu.', { exact: false })).toBeVisible();
+  const decision = panel.getByRole('combobox', { name: 'Kết quả xét duyệt' });
+  const confirm = panel.getByRole('button', { name: 'Phê duyệt báo cáo', exact: true });
   await expect(confirm).toBeDisabled();
-  await card.getByRole('button', { name: 'Kiểm tra lại trạng thái công việc' }).click();
+  await chooseOption(decision, 'IN_PROGRESS');
+  await expect(panel.getByRole('button', { name: 'Yêu cầu bổ sung', exact: true })).toBeEnabled();
+  await chooseOption(decision, 'COMPLETED');
+  ready = true;
+  await panel.getByRole('button', { name: 'Kiểm tra lại điều kiện' }).click();
   await expect(confirm).toBeEnabled();
-  if ((await card.locator('.manager-task-details').getAttribute('open')) === null) {
-    await card.locator('.manager-task-details > summary').click();
-  }
-  await card.getByLabel('Nội dung cập nhật').fill('Đã đối chiếu báo cáo sửa và tín hiệu tại tủ.');
+  const note = panel.getByLabel('Ghi chú nghiệm thu');
+  await note.fill('Đã đối chiếu báo cáo sửa và tín hiệu tại tủ.');
   await confirm.click();
-  await expect(confirm).toHaveCount(0);
+  await expect(panel.getByRole('alert')).toContainText('Chưa duyệt được báo cáo');
+  await expect(confirm).toBeDisabled();
+  await panel.getByRole('button', { name: 'Kiểm tra lại trạng thái công việc' }).click();
+  await expect(confirm).toBeEnabled();
+  await note.fill('Đã đối chiếu báo cáo sửa và tín hiệu tại tủ.');
+  await confirm.click();
+  await expect(panel).toHaveCount(0);
   await expect(page.getByText('Đã xác nhận hoàn thành', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Xem công việc hoàn thành', exact: true }).click();
   await expect(page.getByRole('combobox', { name: 'Trạng thái', exact: true })).toContainText(

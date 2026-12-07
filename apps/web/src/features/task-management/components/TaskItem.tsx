@@ -18,6 +18,7 @@ import {
   TASK_STATUS_LABELS,
   TASK_WORKER_NEXT_STEPS,
 } from '../task-management.constants';
+import { formatTaskDate } from '../task-management.utils';
 import type { ActiveTaskRole, Task } from '../task-management.types';
 import StaffEvidence from './StaffEvidence';
 import QualityComplaintDetails from '../../complaints/QualityComplaintDetails';
@@ -25,7 +26,7 @@ import type { QualityComplaint } from '../../complaints/quality-complaints.api';
 import StaffReassignment from './StaffReassignment';
 import StaffTaskDetails, { staffTaskDetailsQuery } from './StaffTaskDetails';
 import TechnicianRepairAccess from './TechnicianRepairAccess';
-import RepairReadinessPanel from './RepairReadinessPanel';
+import RepairReadinessPanel, { repairReadinessQuery } from './RepairReadinessPanel';
 import ManagerTaskReview from './ManagerTaskReview';
 import StaffPreorderFulfillment, {
   preorderBlocker,
@@ -85,6 +86,7 @@ export function TaskItem({
   );
   useEffect(() => () => onOpenChange?.(task.id, false), [task.id, onOpenChange]);
   const [showCancellation, setShowCancellation] = useState(false);
+  const [addressCopyStatus, setAddressCopyStatus] = useState('');
   const qualityTask = task.workType === 'FLOWER_QUALITY';
   const [qualityEvidencePage, setQualityEvidencePage] = useState(1);
   const staffDelivery =
@@ -184,6 +186,18 @@ export function TaskItem({
       (checkRepairReadiness && taskOpen) || showIncidentOutcome || (isTechnician && initiallyOpen),
     refetchInterval: checkRepairReadiness && taskOpen ? 15_000 : false,
   });
+  const reviewRequiresSlotCheck =
+    reviewingIncident &&
+    Boolean(repairDetails.data?.incident?.slotId || repairDetails.data?.slotCode);
+  const approvalReadiness = useQuery({
+    ...repairReadinessQuery(task.id, apiBase, actorId, task.version),
+    enabled: reviewRequiresSlotCheck && taskOpen && !readOnly,
+  });
+  const approvalBlocked =
+    reviewingIncident &&
+    (!repairDetails.isSuccess ||
+      (reviewRequiresSlotCheck &&
+        (!approvalReadiness.isSuccess || Boolean(approvalReadiness.data.code))));
   const slotRepair =
     needsRepairContext &&
     repairDetails.isSuccess &&
@@ -316,7 +330,14 @@ export function TaskItem({
   }
 
   async function submit(values: { report: string; status: string }) {
-    if (busy || uncertain || needsLatestVersion || !choices.includes(values.status)) return;
+    if (
+      busy ||
+      uncertain ||
+      needsLatestVersion ||
+      !choices.includes(values.status) ||
+      (values.status === 'COMPLETED' && approvalBlocked)
+    )
+      return;
     setBusy(true);
     setError('');
     setNotice('');
@@ -422,6 +443,27 @@ export function TaskItem({
           : [];
 
   const technicianDrawer = isTechnician && initiallyOpen;
+  const incidentPanel = task.kind === 'INCIDENT' && (technicianDrawer || reviewingIncident);
+  const submittedReport = task.status === 'SUBMITTED' || task.status === 'COMPLETED';
+  const history = repairDetails.data?.history ?? [];
+  const submittedEvent = history.find(
+    (event) => event.toStatus === 'SUBMITTED' && event.report === task.report,
+  );
+  const assignmentEvent = history.find((event) => event.action === 'STAFF_TASK_ASSIGNED');
+  const incidentReference = task.incidentId || task.id;
+  const instructionLines =
+    task.instructions
+      ?.split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter(Boolean) ?? [];
+  async function copyKioskAddress() {
+    try {
+      await navigator.clipboard.writeText(task.address);
+      setAddressCopyStatus('Đã sao chép địa chỉ.');
+    } catch {
+      setAddressCopyStatus('Bạn có thể chọn và sao chép địa chỉ trực tiếp.');
+    }
+  }
   const singleChoiceWorker = compactStaff || (isTechnician && choices.length === 1);
 
   const transitionForm = (
@@ -464,10 +506,14 @@ export function TaskItem({
                 {choices.map((choice) => (
                   <option key={choice} value={choice}>
                     {choice === 'IN_PROGRESS' && isManager
-                      ? 'Yêu cầu kiểm tra lại'
-                      : choice === 'CANCELLED'
-                        ? 'Hủy công việc'
-                        : TASK_STATUS_LABELS[choice]}
+                      ? reviewingIncident
+                        ? 'Yêu cầu bổ sung'
+                        : 'Yêu cầu kiểm tra lại'
+                      : choice === 'COMPLETED' && reviewingIncident
+                        ? 'Phê duyệt báo cáo'
+                        : choice === 'CANCELLED'
+                          ? 'Hủy công việc'
+                          : TASK_STATUS_LABELS[choice]}
                   </option>
                 ))}
               </Select>
@@ -536,7 +582,12 @@ export function TaskItem({
       </div>
       <Button
         type="submit"
-        disabled={busy || uncertain || needsLatestVersion}
+        disabled={
+          busy ||
+          uncertain ||
+          needsLatestVersion ||
+          (selectedTransition === 'COMPLETED' && approvalBlocked)
+        }
         className="staff-submit-btn"
       >
         {busy
@@ -553,9 +604,9 @@ export function TaskItem({
                   ? 'Gửi báo cáo'
                   : reviewingIncident
                     ? selectedTransition === 'COMPLETED'
-                      ? 'Xác nhận hoàn thành'
+                      ? 'Phê duyệt báo cáo'
                       : selectedTransition === 'IN_PROGRESS'
-                        ? 'Yêu cầu kiểm tra lại'
+                        ? 'Yêu cầu bổ sung'
                         : 'Xác nhận hủy'
                     : role === 'SELLER' && task.status === 'SUBMITTED'
                       ? selectedTransition === 'IN_PROGRESS'
@@ -645,7 +696,10 @@ export function TaskItem({
       admin={!isWorker}
       taskStatus={task.status}
       active={isWorker && task.status === 'IN_PROGRESS'}
-      defaultOpen={technicianDrawer && task.status === 'IN_PROGRESS'}
+      defaultOpen={
+        reviewingIncident ||
+        (technicianDrawer && task.status !== 'ASSIGNED' && task.status !== 'CANCELLED')
+      }
     />
   );
 
@@ -659,6 +713,7 @@ export function TaskItem({
       actorId={actorId}
       sellerId={sellerId}
       role={role}
+      initiallyExpanded={technicianDrawer && submittedReport}
     />
   );
 
@@ -885,6 +940,28 @@ export function TaskItem({
   );
   const taskDestination = (
     <div className={`staff-task-destination-card${isTechnician ? 'technician-destination' : ''}`}>
+      {incidentPanel && (
+        <dl className="incident-panel-summary">
+          <div>
+            <dt>{task.incidentId ? 'Mã sự cố' : 'Mã công việc'}</dt>
+            <dd>
+              <abbr title={incidentReference}>{incidentReference.slice(0, 8)}</abbr>
+            </dd>
+          </div>
+          <div>
+            <dt>Kỹ thuật viên phụ trách</dt>
+            <dd>{task.assigneeName || 'Chưa phân công'}</dd>
+          </div>
+          {task.createdAt && (
+            <div>
+              <dt>Thời gian tạo</dt>
+              <dd>
+                <time dateTime={task.createdAt}>{formatTaskDate(task.createdAt)}</time>
+              </dd>
+            </div>
+          )}
+        </dl>
+      )}
       <div className="staff-destination-row">
         <p className="staff-destination-address">
           <MapPin size={16} aria-hidden="true" />
@@ -895,20 +972,28 @@ export function TaskItem({
             ) : null}
           </span>
         </p>
-        {isTechnician && task.address && (
+        {(isTechnician || reviewingIncident) && task.address && (
           <a
             className="tech-maps-link"
             href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(task.address)}`}
             target="_blank"
             rel="noopener noreferrer"
           >
-            Chỉ đường Google Maps
+            Chỉ đường đến kiosk
           </a>
         )}
       </div>
-      {technicianDrawer && repairDetails.data?.slotCode && (
+      {incidentPanel && task.address && (
+        <div className="incident-address-actions">
+          <Button type="button" variant="outline" onClick={() => void copyKioskAddress()}>
+            Sao chép địa chỉ
+          </Button>
+          {addressCopyStatus && <span role="status">{addressCopyStatus}</span>}
+        </div>
+      )}
+      {incidentPanel && repairDetails.data?.slotCode && (
         <p className="technician-assigned-slot">
-          Ô cần kiểm tra: <strong>{repairDetails.data.slotCode}</strong>
+          Mã ô tủ cần kiểm tra <strong>{repairDetails.data.slotCode}</strong>
         </p>
       )}
       {task.instructions && (
@@ -924,7 +1009,23 @@ export function TaskItem({
                 : 'Ghi chú từ shop:'}
             </strong>
           </div>
-          <p>{task.instructions}</p>
+          {incidentPanel && assignmentEvent && (
+            <p className="incident-assignment-meta">
+              {assignmentEvent.actorName && <span>{assignmentEvent.actorName} · </span>}
+              <time dateTime={assignmentEvent.createdAt}>
+                {formatTaskDate(assignmentEvent.createdAt)}
+              </time>
+            </p>
+          )}
+          {incidentPanel && instructionLines.length > 1 ? (
+            <ul className="incident-instructions-list">
+              {instructionLines.map((line, index) => (
+                <li key={index}>{line}</li>
+              ))}
+            </ul>
+          ) : (
+            <p>{task.instructions}</p>
+          )}
         </div>
       )}
       {blocker && (
@@ -945,7 +1046,10 @@ export function TaskItem({
       evidence={taskEvidence}
       location={taskDestination}
       decision={choices.length > 0 ? transitionForm : null}
-      showReadiness={taskOpen && Boolean(repairDetails.data?.slotCode)}
+      showReadiness={taskOpen && reviewRequiresSlotCheck}
+      readinessError={repairDetails.isError}
+      onRetryReadiness={() => void repairDetails.refetch()}
+      checkingReadiness={repairDetails.isPending}
     />
   ) : (
     <>
@@ -1019,13 +1123,29 @@ export function TaskItem({
         <div className="technician-drawer-body">
           {taskDestination}
           {(task.status === 'SUBMITTED' || task.status === 'COMPLETED') && (
-            <div className="staff-work-outcome" data-status={task.status}>
-              {task.report && (
-                <p className="staff-work-outcome-report">
-                  <span>Báo cáo gần nhất:</span> {task.report}
-                </p>
+            <section
+              className="staff-work-outcome incident-report"
+              data-status={task.status}
+              aria-label="Báo cáo công việc"
+            >
+              <h3>
+                {task.status === 'SUBMITTED'
+                  ? 'Nội dung báo cáo gửi duyệt'
+                  : 'Kết quả công việc đã duyệt'}
+              </h3>
+              <p>
+                {task.status === 'SUBMITTED'
+                  ? 'Đang chờ quản lý vận hành duyệt.'
+                  : 'Quản lý vận hành đã xác nhận hoàn thành.'}
+              </p>
+              {submittedEvent && (
+                <time dateTime={submittedEvent.createdAt}>
+                  {formatTaskDate(submittedEvent.createdAt)}
+                </time>
               )}
-            </div>
+              {task.report && <p className="staff-work-outcome-report">{task.report}</p>}
+              {!task.report && <p>Chưa có nội dung báo cáo.</p>}
+            </section>
           )}
           <div className="staff-task-body">{taskContent}</div>
         </div>

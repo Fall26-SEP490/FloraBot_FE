@@ -11,6 +11,19 @@ type Readiness = {
   pendingCommandIds: string[];
 };
 
+export function repairReadinessQuery(
+  taskId: string,
+  apiBase: string,
+  actorId: string | undefined,
+  version: number,
+) {
+  return {
+    queryKey: ['repair-readiness', actorId, apiBase, taskId, version],
+    queryFn: () => request<Readiness>(`${apiBase}/${taskId}/repair-readiness`),
+    refetchInterval: 10_000,
+  };
+}
+
 export default function RepairReadinessPanel({
   taskId,
   apiBase,
@@ -27,9 +40,7 @@ export default function RepairReadinessPanel({
   const reviewing = phase === 'review';
   const title = reviewing ? 'Điều kiện nghiệm thu' : 'Điều kiện gửi báo cáo';
   const query = useQuery({
-    queryKey: ['repair-readiness', actorId, apiBase, taskId, version],
-    queryFn: () => request<Readiness>(`${apiBase}/${taskId}/repair-readiness`),
-    refetchInterval: 10_000,
+    ...repairReadinessQuery(taskId, apiBase, actorId, version),
   });
   return (
     <section
