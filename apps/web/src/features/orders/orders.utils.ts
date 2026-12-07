@@ -16,6 +16,9 @@ const REQUEST_STATES: Record<string, string> = {
   REJECTED: 'Shop chưa thể nhận đơn',
   CANCELLED: 'Đã hủy',
   ORDERED: 'Đã tạo đơn',
+  RETRIEVAL_PENDING: 'Shop đang thu hồi hoa',
+  STORE_PICKUP_READY: 'Nhận tại cửa hàng',
+  STORE_PICKUP_REVIEW: 'Shop đang xử lý việc nhận hoa',
 };
 import type { OrderFilter, OrderMode, OrderPhase, WebOrder } from './orders.types';
 
@@ -37,14 +40,20 @@ export function requestPickupElapsed(row: OrderPhase, now = Date.now()): boolean
   return Number.isFinite(pickup) && pickup <= now;
 }
 
+export function isStorePickup(state: string) {
+  return ['RETRIEVAL_PENDING', 'STORE_PICKUP_READY', 'STORE_PICKUP_REVIEW'].includes(state);
+}
+
 export const statusName = (row: WebOrder) =>
-  requestPickupElapsed(row)
-    ? 'Đã quá lịch nhận'
-    : row.orderStatus === 'PAID' && row.ready
-      ? 'Hoa đã sẵn sàng tại tủ'
-      : row.orderStatus
-        ? ORDER_STATES[row.orderStatus] || row.orderStatus
-        : REQUEST_STATES[row.state] || row.state;
+  isStorePickup(row.state)
+    ? REQUEST_STATES[row.state]
+    : requestPickupElapsed(row)
+      ? 'Đã quá lịch nhận'
+      : row.orderStatus === 'PAID' && row.ready
+        ? 'Hoa đã sẵn sàng tại tủ'
+        : row.orderStatus
+          ? ORDER_STATES[row.orderStatus] || row.orderStatus
+          : REQUEST_STATES[row.state] || row.state;
 
 export function canSendPreorderPickupOtp(
   row: Pick<WebOrder, 'kind' | 'state' | 'orderStatus' | 'ready' | 'pickupBefore'>,
@@ -64,6 +73,7 @@ export function canSendPreorderPickupOtp(
 
 export function orderStage(row: OrderPhase): number {
   if (row.orderStatus === 'COMPLETED') return 4;
+  if (isStorePickup(row.state)) return 3;
   if (row.ready || row.orderStatus === 'DISPENSING') return 3;
   if (row.orderStatus === 'PAID') return 2;
   if (row.orderStatus === 'AWAITING_PAYMENT' || row.state === 'QUOTED') return 1;
@@ -83,7 +93,8 @@ export function needsOrderAction(row: OrderPhase, mode: OrderMode) {
   if (mode === 'member') return row.state === 'QUOTED' || row.orderStatus === 'AWAITING_PAYMENT';
   if (mode === 'seller')
     return (
-      (!row.orderStatus && row.state === 'REQUESTED') || (row.orderStatus === 'PAID' && !row.ready)
+      (!row.orderStatus && row.state === 'REQUESTED') ||
+      (row.orderStatus === 'PAID' && !row.ready && row.state === 'ORDERED')
     );
   return ['DISPUTED', 'DISPENSE_FAILED'].includes(row.orderStatus ?? '');
 }
@@ -101,7 +112,7 @@ export function matchesOrderFilter(row: OrderPhase, filter: OrderFilter, mode: O
     case 'payment':
       return row.orderStatus === 'AWAITING_PAYMENT';
     case 'preparing':
-      return row.orderStatus === 'PAID' && !row.ready;
+      return row.orderStatus === 'PAID' && !row.ready && row.state === 'ORDERED';
     case 'ready':
       return row.ready && row.orderStatus === 'PAID';
     case 'closed':
@@ -112,6 +123,7 @@ export function matchesOrderFilter(row: OrderPhase, filter: OrderFilter, mode: O
 }
 
 export function orderNextStep(row: OrderPhase, mode: OrderMode) {
+  if (isStorePickup(row.state)) return REQUEST_STATES[row.state];
   if (requestPickupElapsed(row))
     return 'Đã quá lịch nhận khi chưa có báo giá. Liên hệ shop để thống nhất lịch mới và gửi lại yêu cầu.';
   if (row.orderStatus === 'COMPLETED')
@@ -141,9 +153,11 @@ export function orderNextStep(row: OrderPhase, mode: OrderMode) {
 
 /** Labels open the existing detail form; they never imply a write or device command. */
 export function sellerOrderActionLabel(row: OrderPhase) {
+  if (isStorePickup(row.state)) return 'Xem chi tiết nhận tại shop';
   if (orderClosed(row)) return 'Xem đơn';
   if (!row.orderStatus && row.state === 'REQUESTED') return 'Báo giá';
-  if (row.orderStatus === 'PAID' && !row.ready) return 'Chuẩn bị & nạp hoa';
+  if (row.orderStatus === 'PAID' && !row.ready && row.state === 'ORDERED')
+    return 'Chuẩn bị & nạp hoa';
   if (row.orderStatus === 'PAID' && row.ready) return 'Theo dõi nhận hoa';
   if (!row.orderStatus && row.state === 'QUOTED') return 'Xem báo giá';
   if (row.orderStatus === 'AWAITING_PAYMENT') return 'Theo dõi thanh toán';
@@ -152,6 +166,7 @@ export function sellerOrderActionLabel(row: OrderPhase) {
 
 /** Compact guidance for queue rows; the detailed safety/context copy stays inside the order. */
 export function sellerOrderHint(row: OrderPhase) {
+  if (isStorePickup(row.state)) return REQUEST_STATES[row.state];
   if (requestPickupElapsed(row))
     return 'Lịch nhận đã qua. Nhắn khách để thống nhất lịch mới hoặc hủy yêu cầu này.';
   if (orderClosed(row)) return 'Đơn đã kết thúc. Mở chi tiết để xem lại thông tin.';
@@ -172,6 +187,7 @@ export function sellerOrderHint(row: OrderPhase) {
 
 /** Opens details only; accepting a quote/payment remains an explicit action inside. */
 export function customerOrderActionLabel(row: OrderPhase) {
+  if (isStorePickup(row.state)) return 'Xem chi tiết nhận tại shop';
   if (orderClosed(row)) return 'Xem lại đơn';
   if (row.orderStatus === 'DISPUTED' || row.orderStatus === 'DISPENSE_FAILED')
     return 'Theo dõi xử lý';
@@ -183,6 +199,7 @@ export function customerOrderActionLabel(row: OrderPhase) {
 
 /** Customer-facing guidance; never implies payment or collection from a redirect alone. */
 export function customerOrderHint(row: OrderPhase) {
+  if (isStorePickup(row.state)) return REQUEST_STATES[row.state];
   if (requestPickupElapsed(row))
     return 'Lịch nhận đã qua khi chưa có báo giá. Nhắn shop để thống nhất lịch mới và gửi lại yêu cầu.';
   if (row.orderStatus === 'COMPLETED')

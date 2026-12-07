@@ -4,6 +4,7 @@ import type { WebOrder } from './orders.types';
 import {
   customerOrderHint,
   money,
+  isStorePickup,
   orderClosed,
   orderStage,
   statusName,
@@ -158,7 +159,7 @@ export function CustomerQuoteDetails({
             <CheckCircle2 className="payos-confirmed-icon" size={18} aria-hidden="true" />
             <strong>Đã thanh toán</strong>
           </div>
-          {!row.ready && <p>Shop đang chuẩn bị hoa.</p>}
+          {!row.ready && row.state === 'ORDERED' && <p>Shop đang chuẩn bị hoa.</p>}
         </div>
       )}
 
@@ -207,22 +208,33 @@ export function CustomerQuoteDetails({
       <div className={styles.shopeeLedgerWrap}>
         <PreorderAccessories row={row} compact />
         <dl className={styles.shopeeLedger}>
-          <div className={styles.shopeeLedgerRow}>
-            <dt>Tủ nhận hoa</dt>
-            <dd>
-              <strong>{row.kioskName || 'Chưa có thông tin tủ'}</strong>
-              {row.address && <span className={styles.ledgerSub}>{row.address}</span>}
-            </dd>
-          </div>
-          <div className={styles.shopeeLedgerRow}>
-            <dt>{row.state === 'REQUESTED' ? 'Giờ nhận mong muốn' : 'Thời gian nhận hoa'}</dt>
-            <dd>
-              {time(row.pickupAt)}
-              {row.pickupBefore && (
-                <> – {sameDay ? shortClock(row.pickupBefore) : time(row.pickupBefore)}</>
-              )}
-            </dd>
-          </div>
+          {row.orderStatus === 'COMPLETED' && row.storePickupAddress ? (
+            <div className={styles.shopeeLedgerRow}>
+              <dt>Đã nhận tại cửa hàng</dt>
+              <dd>{row.storePickupAddress}</dd>
+            </div>
+          ) : (
+            !isStorePickup(row.state) && (
+              <>
+                <div className={styles.shopeeLedgerRow}>
+                  <dt>Tủ nhận hoa</dt>
+                  <dd>
+                    <strong>{row.kioskName || 'Chưa có thông tin tủ'}</strong>
+                    {row.address && <span className={styles.ledgerSub}>{row.address}</span>}
+                  </dd>
+                </div>
+                <div className={styles.shopeeLedgerRow}>
+                  <dt>{row.state === 'REQUESTED' ? 'Giờ nhận mong muốn' : 'Thời gian nhận hoa'}</dt>
+                  <dd>
+                    {time(row.pickupAt)}
+                    {row.pickupBefore && (
+                      <> – {sameDay ? shortClock(row.pickupBefore) : time(row.pickupBefore)}</>
+                    )}
+                  </dd>
+                </div>
+              </>
+            )
+          )}
           <div className={`${styles.shopeeLedgerRow} ${styles.shopeeLedgerTotal}`}>
             <dt>
               {paying

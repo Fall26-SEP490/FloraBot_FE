@@ -95,6 +95,21 @@ describe('Order guidance follows backend state', () => {
 
 describe('Customer language follows the actual order state', () => {
   it.each([
+    ['RETRIEVAL_PENDING', 'Shop đang thu hồi hoa'],
+    ['STORE_PICKUP_READY', 'Nhận tại cửa hàng'],
+    ['STORE_PICKUP_REVIEW', 'Shop đang xử lý việc nhận hoa'],
+  ])('uses the shop status %s for paid or dispensing orders', (state, label) => {
+    const row = { state, orderStatus: 'PAID', ready: false };
+    expect(statusName(row as Parameters<typeof statusName>[0])).toBe(label);
+    expect(
+      statusName({ ...row, orderStatus: 'DISPENSING' } as Parameters<typeof statusName>[0]),
+    ).toBe(label);
+    expect(customerOrderHint(row)).toBe(label);
+    expect(matchesOrderFilter(row, 'preparing', 'seller')).toBe(false);
+    expect(sellerOrderActionLabel(row)).toBe('Xem chi tiết nhận tại shop');
+  });
+
+  it.each([
     ['REQUESTED', null, false, 'Shop đang xem yêu cầu', 'Xem tiến độ'],
     ['QUOTED', null, false, 'chỉ thanh toán sau khi đồng ý báo giá', 'Xem báo giá'],
     ['ORDERED', 'AWAITING_PAYMENT', false, 'chờ đơn cập nhật trạng thái', 'Xem thanh toán'],
