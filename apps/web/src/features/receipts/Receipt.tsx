@@ -181,7 +181,6 @@ function ReceiptContent({
 
   async function reopenDoor() {
     if (!receipt || reopeningDoor) return;
-    if (!window.confirm('Bạn đang ở trước đúng kiosk? Hệ thống sẽ gửi lệnh mở ô nhận hoa.')) return;
     setError('');
     setNotice('');
     setReopeningDoor(true);
