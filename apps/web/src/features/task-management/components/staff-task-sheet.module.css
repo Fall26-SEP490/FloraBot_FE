@@ -66,9 +66,15 @@
   outline: 2px solid var(--interaction-focus-outline);
   outline-offset: 2px;
 }
-:global(#staff-tasks).sheet .search input:focus-visible {
-  outline: none;
-  box-shadow: none;
+/* The search wrapper draws the ring around both the icon and the input. */
+:global(#staff-tasks).sheet .search input:focus {
+  outline: none !important;
+  box-shadow: none !important;
+}
+@media (forced-colors: active) {
+  .search:focus-within {
+    outline-color: Highlight;
+  }
 }
 .filter {
   width: 230px;
