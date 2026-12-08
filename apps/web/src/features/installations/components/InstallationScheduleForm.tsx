@@ -54,15 +54,22 @@ export function InstallationScheduleForm({
       appDetail.assignedKioskId === selectedKioskId);
 
   return (
-    <div className="operations-action-card">
+    <div className="operations-action-card installation-schedule">
       <span className="installation-eyebrow">Bước 02 · Phân công</span>
-      <h3>Xếp lịch lắp đặt</h3>
+      <div className="installation-schedule-header">
+        <h3>Xếp lịch lắp đặt</h3>
+        {appDetail.status === 'CONFIRMED' && (
+          <Button variant="outline" onClick={() => onOpenEnroll(appDetail)}>
+            + Tạo tủ theo hồ sơ
+          </Button>
+        )}
+      </div>
       <p>
         Chọn một kỹ thuật viên đang hoạt động và một tủ kiosk trống có đủ {appDetail.totalSlots} ô.
         Phân bổ loại ô giữ nguyên theo hồ sơ đã thanh toán.
       </p>
 
-      <div className="form-fields-grid-2">
+      <div className="form-fields-grid-2 installation-schedule-fields">
         <div className="kiosk-form-field">
           <label htmlFor={techSelectId}>Kỹ thuật viên phụ trách</label>
           <Select
@@ -94,18 +101,7 @@ export function InstallationScheduleForm({
         </div>
 
         <div className="kiosk-form-field">
-          <div className="field-label-with-action">
-            <label htmlFor={kioskSelectId}>Tủ kiosk cấp phát</label>
-            {appDetail.status === 'CONFIRMED' && (
-              <button
-                type="button"
-                className="link-inline-btn"
-                onClick={() => onOpenEnroll(appDetail)}
-              >
-                + Tạo tủ theo hồ sơ
-              </button>
-            )}
-          </div>
+          <label htmlFor={kioskSelectId}>Tủ kiosk cấp phát</label>
           <Select
             id={kioskSelectId}
             value={kioskStillAvailable ? selectedKioskId : ''}
@@ -149,9 +145,7 @@ export function InstallationScheduleForm({
               </small>
             )}
         </div>
-      </div>
 
-      <div className="form-fields-grid-2">
         <div className="kiosk-form-field">
           <label htmlFor={scheduleDateId}>Ngày dự kiến lắp đặt</label>
           <VietnamDateInput
@@ -175,10 +169,10 @@ export function InstallationScheduleForm({
         </div>
       </div>
 
-      <p className="installation-field-note">
-        Tủ OFFLINE vẫn có thể được phân công trước khi lắp đặt và kết nối.
-      </p>
-      <div className="action-buttons-row">
+      <div className="installation-schedule-footer">
+        <p className="installation-field-note">
+          Tủ OFFLINE vẫn có thể được phân công trước khi lắp đặt và kết nối.
+        </p>
         <Button
           onClick={onSubmit}
           disabled={

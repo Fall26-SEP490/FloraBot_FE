@@ -352,18 +352,62 @@
   gap: 0.75rem;
   flex-wrap: wrap;
 }
-.workspace-portal-root .operations-installations-view .link-inline-btn {
-  background: none;
-  border: 0;
-  padding: 0.3rem 0;
-  min-height: 32px;
-  color: #306749;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  font: inherit;
-  font-weight: 600;
-  font-size: 0.76rem;
-  cursor: pointer;
+.operations-installations-view .installation-schedule {
+  container-type: inline-size;
+}
+.operations-installations-view .installation-schedule > p {
+  max-width: 72ch;
+}
+.operations-installations-view .installation-schedule-header,
+.operations-installations-view .installation-schedule-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+}
+.operations-installations-view .installation-schedule-header {
+  margin-bottom: 12px;
+}
+.workspace-portal-root .operations-installations-view .installation-schedule-header h3 {
+  margin: 0;
+}
+.operations-installations-view .installation-schedule-fields {
+  gap: 16px;
+}
+.operations-installations-view .installation-schedule-fields > .kiosk-form-field {
+  margin: 0;
+}
+.operations-installations-view
+  .installation-schedule-fields
+  :is([data-custom-select] > button, [data-vietnam-date] > button, input[type='text']) {
+  min-height: 46px;
+  padding: 9px 12px;
+  border-radius: 8px;
+  line-height: 1.5;
+}
+.operations-installations-view .installation-schedule-footer {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--install-line);
+}
+.operations-installations-view .installation-schedule-footer > p {
+  flex: 1 1 260px;
+  margin: 0;
+}
+.operations-installations-view
+  :is(.installation-schedule-header, .installation-schedule-footer)
+  > button {
+  flex-shrink: 0;
+}
+@container (max-width: 520px) {
+  .operations-installations-view .installation-schedule-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .operations-installations-view .installation-schedule-footer > button {
+    width: 100%;
+    justify-content: center;
+  }
 }
 .workspace-portal-root .operations-installations-view .operations-kiosk-assignment {
   display: flex;

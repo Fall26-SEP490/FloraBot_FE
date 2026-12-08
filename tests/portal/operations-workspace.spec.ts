@@ -273,8 +273,34 @@ test('Enrollment modal traps focus and restores it on Escape without writing dat
       json: { application: { ...application, status: 'CONFIRMED' }, evidencePhotos: [] },
     }),
   );
+  await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/operations/installations?application=app-operations');
   const trigger = page.getByRole('button', { name: '+ Tạo tủ theo hồ sơ', exact: true });
+  await expect(trigger).toBeVisible();
+
+  const controls = [
+    page.getByRole('combobox', { name: 'Kỹ thuật viên phụ trách' }),
+    page.getByRole('combobox', { name: 'Tủ kiosk cấp phát' }),
+    page.getByRole('combobox', { name: 'Ngày dự kiến lắp đặt' }),
+    page.getByRole('textbox', { name: 'Khung giờ' }),
+  ];
+  const bounds = () => Promise.all(controls.map((control) => control.boundingBox()));
+  const [technician, kiosk, date, time] = await bounds();
+  expect(technician!.y).toBeCloseTo(kiosk!.y, 0);
+  expect(date!.y).toBeCloseTo(time!.y, 0);
+  for (const control of [kiosk, date, time]) {
+    expect(control!.height).toBeCloseTo(technician!.height, 0);
+  }
+
+  await page.setViewportSize({ width: 390, height: 900 });
+  const mobile = await bounds();
+  for (const [index, control] of mobile.entries()) {
+    expect(control!.x + control!.width).toBeLessThanOrEqual(390);
+    if (index > 0) {
+      expect(control!.y).toBeGreaterThan(mobile[index - 1]!.y + mobile[index - 1]!.height);
+    }
+  }
+
   await trigger.click();
   const dialog = page.getByRole('dialog', { name: 'Đăng ký thiết bị kiosk mới' });
   await expect(dialog).toBeVisible();
