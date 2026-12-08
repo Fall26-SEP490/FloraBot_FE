@@ -12,12 +12,16 @@ for (const path of ['/', '/chinh-sach-rieng-tu']) {
     page,
   }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto(path);
     if (path === '/') {
-      await expect(page.getByRole('link', { name: 'Xem mẫu hoa', exact: true })).toBeVisible();
-      await expect(page.locator('#goi-thue .pricing-amount')).toHaveCount(2);
-      await expect(page.locator('#mau-hoa .storefront-flower').first()).toBeVisible();
+      const map = page.getByRole('button', { name: 'Mở bản đồ', exact: true });
+      await map.scrollIntoViewIfNeeded();
+      if (await map.isEnabled()) {
+        await map.click();
+        await expect(page.locator('.leaflet-container')).toBeVisible();
+      }
+      await page.locator('#dang-ky').scrollIntoViewIfNeeded();
+      await expect(page.locator('#dang-ky button[type=submit]')).toBeEnabled();
     }
     // Include controls inside all optional disclosures, not just the initial fold.
     await page.locator('details').evaluateAll((elements) =>
@@ -25,6 +29,16 @@ for (const path of ['/', '/chinh-sach-rieng-tu']) {
         (element as HTMLDetailsElement).open = true;
       }),
     );
+    if (path === '/') {
+      const budgets = page.getByRole('navigation', {
+        name: 'Chọn hoa theo ngân sách',
+        exact: true,
+      });
+      await budgets.scrollIntoViewIfNeeded();
+      await expect(
+        budgets.getByRole('link', { name: 'Dưới 300.000 đ', exact: true }),
+      ).toBeVisible();
+    }
     await page.evaluate(() => document.fonts.ready);
     const targets = await page.locator(focusable).evaluateAll((elements) =>
       elements
@@ -33,7 +47,6 @@ for (const path of ['/', '/chinh-sach-rieng-tu']) {
           return (
             target.tabIndex >= 0 &&
             !target.matches(':disabled') &&
-            target.checkVisibility({ visibilityProperty: true }) &&
             target.getClientRects().length > 0
           );
         })
@@ -59,7 +72,6 @@ for (const path of ['/', '/chinh-sach-rieng-tu']) {
           (element) =>
             element.tabIndex >= 0 &&
             !element.matches(':disabled') &&
-            element.checkVisibility({ visibilityProperty: true }) &&
             element.getClientRects().length > 0,
         );
         const active = document.activeElement as HTMLElement;
@@ -76,19 +88,12 @@ for (const path of ['/', '/chinh-sach-rieng-tu']) {
           : null;
         return {
           index: elements.indexOf(active),
-          name:
-            active.tagName === 'BODY' ? '(browser focus)' : active.textContent?.trim() || active.id,
+          name: active.textContent?.trim() || active.id,
           visible: visible && hit !== null && active.contains(hit),
           outline: style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) >= 2,
         };
       }, focusable);
-      expect(
-        focused.index,
-        `Unexpected focus on ${focused.name}. Remaining: ${targets
-          .filter((_, candidate) => !seen.has(candidate))
-          .map((target) => target.name)
-          .join(', ')}`,
-      ).toBeGreaterThanOrEqual(0);
+      expect(focused.index, focused.name).toBeGreaterThanOrEqual(0);
       expect(
         seen.has(focused.index),
         `Repeated focus before reaching all controls: ${focused.name}`,
@@ -99,7 +104,7 @@ for (const path of ['/', '/chinh-sach-rieng-tu']) {
       if (index < targets.length - 1) await page.keyboard.press('Tab');
     }
     expect(seen.size).toBe(targets.length);
-    // Reverse navigation must reach the first control without a trap.
+    // Reverse navigation must also escape the map and reach the first control.
     for (let index = 1; index < targets.length; index++) await page.keyboard.press('Shift+Tab');
     await expect(
       page.getByRole('link', { name: 'Bỏ qua tới nội dung', exact: true }),

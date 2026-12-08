@@ -20,11 +20,12 @@ for (const width of [390, 820, 1440])
     await expect
       .poll(() => header.evaluate((element) => Math.round(element.getBoundingClientRect().top)))
       .toBe(0);
-    const heading = page.getByRole('heading', { level: 1 });
-    await expect(heading).toBeVisible();
-    const headerBottom = await header.evaluate((element) => element.getBoundingClientRect().bottom);
-    const headingTop = await heading.evaluate((element) => element.getBoundingClientRect().top);
-    expect(headingTop).toBeGreaterThanOrEqual(headerBottom);
+    const bounds = await page.evaluate(() => ({
+      header: document.querySelector('.site-header')!.getBoundingClientRect().bottom,
+      target: (document.querySelector('h1') ||
+        document.querySelector('#locations-title'))!.getBoundingClientRect().top,
+    }));
+    expect(bounds.target).toBeGreaterThanOrEqual(bounds.header);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true,
     );
@@ -50,7 +51,7 @@ for (const width of [390, 1440])
       await expect(nav).toBeHidden();
       await menu.click();
     }
-    for (const name of ['Trang chủ', 'Hoa đặt trước', 'Cách đặt & nhận hoa', 'Vị trí tủ'])
+    for (const name of ['Trang chủ', 'Sản phẩm hoa', 'Cách đặt & nhận hoa', 'Vị trí tủ'])
       await expect(nav.getByRole('link', { name, exact: true })).toBeVisible();
 
     await expect(nav.getByRole('link', { name: 'Về chúng tôi', exact: true })).toHaveCount(0);

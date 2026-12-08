@@ -24,14 +24,12 @@ jobs:
       - run: pnpm test:portal
       - name: Start landing preview for accessibility and performance gates
         run: |
-          node tests/fixtures/landing-api-server.mjs > /tmp/florabot-fixture.log 2>&1 &
-          API_PROXY_TARGET=http://127.0.0.1:9473 pnpm --filter @florabot/web start > /tmp/florabot-preview.log 2>&1 &
+          pnpm --filter @florabot/web start > /tmp/florabot-preview.log 2>&1 &
           for attempt in {1..30}; do
-            if curl --fail --silent http://127.0.0.1:9473/health > /dev/null &&
-               curl --fail --silent http://127.0.0.1:3010/ > /dev/null; then exit 0; fi
+            if curl --fail --silent http://127.0.0.1:3010/ > /dev/null; then exit 0; fi
             sleep 1
           done
-          cat /tmp/florabot-fixture.log /tmp/florabot-preview.log
+          cat /tmp/florabot-preview.log
           exit 1
       - run: pnpm exec pa11y-ci --config .pa11yci.cjs
       - name: Verify native browser zoom at 200 percent

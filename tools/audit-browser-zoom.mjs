@@ -1,11 +1,11 @@
 /* global window, document, chrome */
 import assert from 'node:assert/strict';
 import { Buffer } from 'node:buffer';
-import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import { chromium } from '@playwright/test';
-import { verifyProductionPreview } from './verify-production-preview.mjs';
 
 const origin = 'http://127.0.0.1:3010';
 const temporary = await mkdtemp(join(tmpdir(), 'florabot-browser-zoom-'));
@@ -48,12 +48,19 @@ try {
   const worker = context.serviceWorkers()[0] ?? (await context.waitForEvent('serviceworker'));
   const page = context.pages()[0] ?? (await context.newPage());
   const protocol = await context.newCDPSession(page);
-  for (const [route, name] of [
-    ['/', 'landing'],
-    ['/chinh-sach-rieng-tu', 'privacy'],
+  for (const [route, file, name] of [
+    ['/', 'index.html', 'landing'],
+    ['/chinh-sach-rieng-tu', 'chinh-sach-rieng-tu.html', 'privacy'],
   ]) {
     const response = await page.goto(origin + route);
-    const htmlHash = await verifyProductionPreview(response);
+    assert(response?.ok(), 'Production preview unavailable');
+    const hash = (bytes) => createHash('sha256').update(bytes).digest('hex');
+    const htmlHash = hash(await response.body());
+    assert.equal(
+      htmlHash,
+      hash(await readFile(join('apps/web/.next/server/app', file))),
+      'Preview must serve the current build',
+    );
     const tabId = await worker.evaluate(async (url) => {
       const tabs = await chrome.tabs.query({ url: url + '*' });
       if (tabs.length !== 1) throw new Error('Expected exactly one local test tab');
@@ -94,11 +101,24 @@ try {
     assert.equal(zoomed.visualScale, before.visualScale, 'Do not substitute pinch zoom');
 
     if (route === '/') {
-      await page.locator('#mau-hoa .storefront-flower').first().waitFor();
-      await page.locator('#goi-thue .pricing-amount').first().waitFor();
+      await page.getByRole('button', { name: 'Mở bản đồ', exact: true }).scrollIntoViewIfNeeded();
+      await page.getByRole('button', { name: 'Mở bản đồ', exact: true }).click();
+      await page.locator('.leaflet-container').waitFor();
     }
     for (const summary of await page.locator('details > summary').all()) {
       if (!(await summary.evaluate((element) => element.parentElement.open))) await summary.click();
+    }
+    if (route === '/') {
+      await page.locator('.gift-demo').scrollIntoViewIfNeeded();
+      await page.getByRole('button', { name: 'Xem gợi ý hoa', exact: true }).click();
+      await page.locator('.gift-results li').first().waitFor();
+      await page.locator('#dang-ky').scrollIntoViewIfNeeded();
+      await page.getByRole('button', { name: 'Đăng ký tư vấn', exact: true }).click();
+      await page.locator('#shop-error').waitFor();
+      assert.equal(
+        await page.locator('#shop-name').evaluate((element) => element === document.activeElement),
+        true,
+      );
     }
     const expanded = await metrics();
     assert(expanded.scrollWidth <= expanded.innerWidth, `Horizontal overflow at 200% on ${route}`);
@@ -108,7 +128,7 @@ try {
         elements
           .filter(
             (element) =>
-              element.getClientRects().length && !element.closest('.home-occasions-carousel'),
+              element.getClientRects().length && !element.closest('.honeypot,.leaflet-container'),
           )
           .filter((element) => {
             const rect = element.getBoundingClientRect();
@@ -124,7 +144,7 @@ try {
     // Capture the physical browser viewport: Playwright full-page clips use CSS pixels at native zoom.
     for (const [position, selector] of [
       ['top', '.site-header'],
-      ['content', route === '/' ? '#goi-thue' : '.privacy-content'],
+      ['content', route === '/' ? '#dang-ky' : '.privacy-content'],
     ]) {
       await page.locator(selector).scrollIntoViewIfNeeded();
       const screenshot = await protocol.send('Page.captureScreenshot', {
