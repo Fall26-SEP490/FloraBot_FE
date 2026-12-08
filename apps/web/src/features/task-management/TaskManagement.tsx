@@ -475,7 +475,11 @@ function FilteredTaskList(props: StaffTasksProps) {
           </div>
         )}
         <div
-          className={`staff-task-toolbar${role === 'TECHNICIAN' ? 'technician-task-toolbar' : ''}`}
+          className={
+            role === 'TECHNICIAN'
+              ? 'staff-task-toolbar technician-task-toolbar'
+              : 'staff-task-toolbar'
+          }
         >
           {(role === 'SELLER' || role === 'TECHNICIAN') && (
             <div className="seller-task-search">
