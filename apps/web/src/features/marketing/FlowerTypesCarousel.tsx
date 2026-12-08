@@ -149,6 +149,15 @@ export default function FlowerTypesCarousel() {
           touching.current = false;
           delayAutoplay();
         }}
+        onFocus={(event) => {
+          if (event.target.matches('.occasion-item:focus-visible')) {
+            event.target.scrollIntoView({
+              block: 'nearest',
+              inline: 'nearest',
+              behavior: 'instant',
+            });
+          }
+        }}
         onWheel={delayAutoplay}
         onPointerDown={startDrag}
         onPointerMove={dragStrip}

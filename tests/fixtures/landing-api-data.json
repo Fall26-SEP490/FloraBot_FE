@@ -1,4 +1,13 @@
 {
+  "pricing": {
+    "annualSlotPrice": 770000,
+    "version": 1,
+    "configured": true,
+    "updatedAt": null,
+    "termMonths": 12,
+    "minSlots": 1,
+    "maxSlots": 50
+  },
   "packages": [
     {
       "id": "20000000-0000-0000-0000-000000000101",

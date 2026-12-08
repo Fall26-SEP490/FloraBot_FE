@@ -34,8 +34,14 @@ const workspaceLabels: Record<string, string> = {
 
 export function SiteBrand({ className = 'site-brand', href = '/' }) {
   return (
-    <Link className={className} href={href} aria-label="FloraBot — trang chủ">
-      <Image src="/flora-rose-logo.webp" alt="" width={54} height={64} unoptimized />
+    <Link className={className} href={href}>
+      <Image
+        src="/flora-rose-logo.webp"
+        alt="FloraBot — trang chủ"
+        width={54}
+        height={64}
+        unoptimized
+      />
     </Link>
   );
 }
