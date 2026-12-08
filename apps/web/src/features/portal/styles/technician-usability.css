@@ -675,7 +675,7 @@
   overflow: visible;
   clip-path: none;
   display: block;
-  margin: 0 0 6px;
+  margin: 0;
   font-size: 12px;
   font-weight: 500;
   line-height: 18px;
@@ -687,8 +687,9 @@
   #staff-tasks.technician-task-panel
   .technician-task-toolbar
   > .seller-task-search {
-  flex: 1 1 280px;
-  max-width: 520px;
+  display: grid;
+  gap: 6px;
+  flex: 1 1 240px;
   min-width: 0;
 }
 
@@ -698,16 +699,6 @@
   .technician-task-toolbar
   > .technician-kiosk-filter {
   flex: 0 1 240px;
-  min-width: 190px;
-  margin-left: auto;
-}
-
-.workspace-portal-root.platform-workspace
-  .technician-workspace
-  #staff-tasks.technician-task-panel
-  .technician-task-toolbar
-  .kiosk-filter {
-  display: grid;
   min-width: 0;
 }
 
@@ -1595,7 +1586,6 @@
     .technician-task-toolbar
     > .seller-task-search {
     flex-basis: 100%;
-    max-width: none;
   }
 
   .workspace-portal-root.platform-workspace
@@ -1603,8 +1593,7 @@
     #staff-tasks.technician-task-panel
     .technician-task-toolbar
     > .technician-kiosk-filter {
-    margin-left: 0;
-    flex: 1 1 200px;
+    flex: 1 1 0;
   }
 }
 
@@ -1825,46 +1814,6 @@
 }
 #staff-tasks .technician-task-detail-modal .staff-task-details th:nth-child(4) {
   width: 28%;
-}
-.workspace-portal-root.platform-workspace
-  .technician-workspace
-  #staff-tasks.technician-task-panel
-  .technician-task-toolbar {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(180px, 240px) 44px;
-  align-items: end;
-  gap: 12px;
-}
-.workspace-portal-root.platform-workspace
-  .technician-workspace
-  #staff-tasks.technician-task-panel
-  .technician-task-toolbar
-  > .seller-task-search {
-  max-width: none;
-  width: 100%;
-}
-.workspace-portal-root.platform-workspace
-  .technician-workspace
-  #staff-tasks.technician-task-panel
-  .technician-task-toolbar
-  > .technician-kiosk-filter {
-  margin: 0;
-  width: 100%;
-}
-@media (max-width: 700px) {
-  .workspace-portal-root.platform-workspace
-    .technician-workspace
-    #staff-tasks.technician-task-panel
-    .technician-task-toolbar {
-    grid-template-columns: minmax(0, 1fr) 44px;
-  }
-  .workspace-portal-root.platform-workspace
-    .technician-workspace
-    #staff-tasks.technician-task-panel
-    .technician-task-toolbar
-    > .seller-task-search {
-    grid-column: 1 / -1;
-  }
 }
 /* One reading column: brief, action, evidence/report, then optional history. */
 #staff-tasks .technician-task-detail-modal .technician-drawer-body {

@@ -433,7 +433,10 @@ test.describe('Portal UI Polish Verification - Viewports and A11y', () => {
       );
 
       await page.goto('/technician');
-      await expect(page.getByRole('heading', { level: 1 })).toContainText('Trần Kỹ Thuật');
+      await expect(
+        page.getByRole('heading', { name: 'Công việc kỹ thuật', exact: true, level: 1 }),
+      ).toBeVisible();
+      await expect(page.getByText('Trần Kỹ Thuật', { exact: true })).toBeVisible();
       await expect(page.getByText('Kỹ thuật viên').first()).toBeVisible();
 
       const a11y = await new AxeBuilder({ page })

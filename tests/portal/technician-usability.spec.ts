@@ -45,6 +45,7 @@ async function fixture(page: Page, mode: 'data' | 'empty' | 'error' | 'slow' = '
                 kind: 'INCIDENT',
                 status: 'ASSIGNED',
                 version: 1,
+                kioskId: 'kiosk-a',
                 kioskName: 'Tủ Thủ Đức',
                 address: '219 Nguyễn Văn Tăng',
                 assigneeName: 'Kỹ thuật viên',
@@ -73,6 +74,49 @@ async function fixture(page: Page, mode: 'data' | 'empty' | 'error' | 'slow' = '
   });
   return { writes };
 }
+
+test('Technician task filters fit the desktop and mobile toolbar', async ({ page }) => {
+  await fixture(page);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/technician');
+
+  const search = page.getByRole('searchbox', { name: 'Tìm công việc', exact: true });
+  const kiosk = page.getByRole('combobox', { name: 'Kiosk', exact: true });
+  const reload = page.getByRole('button', { name: 'Tải lại công việc', exact: true });
+  const clear = page.getByRole('button', { name: 'Xóa bộ lọc công việc', exact: true });
+  await search.fill('Thủ Đức');
+  await chooseOption(kiosk, 'kiosk-a');
+  await expect(kiosk).toContainText('Tủ Thủ Đức');
+  await expect(clear).toBeVisible();
+
+  const desktop = await Promise.all(
+    [search, kiosk, reload, clear].map((control) => control.boundingBox()),
+  );
+  for (const [i, box] of desktop.entries()) {
+    expect(box).not.toBeNull();
+    expect(Math.abs(box!.y + box!.height - (desktop[0]!.y + desktop[0]!.height))).toBeLessThan(7);
+    if (i > 0) expect(box!.x).toBeGreaterThan(desktop[i - 1]!.x + desktop[i - 1]!.width);
+  }
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  const mobile = await Promise.all(
+    [search, kiosk, reload, clear].map((control) => control.boundingBox()),
+  );
+  expect(mobile[1]!.y).toBeGreaterThan(mobile[0]!.y + mobile[0]!.height);
+  expect(mobile[2]!.x).toBeGreaterThan(mobile[1]!.x + mobile[1]!.width);
+  expect(mobile[3]!.x + mobile[3]!.width).toBeLessThanOrEqual(390);
+  await clear.click();
+  await expect(search).toHaveValue('');
+  await expect(search).toBeFocused();
+  await expect(kiosk).toContainText('Tất cả kiosk');
+
+  await expect(reload).toBeEnabled();
+  const refreshed = page.waitForResponse(
+    (response) => new URL(response.url()).pathname === '/api/staff/tasks',
+  );
+  await reload.click();
+  await refreshed;
+});
 
 test('Technician opens the kiosk health tab and reads all four slots', async ({
   page,
