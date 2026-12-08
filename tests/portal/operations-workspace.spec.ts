@@ -128,6 +128,47 @@ test('Overview uses backend data, recovers failed reads and opens the correct ap
   expect(writes).toEqual([]);
 });
 
+test('Rental queue keeps the contact action inside its cell at supported widths', async ({
+  page,
+}) => {
+  const writes = await setup(page);
+  await page.route('**/api/operations/kiosk-applications?*', (route) =>
+    route.fulfill({
+      json: { items: [{ ...application, status: 'PAID_REVIEW' }], page: 1, hasMore: false },
+    }),
+  );
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/operations/installations');
+
+  const queue = page.getByRole('table', { name: 'Danh sách hồ sơ thuê kiosk' });
+  const action = queue.getByRole('button', { name: 'Xác nhận liên hệ', exact: true });
+  await expect(action).toBeVisible();
+
+  for (const width of [1440, 1000, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    expect(
+      await action.evaluate((button) => {
+        const cell = button.closest('td')!.getBoundingClientRect();
+        const bounds = button.getBoundingClientRect();
+        const range = document.createRange();
+        range.selectNodeContents(button);
+        const content = range.getBoundingClientRect();
+        return {
+          buttonFits: bounds.left >= cell.left && bounds.right <= cell.right,
+          labelAndIconFit: content.left >= bounds.left && content.right <= bounds.right,
+          pageFits: document.documentElement.scrollWidth <= window.innerWidth,
+        };
+      }),
+      `Rental queue at ${width}px`,
+    ).toEqual({ buttonFits: true, labelAndIconFit: true, pageFits: true });
+  }
+
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await action.click();
+  await expect(page.locator('#installation-detail')).toBeVisible();
+  expect(writes).toEqual([]);
+});
+
 test('Rescheduling preserves the reserved kiosk and validates the time window before POST', async ({
   page,
 }) => {

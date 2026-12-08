@@ -57,7 +57,9 @@ function InstallationListItem({
           aria-controls={isSelected ? 'installation-detail' : undefined}
         >
           <Eye size={16} aria-hidden="true" />
-          {isSelected ? 'Đang xem' : isManager ? managerApplicationAction(item.status) : 'Xem'}
+          <span>
+            {isSelected ? 'Đang xem' : isManager ? managerApplicationAction(item.status) : 'Xem'}
+          </span>
         </Button>
       </td>
     </tr>
