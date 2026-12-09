@@ -99,6 +99,7 @@ export default function SlotMaintenance({
   const [productId, setProductId] = useState('');
   const [reason, setReason] = useState('');
   const [issueReason, setIssueReason] = useState('');
+  const [issueReported, setIssueReported] = useState(false);
   const activeQueryKey = ['slot-maintenance-active', kioskId, slot.id];
   const activeSession = useQuery({
     queryKey: activeQueryKey,
@@ -174,6 +175,7 @@ export default function SlotMaintenance({
       queryClient.setQueryData(['slot-maintenance', kioskId, slot.id, result.id], result);
       queryClient.setQueryData(activeQueryKey, result);
       setSavedSessionId(result.id);
+      setIssueReported(false);
       void queryClient.invalidateQueries({ queryKey: ['seller-kiosk-slots', sellerId, kioskId] });
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: ['products', sellerId] }),
@@ -186,7 +188,7 @@ export default function SlotMaintenance({
         true,
         'POST',
       ),
-    onSuccess: (result) => {
+    onSuccess: (result, variables) => {
       queryClient.setQueryData(['slot-maintenance', kioskId, slot.id, sessionId], result);
       setSavedSessionId(result.id);
       queryClient.setQueryData(
@@ -197,6 +199,7 @@ export default function SlotMaintenance({
         void queryClient.invalidateQueries({ queryKey: ['seller-kiosk-slots', sellerId, kioskId] });
       }
       setIssueReason('');
+      if (variables.step === 'report-issue') setIssueReported(true);
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: ['products', sellerId] }),
   });
@@ -352,6 +355,9 @@ export default function SlotMaintenance({
             </p>
           )}
         </div>
+      )}
+      {issueReported && current?.stage === 'NeedsInspection' && (
+        <p role="status">Đã gửi sự cố cửa/ô tủ đến Manager để theo dõi và phân công kiểm tra.</p>
       )}
       {active &&
         (current.availableActions.includes('report-issue') ||
