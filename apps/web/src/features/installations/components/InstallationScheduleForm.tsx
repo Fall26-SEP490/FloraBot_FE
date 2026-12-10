@@ -47,26 +47,26 @@ export function InstallationScheduleForm({
   const kioskSelectId = useId();
   const scheduleDateId = useId();
   const timeWindowId = useId();
+  const reservedKioskId = appDetail.assignedKioskId;
   const kioskStillAvailable =
     eligibleKiosks.some((kiosk) => kiosk.id === selectedKioskId) ||
-    (appDetail.status === 'SCHEDULED' &&
-      !!appDetail.assignedKioskId &&
-      appDetail.assignedKioskId === selectedKioskId);
+    (!!reservedKioskId && reservedKioskId === selectedKioskId);
 
   return (
     <div className="operations-action-card installation-schedule">
       <span className="installation-eyebrow">Bước 02 · Phân công</span>
       <div className="installation-schedule-header">
         <h3>Xếp lịch lắp đặt</h3>
-        {appDetail.status === 'CONFIRMED' && (
+        {appDetail.status === 'CONFIRMED' && !reservedKioskId && (
           <Button variant="outline" onClick={() => onOpenEnroll(appDetail)}>
             + Tạo tủ theo hồ sơ
           </Button>
         )}
       </div>
       <p>
-        Chọn một kỹ thuật viên đang hoạt động và một tủ kiosk trống có đủ {appDetail.totalSlots} ô.
-        Phân bổ loại ô giữ nguyên theo hồ sơ đã thanh toán.
+        {reservedKioskId
+          ? 'Hồ sơ đã có tủ. Chọn kỹ thuật viên và thời gian lắp đặt.'
+          : `Chọn kỹ thuật viên và tủ trống có đủ ${appDetail.totalSlots} ô theo hồ sơ.`}
       </p>
 
       <div className="form-fields-grid-2 installation-schedule-fields">
@@ -102,32 +102,40 @@ export function InstallationScheduleForm({
 
         <div className="kiosk-form-field">
           <label htmlFor={kioskSelectId}>Tủ kiosk cấp phát</label>
-          <Select
-            id={kioskSelectId}
-            value={kioskStillAvailable ? selectedKioskId : ''}
-            onChange={(e) => onSelectKioskId(e.target.value)}
-          >
-            <option value="">-- Chọn tủ kiosk phù hợp --</option>
-            {appDetail.status === 'SCHEDULED' &&
-              appDetail.assignedKioskId &&
-              !eligibleKiosks.some((k) => k.id === appDetail.assignedKioskId) && (
-                <option value={appDetail.assignedKioskId}>
-                  {appDetail.assignedKioskCode} · Tủ đang phân công cho hồ sơ này
+          {reservedKioskId ? (
+            <input
+              id={kioskSelectId}
+              readOnly
+              value={
+                appDetail.assignedKioskCode ||
+                eligibleKiosks.find((kiosk) => kiosk.id === reservedKioskId)?.code ||
+                reservedKioskId
+              }
+            />
+          ) : (
+            <Select
+              id={kioskSelectId}
+              value={kioskStillAvailable ? selectedKioskId : ''}
+              onChange={(e) => onSelectKioskId(e.target.value)}
+            >
+              <option value="">-- Chọn tủ kiosk phù hợp --</option>
+              {eligibleKiosks.map((k) => (
+                <option key={k.id} value={k.id}>
+                  {k.code} - {k.name} ({k.slotCount} ô: {k.walkInSlots} bán sẵn · {k.preorderSlots}{' '}
+                  đặt trước) [{k.status}]
                 </option>
-              )}
-            {eligibleKiosks.map((k) => (
-              <option key={k.id} value={k.id}>
-                {k.code} - {k.name} ({k.slotCount} ô: {k.walkInSlots} bán sẵn · {k.preorderSlots}{' '}
-                đặt trước) [{k.status}]
-              </option>
-            ))}
-          </Select>
-          {selectedKioskId && !kioskStillAvailable && eligibleKiosksQuery.isSuccess && (
-            <small role="status">
-              Tủ đã chọn không còn khả dụng. Vui lòng chọn lại tủ trước khi lưu.
-            </small>
+              ))}
+            </Select>
           )}
-          {eligibleKiosksQuery.isError && (
+          {!reservedKioskId &&
+            selectedKioskId &&
+            !kioskStillAvailable &&
+            eligibleKiosksQuery.isSuccess && (
+              <small role="status">
+                Tủ đã chọn không còn khả dụng. Vui lòng chọn lại tủ trước khi lưu.
+              </small>
+            )}
+          {!reservedKioskId && eligibleKiosksQuery.isError && (
             <p role="alert" className="kiosk-field-error">
               Không tải được tủ khả dụng.{' '}
               <button type="button" onClick={() => void eligibleKiosksQuery.refetch()}>
@@ -135,7 +143,9 @@ export function InstallationScheduleForm({
               </button>
             </p>
           )}
-          {eligibleKiosksQuery.isPending && <small role="status">Đang tải tủ phù hợp…</small>}
+          {!reservedKioskId && eligibleKiosksQuery.isPending && (
+            <small role="status">Đang tải tủ phù hợp…</small>
+          )}
           {eligibleKiosksQuery.isSuccess &&
             eligibleKiosks.length === 0 &&
             !appDetail.assignedKioskId && (

@@ -2,6 +2,7 @@ import { validSlotDemand } from '../kiosk-pricing/kiosk-pricing';
 import { parseAndValidateCoordinate } from '../installations/installations.utils';
 const PHONE_REGEX = /^(0[35789][0-9]{8}|\+84[35789][0-9]{8})$/;
 const EMAIL_REGEX = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+import type { KioskRentalOffer } from '../installations/installations.types';
 import type { KioskApplicationFormDraft, KioskValidationResult } from './onboarding.types';
 
 export function validateKioskApplicationDraft(
@@ -14,30 +15,8 @@ export function validateKioskApplicationDraft(
   if (!Number.isInteger(draft.pricingVersion) || draft.pricingVersion < 1)
     errors.slots = 'Vui lòng tải và xác nhận bảng giá trước khi gửi.';
 
-  const trimmedShopName = draft.shopName.trim();
-  if (!draft.additional && !trimmedShopName) {
-    errors.shopName = 'Vui lòng nhập tên shop hoa.';
-  } else if (!draft.additional && trimmedShopName.length < 2) {
-    errors.shopName = 'Tên shop phải có ít nhất 2 ký tự.';
-  } else if (trimmedShopName.length > 120) {
-    errors.shopName = 'Tên shop không được vượt quá 120 ký tự.';
-  }
-
-  const trimmedPhone = draft.phone.trim();
-  if (!draft.additional && !trimmedPhone) {
-    errors.phone = 'Vui lòng nhập số điện thoại kinh doanh.';
-  } else if (!draft.additional && !PHONE_REGEX.test(trimmedPhone)) {
-    errors.phone = 'Số điện thoại không đúng định dạng Việt Nam (ví dụ: 0901234567).';
-  }
-
-  const trimmedEmail = draft.contactEmail.trim();
-  if (!draft.additional && !trimmedEmail) {
-    errors.contactEmail = 'Vui lòng nhập email liên hệ công việc.';
-  } else if (!draft.additional && !EMAIL_REGEX.test(trimmedEmail)) {
-    errors.contactEmail = 'Email không đúng định dạng.';
-  } else if (trimmedEmail.length > 254) {
-    errors.contactEmail = 'Email không được vượt quá 254 ký tự.';
-  }
+  const { errors: contactErrors, contact } = validateKioskRentalContact(draft);
+  Object.assign(errors, contactErrors);
 
   const trimmedAddress = draft.installationAddress.trim();
   if (!trimmedAddress) {
@@ -61,6 +40,63 @@ export function validateKioskApplicationDraft(
       !draft.latInput.trim() || !draft.lonInput.trim()
         ? 'Chưa ghim vị trí lắp đặt. Chọn địa chỉ gợi ý hoặc ghim trên bản đồ.'
         : latResult.error || lonResult.error || 'Vị trí ghim chưa hợp lệ.';
+  }
+
+  const isValid = Object.keys(errors).length === 0;
+
+  return {
+    isValid,
+    errors,
+    sanitizedPayload: isValid
+      ? {
+          ...contact,
+          walkInSlots: draft.walkInSlots,
+          preorderSlots: draft.preorderSlots,
+          pricingVersion: draft.pricingVersion,
+          installationAddress: trimmedAddress,
+          latitude: latResult.value!,
+          longitude: lonResult.value!,
+        }
+      : null,
+  };
+}
+
+export function validateKioskRentalContact(
+  draft: Pick<
+    KioskApplicationFormDraft,
+    | 'additional'
+    | 'shopName'
+    | 'phone'
+    | 'contactEmail'
+    | 'bankName'
+    | 'bankHolder'
+    | 'bankAccountNumber'
+  >,
+) {
+  const errors: Record<string, string> = {};
+  const trimmedShopName = draft.shopName.trim();
+  if (!draft.additional && !trimmedShopName) {
+    errors.shopName = 'Vui lòng nhập tên shop hoa.';
+  } else if (!draft.additional && trimmedShopName.length < 2) {
+    errors.shopName = 'Tên shop phải có ít nhất 2 ký tự.';
+  } else if (trimmedShopName.length > 120) {
+    errors.shopName = 'Tên shop không được vượt quá 120 ký tự.';
+  }
+
+  const trimmedPhone = draft.phone.trim();
+  if (!draft.additional && !trimmedPhone) {
+    errors.phone = 'Vui lòng nhập số điện thoại kinh doanh.';
+  } else if (!draft.additional && !PHONE_REGEX.test(trimmedPhone)) {
+    errors.phone = 'Số điện thoại không đúng định dạng Việt Nam (ví dụ: 0901234567).';
+  }
+
+  const trimmedEmail = draft.contactEmail.trim();
+  if (!draft.additional && !trimmedEmail) {
+    errors.contactEmail = 'Vui lòng nhập email liên hệ công việc.';
+  } else if (!draft.additional && !EMAIL_REGEX.test(trimmedEmail)) {
+    errors.contactEmail = 'Email không đúng định dạng.';
+  } else if (trimmedEmail.length > 254) {
+    errors.contactEmail = 'Email không được vượt quá 254 ký tự.';
   }
 
   const trimmedBankName = draft.bankName.trim();
@@ -88,26 +124,25 @@ export function validateKioskApplicationDraft(
     errors.bankAccountNumber = 'Số tài khoản chỉ bao gồm chữ số hoặc chữ cái không dấu.';
   }
 
-  const isValid = Object.keys(errors).length === 0;
-
   return {
-    isValid,
     errors,
-    sanitizedPayload: isValid
-      ? {
-          walkInSlots: draft.walkInSlots,
-          preorderSlots: draft.preorderSlots,
-          pricingVersion: draft.pricingVersion,
-          shopName: trimmedShopName,
-          phone: trimmedPhone,
-          contactEmail: trimmedEmail,
-          installationAddress: trimmedAddress,
-          latitude: latResult.value!,
-          longitude: lonResult.value!,
-          bankName: trimmedBankName,
-          bankHolder: trimmedBankHolder,
-          bankAccountNumber: trimmedAccountNumber,
-        }
-      : null,
+    contact: {
+      shopName: trimmedShopName,
+      phone: trimmedPhone,
+      contactEmail: trimmedEmail,
+      bankName: trimmedBankName,
+      bankHolder: trimmedBankHolder,
+      bankAccountNumber: trimmedAccountNumber,
+    },
   };
+}
+
+export function rentalOfferTerms(offer: KioskRentalOffer) {
+  return JSON.stringify([
+    offer.id,
+    offer.address,
+    offer.walkInSlots,
+    offer.preorderSlots,
+    offer.annualRentalPrice,
+  ]);
 }

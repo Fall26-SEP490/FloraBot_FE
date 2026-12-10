@@ -12,6 +12,18 @@ const pricing = {
   minSlots: 1,
   maxSlots: 50,
 };
+const kiosk = {
+  id: 'kiosk-1',
+  code: 'K-TEST',
+  name: 'Tủ kiểm thử',
+  address: '123 Nguyễn Huệ',
+  region: 'HCM',
+  status: 'OFFLINE',
+  totalSlots: 4,
+  walkInSlots: 2,
+  preorderSlots: 2,
+  annualRentalPrice: 440000,
+};
 const application = {
   id: 'app-slot-1',
   customerId: 'user-slot-1',
@@ -44,6 +56,7 @@ const application = {
 async function setup(page: Page, role = 'CUSTOMER') {
   const state = {
     pricing: { ...pricing },
+    offers: [kiosk],
     current: null as Record<string, unknown> | null,
     writes: [] as { path: string; body: Record<string, unknown> }[],
     conflict: false,
@@ -62,6 +75,38 @@ async function setup(page: Page, role = 'CUSTOMER') {
           role,
           sellerId: role === 'SELLER' ? 'seller-1' : null,
           sellerStatus: 'ACTIVE',
+        },
+      });
+    if (path === '/api/kiosk-rental-inventory') return route.fulfill({ json: state.offers });
+    if (path === '/api/me/shop') return route.fulfill({ json: { shopName: 'Shop kiểm thử' } });
+    if (path === '/api/sellers/seller-1/bank')
+      return route.fulfill({
+        json: {
+          status: 'READY',
+          bankName: 'MB Bank',
+          holder: 'NGUYEN VAN A',
+          accountSuffix: '0123',
+        },
+      });
+    if (path.endsWith('/esp32-config/download'))
+      return route.fulfill({
+        contentType: 'text/x-c++hdr',
+        headers: { 'content-disposition': 'attachment; filename=config.local.h' },
+        body: '// Synthetic test configuration',
+      });
+    if (path.endsWith('/esp32-config'))
+      return route.fulfill({
+        json: {
+          kioskId: kiosk.id,
+          kioskCode: kiosk.code,
+          status: 'OFFLINE',
+          hardwareId: 'TEST-HARDWARE',
+          mqttClientId: 'esp32-TEST-HARDWARE',
+          firmwareMqttClientId: 'esp32-TEST-HARDWARE',
+          mqttClientIdsMatch: true,
+          canDownload: true,
+          requiresReauthentication: true,
+          provisioning: { state: 'READY', attempts: 1 },
         },
       });
     if (path === '/api/kiosk-packages') return route.fulfill({ json: state.pricing });
@@ -86,15 +131,13 @@ async function setup(page: Page, role = 'CUSTOMER') {
         });
       if (state.conflict) {
         state.conflict = false;
-        state.pricing = { ...state.pricing, version: 2, walkInAnnualPrice: 200000 };
+        state.offers = [{ ...kiosk, annualRentalPrice: 580000 }];
         return route.fulfill({ status: 409, json: { detail: 'Bảng giá đã thay đổi.' } });
       }
       state.current = {
         ...application,
-        pricingVersion: state.pricing.version,
-        annualFee:
-          Number(req.postDataJSON().walkInSlots) * state.pricing.walkInAnnualPrice +
-          Number(req.postDataJSON().preorderSlots) * state.pricing.preorderAnnualPrice,
+        pricingMode: 'KIOSK_FIXED',
+        annualFee: state.offers[0]?.annualRentalPrice ?? 440000,
       };
       return route.fulfill({ status: 201, json: state.current });
     }
@@ -117,158 +160,170 @@ async function setup(page: Page, role = 'CUSTOMER') {
     if (path === '/api/operations/technicians') return route.fulfill({ json: [] });
     return route.fulfill({ json: [] });
   });
-  await page.route('**/rsapi.goong.io/Place/AutoComplete**', (route) =>
-    route.fulfill({
-      json: {
-        status: 'OK',
-        predictions: [
-          {
-            place_id: 'place-1',
-            description: '123 Nguyễn Huệ',
-            structured_formatting: { main_text: '123 Nguyễn Huệ', secondary_text: 'TP.HCM' },
-          },
-        ],
-      },
-    }),
-  );
-  await page.route('**/rsapi.goong.io/Place/Detail**', (route) =>
-    route.fulfill({
-      json: {
-        status: 'OK',
-        result: {
-          formatted_address: '123 Nguyễn Huệ',
-          geometry: { location: { lat: 10.77, lng: 106.7 } },
-        },
-      },
-    }),
-  );
   return state;
 }
-async function address(page: Page) {
-  await page.getByRole('combobox', { name: /Địa chỉ lắp đặt cụ thể/ }).fill('123 Nguyễn Huệ');
-  await page.getByRole('option', { name: /123 Nguyễn Huệ/ }).click();
+async function chooseOffer(page: Page) {
+  await page.getByRole('radio', { name: /K-TEST/ }).check();
+  await page.getByRole('checkbox', { name: 'Tôi đã kiểm tra tủ và phí thuê.' }).check();
 }
 
 for (const width of [390, 1440]) {
-  test(`Customer selects allocation, reviews fee and sends server-priced application at ${width}`, async ({
+  test(`Customer selects a priced kiosk and submits the kiosk ID at ${width}px`, async ({
     page,
-  }, info) => {
+  }) => {
+    await page.setViewportSize({ width, height: 920 });
     const state = await setup(page);
-    await page.setViewportSize({ width, height: 900 });
     await page.goto('/thue-kiosk');
-    await page.getByLabel('Ô bán sẵn (Walk-in)', { exact: true }).fill('2');
-    await page.getByLabel('Ô đặt trước (Pre-order)', { exact: true }).fill('2');
-    await expect(page.locator('.slot-demand-total').first()).toContainText('440.000');
-    await expect(page.getByRole('button', { name: 'Nộp hồ sơ thuê kiosk' })).toBeDisabled();
+    await chooseOffer(page);
     await page.getByLabel('Tên shop hoa').fill('Shop kiểm thử');
     await page.getByLabel('Số điện thoại kinh doanh').fill('0901234567');
     await page.getByLabel('Email liên hệ công việc').fill('shop@example.com');
-    await chooseVietnamBank(page, 'Tên ngân hàng', 'MB Bank', 'Quân đội');
-    await page.getByLabel('Tên chủ tài khoản').fill('NGUYEN VAN A');
-    await page.getByLabel('Số tài khoản ngân hàng').fill('00123');
-    await address(page);
-    await page.getByRole('checkbox', { name: /Tôi đã kiểm tra số ô/ }).check();
+    await chooseVietnamBank(page, 'Tên ngân hàng', 'VCB', 'Ngoại thương Việt Nam');
+    await page.getByLabel(/chủ tài khoản/i).fill('NGUYEN VAN A');
+    await page.getByLabel(/số tài khoản/i).fill('00123456789');
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true,
     );
-    expect(
-      (await new AxeBuilder({ page }).include('.kiosk-onboarding-container').analyze()).violations,
-    ).toEqual([]);
-    await page.screenshot({
-      path: info.outputPath(`customer-slot-demand-${width}.png`),
-      fullPage: true,
-    });
+    const violations = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
+    expect(violations.violations).toEqual([]);
     await page.getByRole('button', { name: 'Nộp hồ sơ thuê kiosk' }).click();
-    await expect(page.getByRole('heading', { name: 'Hồ sơ thuê: Shop kiểm thử' })).toBeVisible();
-    expect(state.writes[0].body).toMatchObject({
-      walkInSlots: 2,
-      preorderSlots: 2,
-      pricingVersion: 1,
-      bankAccountNumber: '00123',
+    await expect.poll(() => state.writes.length).toBe(1);
+    expect(state.writes[0]).toMatchObject({
+      path: '/api/member/kiosk-applications',
+      body: { kioskId: kiosk.id, shopName: 'Shop kiểm thử' },
     });
-    expect(state.writes[0].body).not.toHaveProperty('packageId');
-    expect(state.writes[0].body).not.toHaveProperty('annualFee');
-    await expect(page.locator('.kiosk-application-status-panel')).toContainText('440.000');
+    expect(state.writes[0].body).not.toHaveProperty('pricingVersion');
+    expect(state.writes[0].body).not.toHaveProperty('latitude');
   });
 }
 
-test('Seller additional rental sends only location and demand, requires review again after price conflict', async ({
+test('Seller sends only the kiosk ID and must confirm again after an offer conflict', async ({
   page,
 }) => {
   const state = await setup(page, 'SELLER');
   state.conflict = true;
   await page.goto('/thue-kiosk');
-  await expect(page.getByLabel('Tên shop hoa')).toHaveCount(0);
-  await address(page);
-  await page.getByRole('checkbox', { name: /Tôi đã kiểm tra số ô/ }).check();
-  await page.getByRole('button', { name: 'Nộp hồ sơ thuê kiosk' }).click();
-  await expect(page.getByRole('checkbox', { name: /Tôi đã kiểm tra số ô/ })).not.toBeChecked();
-  await expect(page.getByRole('button', { name: 'Nộp hồ sơ thuê kiosk' })).toBeDisabled();
-  expect(state.writes).toHaveLength(1);
-  await expect(page.locator('.slot-demand-total').first()).toContainText('200.000');
-  await page.getByRole('checkbox', { name: /Tôi đã kiểm tra số ô/ }).check();
-  await page.getByRole('button', { name: 'Nộp hồ sơ thuê kiosk' }).click();
-  await expect(page.getByRole('heading', { name: 'Hồ sơ thuê: Shop kiểm thử' })).toBeVisible();
-  expect(state.writes[1]).toEqual({
-    path: '/api/me/kiosk-applications',
-    body: {
-      installationAddress: '123 Nguyễn Huệ',
-      latitude: 10.77,
-      longitude: 106.7,
-      walkInSlots: 1,
-      preorderSlots: 0,
-      pricingVersion: 2,
-    },
-  });
+  await chooseOffer(page);
+  const submit = page.getByRole('button', { name: 'Nộp hồ sơ thuê kiosk' });
+  await submit.click();
+  await expect(page.getByRole('radio', { name: /580.000/ })).toBeVisible();
+  await expect(submit).toBeDisabled();
+  await chooseOffer(page);
+  await submit.click();
+  await expect.poll(() => state.writes.length).toBe(2);
+  expect(state.writes.map((write) => write.body)).toEqual([
+    { kioskId: kiosk.id },
+    { kioskId: kiosk.id },
+  ]);
+  expect(state.writes.every((write) => write.path === '/api/me/kiosk-applications')).toBe(true);
 });
 
-test('Unconfigured pricing prevents application submission', async ({ page }) => {
-  await setup(page);
-  await page.route('**/api/kiosk-packages', (route) =>
-    route.fulfill({
-      json: {
-        ...pricing,
-        configured: false,
-        version: 0,
-        walkInAnnualPrice: null,
-        preorderAnnualPrice: null,
-        updatedAt: null,
-      },
-    }),
-  );
+test('An empty rental inventory prevents submission', async ({ page }) => {
+  const state = await setup(page);
+  state.offers = [];
   await page.goto('/thue-kiosk');
-  await expect(page.getByText(/Chưa có bảng giá/)).toBeVisible();
+  await expect(page.getByText('Hiện chưa có tủ mở cho thuê.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Nộp hồ sơ thuê kiosk' })).toBeDisabled();
-  await expect(page.getByRole('checkbox', { name: /Tôi xác nhận/ })).toHaveCount(0);
 });
 
-test('Manager sets two prices and enrolls a kiosk tied to confirmed application without editable counts', async ({
+test('Manager creates a rental kiosk and can download configuration or open USB provisioning', async ({
   page,
-}, info) => {
+}) => {
   const state = await setup(page, 'OPERATIONS_MANAGER');
   await page.goto('/operations/installations');
-  await page.locator('.kiosk-pricing-settings > summary').click();
-  await page.getByLabel('Đơn giá 1 ô / năm (đ/ô/năm)').fill('150000');
-  await page.getByRole('button', { name: 'Lưu bảng giá', exact: true }).click();
+  await page.getByRole('button', { name: 'Tạo kiosk mới' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Tạo kiosk cho thuê' });
+  await dialog.getByLabel('Mã tủ (Code)').fill(kiosk.code);
+  await dialog.getByLabel('Tên tủ').fill(kiosk.name);
+  await dialog.getByLabel('Hardware ID').fill('TEST-HARDWARE');
+  await dialog.getByLabel('Địa chỉ kiosk').fill(kiosk.address);
+  await dialog.getByLabel('Vĩ độ').fill('10.77');
+  await dialog.getByLabel('Kinh độ').fill('106.7');
+  await dialog.getByLabel('Giá thuê cả tủ trong 12 tháng (đ)').fill('440000');
+  await dialog.getByRole('button', { name: 'Tạo tủ trong kho' }).click();
   await expect.poll(() => state.writes.length).toBe(1);
-  expect(state.writes[0].body).toEqual({
-    annualSlotPrice: 150000,
-    expectedVersion: 1,
+  expect(state.writes[0]).toMatchObject({
+    path: '/api/operations/kiosks/enroll',
+    body: {
+      code: kiosk.code,
+      address: kiosk.address,
+      latitude: 10.77,
+      longitude: 106.7,
+      walkInSlots: 2,
+      preorderSlots: 2,
+      annualRentalPrice: 440000,
+    },
   });
-  await page.getByRole('row').filter({ hasText: 'Shop kiểm thử' }).getByRole('button').click();
-  await expect.poll(() => state.eligibleQuery).toBe('?applicationId=app-slot-1');
-  await page.getByRole('button', { name: '+ Tạo tủ theo hồ sơ' }).click();
-  const dialog = page.getByRole('dialog', { name: 'Đăng ký thiết bị kiosk mới' });
-  await expect(dialog).toContainText('2 ô Walk-in · 2 ô Pre-order');
-  await expect(dialog.locator('input[type=number]')).toHaveCount(0);
-  await dialog.getByLabel('Mã tủ (Code) *').fill('K-TEST');
-  await dialog.getByLabel('Tên tủ *').fill('Tủ kiểm thử');
-  await dialog.getByLabel('Hardware ID (Serial) *').fill('TEST-HARDWARE');
-  await page.screenshot({ path: info.outputPath('manager-enroll-allocation.png') });
-  await dialog.getByRole('button', { name: 'Đăng ký thiết bị (OFFLINE)' }).click();
-  await expect.poll(() => state.writes.length).toBe(2);
-  expect(state.writes[1].body).toMatchObject({ applicationId: 'app-slot-1' });
-  expect(state.writes[1].body).not.toHaveProperty('slotCount');
-  expect(state.writes[1].body).not.toHaveProperty('walkInSlots');
-  expect(state.writes[1].body).not.toHaveProperty('preorderSlots');
+  expect(state.writes[0].body).not.toHaveProperty('applicationId');
+  await page.getByRole('button', { name: /Đóng bảng này/ }).click();
+  await expect(page.getByRole('button', { name: 'Nạp qua USB' })).toBeVisible();
+  await page.getByRole('button', { name: 'Tải cấu hình ESP32' }).click();
+  await page.getByLabel('Mật khẩu hiện tại').fill('test-password-only');
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: /Xác thực và tải/ }).click();
+  expect((await download).suggestedFilename()).toBe('config.local.h');
+  await page.getByRole('button', { name: 'Nạp qua USB' }).click();
+  await expect(page.getByRole('heading', { name: 'Nạp ESP32 qua USB' })).toBeVisible();
+});
+
+test('Manager edits the existing inventory offer and cannot reduce slot capacity', async ({
+  page,
+}) => {
+  await setup(page, 'OPERATIONS_MANAGER');
+  let stock = {
+    ...kiosk,
+    latitude: 10.77,
+    longitude: 106.7,
+    availableForRent: true,
+    canEdit: true,
+  };
+  const writes: unknown[] = [];
+  await page.route('**/api/operations/kiosks/rental-inventory', (route) =>
+    route.fulfill({
+      json: [stock, { ...stock, id: 'reserved', code: 'K-RESERVED', canEdit: false }],
+    }),
+  );
+  await page.route(`**/api/operations/kiosks/${kiosk.id}`, async (route) => {
+    expect(route.request().method()).toBe('PUT');
+    const body = route.request().postDataJSON();
+    writes.push(body);
+    if (writes.length === 1)
+      return route.fulfill({ status: 409, json: { detail: 'Tủ đang được giữ chỗ.' } });
+    stock = { ...stock, ...body, totalSlots: body.walkInSlots + body.preorderSlots };
+    return route.fulfill({ json: stock });
+  });
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/operations/installations');
+  await page.getByRole('button', { name: 'Quản lý kho', exact: true }).click();
+  const inventory = page.getByRole('dialog', { name: 'Kho kiosk cho thuê' });
+  await expect(inventory.getByRole('button', { name: 'Sửa tủ K-RESERVED' })).toBeDisabled();
+  await inventory.getByRole('button', { name: `Sửa tủ ${kiosk.code}` }).click();
+  const edit = page.getByRole('dialog', { name: 'Sửa kiosk cho thuê' });
+  await expect(edit.getByLabel('Tên tủ')).toHaveValue(kiosk.name);
+  await expect(edit.getByLabel('Vĩ độ')).toHaveValue('10.77');
+  await edit.getByLabel('Tên tủ').fill('Kiosk cập nhật');
+  await edit.getByLabel('Số ô bán sẵn').fill('0');
+  await edit.getByRole('button', { name: 'Lưu thay đổi' }).click();
+  await expect(edit.getByRole('alert')).toContainText('Tổng số ô phải từ');
+  expect(writes).toHaveLength(0);
+  await edit.getByLabel('Số ô bán sẵn').fill('4');
+  await edit.getByLabel('Giá thuê cả tủ trong 12 tháng (đ)').fill('1500000');
+  await edit.getByRole('button', { name: 'Lưu thay đổi' }).click();
+  await expect(edit.getByRole('alert')).toHaveText('Tủ đang được giữ chỗ.');
+  await expect(edit.getByLabel('Tên tủ')).toHaveValue('Kiosk cập nhật');
+  await edit.getByRole('button', { name: 'Lưu thay đổi' }).click();
+  await expect(inventory.getByText('Kiosk cập nhật', { exact: true }).first()).toBeVisible();
+  const row = inventory.getByRole('row').filter({ hasText: kiosk.code });
+  await expect(row).toContainText(`${4 + kiosk.preorderSlots} ô`);
+  expect(writes[1]).toEqual({
+    name: 'Kiosk cập nhật',
+    address: kiosk.address,
+    region: kiosk.region,
+    latitude: 10.77,
+    longitude: 106.7,
+    walkInSlots: 4,
+    preorderSlots: kiosk.preorderSlots,
+    annualRentalPrice: 1500000,
+  });
 });

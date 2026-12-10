@@ -258,39 +258,31 @@ function Esp32ConfigurationBody({ scope: role, resourceId, actorId }: PanelProps
             {busy === 'provision' ? 'Đang gửi…' : 'Thử cấp lại'}
           </Button>
         )}
-        {role === 'technician' &&
-          canDownload &&
-          data?.mqttClientIdsMatch &&
-          !showPassword &&
-          !showUsb && (
-            <Button type="button" disabled={!!busy} onClick={() => setShowUsb(true)}>
-              Nạp qua USB
-            </Button>
-          )}
+        {privileged && canDownload && data?.mqttClientIdsMatch && !showPassword && !showUsb && (
+          <Button type="button" disabled={!!busy} onClick={() => setShowUsb(true)}>
+            Nạp qua USB
+          </Button>
+        )}
         {canDownload && !showPassword && !showUsb && (
           <Button type="button" disabled={!!busy} onClick={() => setShowPassword(true)}>
             Tải cấu hình ESP32
           </Button>
         )}
-        {role === 'technician' &&
-          data &&
-          !config.isError &&
-          !accessLost &&
-          !showPassword &&
-          !showUsb && (
-            <Button asChild variant="outline">
-              <a href="/downloads/FloraBot-ESP32-Windows-UI-20261127.zip" download>
-                Tải app Windows
-              </a>
-            </Button>
-          )}
+        {privileged && data && !config.isError && !accessLost && !showPassword && !showUsb && (
+          <Button asChild variant="outline">
+            <a href="/downloads/FloraBot-ESP32-Windows-UI-20261127.zip" download>
+              Tải app Windows
+            </a>
+          </Button>
+        )}
       </div>
-      {role === 'technician' && canDownload && data?.mqttClientIdsMatch && showUsb && (
+      {privileged && canDownload && data?.mqttClientIdsMatch && showUsb && (
         <Esp32UsbProvisioner
           key={data.hardwareId}
           path={path}
           hardwareId={data.hardwareId}
           onClose={() => setShowUsb(false)}
+          onHeartbeat={() => void config.refetch()}
         />
       )}
       {canDownload && showPassword && (

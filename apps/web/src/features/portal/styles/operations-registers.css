@@ -1,6 +1,6 @@
 .installation-inventory-modal .inventory-filters {
   display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(120px, 1fr);
+  grid-template-columns: minmax(0, 2fr) minmax(120px, 1fr) auto;
   align-items: end;
   gap: 16px;
   margin-bottom: 18px;
@@ -12,17 +12,9 @@
 .installation-inventory-modal .workspace-table {
   margin-block: 14px;
 }
-.available-kiosk-table th:nth-child(1) {
-  width: 38%;
-}
-.available-kiosk-table th:nth-child(2) {
-  width: 12%;
-}
-.available-kiosk-table th:nth-child(3) {
-  width: 20%;
-}
-.available-kiosk-table th:nth-child(4) {
-  width: 30%;
+.available-kiosk-table td small {
+  display: block;
+  margin-top: 0.25rem;
 }
 .available-kiosk-table code {
   display: block;
@@ -119,9 +111,11 @@
     overflow-x: auto;
   }
   .operations-termination-table,
-  .operations-recovery-table,
-  .available-kiosk-table {
+  .operations-recovery-table {
     min-width: 600px;
+  }
+  .installation-inventory-modal .available-kiosk-table {
+    min-width: 0;
   }
 }
 

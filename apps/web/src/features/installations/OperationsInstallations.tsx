@@ -2,10 +2,9 @@
 
 import { useCallback, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
-import ManagerKioskPricing from '../kiosk-pricing/ManagerKioskPricing';
 import { Esp32ConfigurationPanel } from '../kiosk-management/Esp32ConfigurationPanel';
 import { Modal } from '@/shared/components/Modal';
-import { Check, CircleAlert } from '@florabot/ui';
+import { Button, Check, CircleAlert } from '@florabot/ui';
 import { queryClient, type Session } from '@/shared/lib/api';
 import type {
   EnrollKioskResponse,
@@ -85,6 +84,14 @@ export default function OperationsInstallations({ session }: OperationsInstallat
     }
   };
 
+  const openInventoryCreate = () => {
+    setInventoryModalOpen(false);
+    setEnrollApplication(null);
+    setEnrollSuccess(null);
+    setEnrolledKioskId(null);
+    setEnrollModalOpen(true);
+  };
+
   const handleSelectApp = (id: string | null, triggerButton: HTMLButtonElement) => {
     lastDetailTrigger.current = triggerButton;
     setSelectedAppId(id);
@@ -97,7 +104,20 @@ export default function OperationsInstallations({ session }: OperationsInstallat
 
   return (
     <div className="operations-installations-view">
-      {isManager && <ManagerKioskPricing />}
+      {isManager && (
+        <div className="installation-schedule-header">
+          <div>
+            <h2>Kho kiosk cho thuê</h2>
+            <p>Tạo tủ, định giá năm và chuẩn bị ESP32 trước khi bàn giao.</p>
+          </div>
+          <div className="kiosk-modal-actions">
+            <Button variant="outline" onClick={() => setInventoryModalOpen(true)}>
+              Quản lý kho
+            </Button>
+            <Button onClick={openInventoryCreate}>Tạo kiosk mới</Button>
+          </div>
+        </div>
+      )}
       {!isManager && (
         <div role="status" className="installation-readonly-notice">
           <CircleAlert size={18} aria-hidden="true" />
@@ -183,6 +203,7 @@ export default function OperationsInstallations({ session }: OperationsInstallat
       <AvailableKiosksModal
         open={inventoryModalOpen}
         onClose={() => setInventoryModalOpen(false)}
+        onCreate={openInventoryCreate}
         session={session}
       />
 

@@ -4,92 +4,24 @@ import { chooseVietnamBank } from '../fixtures/vietnam-bank';
 import AxeBuilder from '@axe-core/playwright';
 import { mockPayos } from './payos.fixture';
 
-const packagesMock = {
-  walkInAnnualPrice: 5000,
-  preorderAnnualPrice: 5000,
-  version: 1,
-  configured: true,
-  updatedAt: '2026-11-04T03:00:00Z',
-  termMonths: 12,
-  minSlots: 1,
-  maxSlots: 50,
-};
-
 test.describe('Annual Kiosk Onboarding Workflow Tests', () => {
-  test('Customer application: package catalog, Goong address suggestions, GPS overlay, coordinate validation, submit, and status timeline', async ({
+  test('Customer application: choose a kiosk, submit, verify payment and request a refund', async ({
     page,
   }) => {
     let currentApp: Record<string, unknown> | null = null;
     let paymentLinkAttempts = 0;
     let submittedPayload: Record<string, unknown> | null = null;
-    let autocompleteMode: 'ok' | 'empty' | 'error' = 'ok';
-    let autocompleteDelayMs = 0;
-
-    await page.route(/rsapi\.goong\.io\/Place\/AutoComplete/, async (route) => {
-      if (autocompleteDelayMs > 0) {
-        await new Promise((resolve) => setTimeout(resolve, autocompleteDelayMs));
-      }
-      if (autocompleteMode === 'error') {
-        return route.fulfill({ status: 500, json: { status: 'UNKNOWN_ERROR' } });
-      }
-      if (autocompleteMode === 'empty') {
-        return route.fulfill({ status: 200, json: { status: 'ZERO_RESULTS', predictions: [] } });
-      }
-      return route.fulfill({
-        status: 200,
-        json: {
-          status: 'OK',
-          predictions: [
-            {
-              place_id: 'goong-place-1',
-              description: '123 Nguyễn Huệ, Bến Nghé, Quận 1, TP.HCM',
-              structured_formatting: {
-                main_text: '123 Nguyễn Huệ',
-                secondary_text: 'Bến Nghé, Quận 1, TP.HCM',
-              },
-            },
-            {
-              place_id: 'goong-place-2',
-              description: '125 Nguyễn Huệ, Bến Nghé, Quận 1, TP.HCM',
-              structured_formatting: {
-                main_text: '125 Nguyễn Huệ',
-                secondary_text: 'Bến Nghé, Quận 1, TP.HCM',
-              },
-            },
-          ],
-        },
-      });
-    });
-
-    await page.route(/rsapi\.goong\.io\/Place\/Detail/, async (route) => {
-      const placeId = new URL(route.request().url()).searchParams.get('place_id');
-      if (placeId === 'goong-place-2') {
-        return route.fulfill({
-          status: 200,
-          json: {
-            status: 'OK',
-            result: {
-              place_id: 'goong-place-2',
-              name: '125 Nguyễn Huệ',
-              formatted_address: '125 Nguyễn Huệ, Bến Nghé, Quận 1, TP.HCM',
-              geometry: { location: { lat: 10.775123, lng: 106.701456 } },
-            },
-          },
-        });
-      }
-      return route.fulfill({
-        status: 200,
-        json: {
-          status: 'OK',
-          result: {
-            place_id: 'goong-place-1',
-            name: '123 Nguyễn Huệ',
-            formatted_address: '123 Nguyễn Huệ, Bến Nghé, Quận 1, TP.HCM',
-            geometry: { location: { lat: 10.776889, lng: 106.700806 } },
-          },
-        },
-      });
-    });
+    const offer = {
+      id: 'kiosk-rental-1',
+      name: 'Kiosk Nguyễn Huệ',
+      code: 'K-HCM-01',
+      address: '123 Nguyễn Huệ, TP.HCM',
+      status: 'OFFLINE',
+      totalSlots: 2,
+      walkInSlots: 1,
+      preorderSlots: 1,
+      annualRentalPrice: 10000,
+    };
 
     await page.route('**/api/**', async (route) => {
       const url = new URL(route.request().url());
@@ -108,9 +40,7 @@ test.describe('Annual Kiosk Onboarding Workflow Tests', () => {
         });
       }
 
-      if (path === '/api/kiosk-packages') {
-        return route.fulfill({ json: packagesMock });
-      }
+      if (path === '/api/kiosk-rental-inventory') return route.fulfill({ json: [offer] });
 
       if (path === '/api/member/kiosk-applications/current') {
         if (!currentApp) {
@@ -125,8 +55,9 @@ test.describe('Annual Kiosk Onboarding Workflow Tests', () => {
         currentApp = {
           id: 'app-999',
           customerId: 'cust-101',
-          packageId: body.packageId,
-          packageName: 'Trial',
+          packageName: 'Kiosk K-HCM-01',
+          pricingMode: 'KIOSK_FIXED',
+          assignedKioskId: offer.id,
           annualFee: 10000,
           walkInSlots: 1,
           preorderSlots: 1,
@@ -134,9 +65,7 @@ test.describe('Annual Kiosk Onboarding Workflow Tests', () => {
           shopName: body.shopName,
           phone: body.phone,
           contactEmail: body.contactEmail,
-          installationAddress: body.installationAddress,
-          latitude: body.latitude,
-          longitude: body.longitude,
+          installationAddress: offer.address,
           bankName: body.bankName,
           bankHolder: body.bankHolder,
           bankAccountSuffix: body.bankAccountNumber.slice(-4),
@@ -195,7 +124,7 @@ test.describe('Annual Kiosk Onboarding Workflow Tests', () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/thue-kiosk');
 
-    await expect(page.getByRole('heading', { name: 'Chọn số ô muốn thuê' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Chọn kiosk cho thuê' })).toBeVisible();
 
     // Accessibility check on catalog & form
     const a11yResult = await new AxeBuilder({ page })
@@ -205,9 +134,8 @@ test.describe('Annual Kiosk Onboarding Workflow Tests', () => {
       .analyze();
     expect(a11yResult.violations).toEqual([]);
 
-    // Select Trial package
-    await page.getByLabel('Ô đặt trước (Pre-order)', { exact: true }).fill('1');
-    await page.getByRole('checkbox', { name: /Tôi đã kiểm tra số ô/ }).check();
+    await page.getByRole('radio', { name: /K-HCM-01/ }).check();
+    await page.getByRole('checkbox', { name: /Tôi đã kiểm tra tủ/ }).check();
 
     // Verify manual Latitude & Longitude inputs are removed from UI
     await expect(page.getByLabel('Vĩ độ (Latitude)')).toHaveCount(0);
@@ -219,86 +147,6 @@ test.describe('Annual Kiosk Onboarding Workflow Tests', () => {
     await chooseVietnamBank(page, 'Tên ngân hàng', 'Vietcombank', 'Ngoại thương Việt Nam');
     await page.getByLabel('Tên chủ tài khoản').fill('NGUYEN VAN A');
     await page.getByLabel('Số tài khoản ngân hàng').fill('0071001234567');
-
-    const addressInput = page.getByRole('combobox', { name: /Địa chỉ lắp đặt cụ thể/ });
-    const mapRegion = page.getByRole('region', { name: 'Bản đồ chọn tọa độ lắp đặt kiosk' });
-    await expect(mapRegion).toHaveCount(0);
-
-    // 1. Loading & Error states on Goong Autocomplete
-    autocompleteMode = 'error';
-    autocompleteDelayMs = 150;
-    await addressInput.fill('123 Nguyễn');
-    await expect(page.getByText('Đang tìm địa chỉ gợi ý...')).toBeVisible();
-    await expect(page.getByText('Không thể tải gợi ý địa chỉ lúc này.')).toBeVisible();
-
-    // 2. Empty (no-result) state
-    autocompleteMode = 'empty';
-    autocompleteDelayMs = 0;
-    await addressInput.fill('Địa chỉ không tồn tại xyz');
-    await expect(
-      page.getByText('Không tìm thấy địa chỉ phù hợp. Vui lòng thử từ khóa chi tiết hơn.'),
-    ).toBeVisible();
-    await page.getByRole('button', { name: 'Ghim thủ công trên bản đồ' }).click();
-    await expect(mapRegion).toBeVisible();
-    await page.getByRole('button', { name: 'Thu gọn bản đồ' }).click();
-
-    // An address without a pin cannot be sent.
-    await page.getByRole('button', { name: 'Nộp hồ sơ thuê kiosk' }).click();
-    const mapToggle = page.getByRole('button', { name: 'Chọn trên bản đồ' });
-    await expect(mapToggle).toHaveAccessibleDescription(/Chưa ghim vị trí lắp đặt/);
-    await expect(mapToggle).toBeFocused();
-
-    // 3. Keyboard navigation (ArrowDown, Escape, Enter) & Suggestion Selection
-    await page.mouse.move(0, 0);
-    autocompleteMode = 'ok';
-    await addressInput.fill('123 Nguyễn Huệ');
-    const listbox = page.getByRole('listbox', { name: 'Gợi ý địa chỉ Goong' });
-    await expect(listbox.getByRole('option')).toHaveCount(2);
-
-    await addressInput.press('Escape');
-    await expect(listbox).toHaveCount(0);
-
-    await addressInput.press('ArrowDown');
-    await expect(listbox).toBeVisible();
-    await addressInput.press('ArrowDown');
-    await expect(listbox.getByRole('option').nth(1)).toHaveAttribute('aria-selected', 'true');
-    await addressInput.press('Enter');
-
-    await expect(addressInput).toHaveValue('125 Nguyễn Huệ, Bến Nghé, Quận 1, TP.HCM');
-    await expect(page.getByText('Đã ghim vị trí', { exact: true })).toBeVisible();
-    await expect(mapRegion).toHaveCount(0);
-    await page.getByRole('button', { name: 'Kiểm tra vị trí trên bản đồ' }).click();
-    await expect(mapRegion).toHaveAttribute('data-has-pin', 'true');
-    await expect(mapRegion).toHaveAttribute('data-pin-lat', '10.775123');
-    await expect(mapRegion).toHaveAttribute('data-pin-lon', '106.701456');
-
-    // 4. Editing the address clears the pin.
-    await addressInput.fill('123 Nguyễn Huệ sửa tay');
-    await expect(mapRegion).toHaveAttribute('data-has-pin', 'false');
-    await expect(page.getByText('Địa chỉ đã đổi. Vui lòng ghim lại vị trí.')).toBeVisible();
-    await page.getByRole('button', { name: 'Nộp hồ sơ thuê kiosk' }).click();
-    await expect(page.locator('.kiosk-map-picker-block').getByRole('alert')).toContainText(
-      'Chưa ghim vị trí lắp đặt',
-    );
-    expect(submittedPayload).toBeNull();
-
-    await page.getByRole('button', { name: 'Thu gọn bản đồ' }).click();
-    await mapToggle.click();
-
-    // 5. GPS supplies the pin for a manually entered address.
-    await page.context().grantPermissions(['geolocation']);
-    await page.context().setGeolocation({ latitude: 10.779999, longitude: 106.699888 });
-    const gpsBtn = page.getByRole('button', { name: 'Dùng vị trí hiện tại' });
-    await expect(gpsBtn).toBeVisible();
-    await gpsBtn.click();
-    await expect(mapRegion).toHaveAttribute('data-pin-lat', '10.779999');
-    await expect(mapRegion).toHaveAttribute('data-pin-lon', '106.699888');
-    await expect(addressInput).toHaveValue('123 Nguyễn Huệ sửa tay');
-    await expect(
-      page.getByText(
-        'Đã cập nhật ghim bản đồ theo vị trí hiện tại. Địa chỉ đang chọn được giữ nguyên.',
-      ),
-    ).toBeVisible();
 
     // Check responsive layout has no horizontal overflow at 390px and 1280px
     expect(
@@ -313,11 +161,8 @@ test.describe('Annual Kiosk Onboarding Workflow Tests', () => {
 
     // Submit form successfully
     await page.getByRole('button', { name: 'Nộp hồ sơ thuê kiosk' }).click();
-    expect(submittedPayload).toMatchObject({
-      installationAddress: '123 Nguyễn Huệ sửa tay',
-      latitude: 10.779999,
-      longitude: 106.699888,
-    });
+    await expect.poll(() => submittedPayload).toMatchObject({ kioskId: offer.id });
+    expect(submittedPayload).not.toHaveProperty('latitude');
 
     // Verify Application Status Timeline rendered
     await expect(page.getByText('Hồ sơ thuê: Tiệm Hoa Xinh')).toBeVisible();

@@ -5,10 +5,12 @@ import { ApiError, queryClient, request, type Session } from '@/shared/lib/api';
 import type {
   CreateKioskApplicationRequest,
   KioskApplicationResponse,
+  KioskRentalOffer,
   PaymentLinkResponse,
 } from '../../installations/installations.types';
 import { KIOSK_STATUS_LABELS } from '../../installations/installations.constants';
 import { validatePayosCheckoutUrl } from '../../installations/installations.utils';
+import { rentalOfferTerms } from '../onboarding.utils';
 import { rememberPaymentReturn } from '../../orders/payment-return';
 
 export function useKioskApplicationActions(sessionData: Session | undefined) {
@@ -34,17 +36,26 @@ export function useKioskApplicationActions(sessionData: Session | undefined) {
 
   // Submit application mutation
   const applyMutation = useMutation({
-    mutationFn: (data: CreateKioskApplicationRequest) =>
-      sessionData?.role === 'SELLER'
-        ? request<KioskApplicationResponse>('/me/kiosk-applications', {
-            installationAddress: data.installationAddress,
-            latitude: data.latitude,
-            longitude: data.longitude,
-            walkInSlots: data.walkInSlots,
-            preorderSlots: data.preorderSlots,
-            pricingVersion: data.pricingVersion,
-          })
-        : request<KioskApplicationResponse>('/member/kiosk-applications', data),
+    mutationFn: async ({
+      data,
+      acceptedTerms,
+    }: {
+      data: CreateKioskApplicationRequest;
+      acceptedTerms: string;
+    }) => {
+      const offers = await request<KioskRentalOffer[]>('/kiosk-rental-inventory');
+      const kiosk = offers.find((offer) => offer.id === data.kioskId);
+      queryClient.setQueryData(['kiosk-rental-offers', sessionData?.id], offers);
+      if (!kiosk || rentalOfferTerms(kiosk) !== acceptedTerms) {
+        throw new ApiError(
+          409,
+          kiosk ? 'Thông tin tủ hoặc giá thuê đã thay đổi.' : 'Tủ đã chọn không còn khả dụng.',
+        );
+      }
+      return sessionData?.role === 'SELLER'
+        ? request<KioskApplicationResponse>('/me/kiosk-applications', { kioskId: data.kioskId })
+        : request<KioskApplicationResponse>('/member/kiosk-applications', data);
+    },
     onSuccess: (created) => {
       setSubmitError('');
       queryClient.setQueryData(['current-kiosk-application', sessionData?.id], created);
@@ -54,11 +65,9 @@ export function useKioskApplicationActions(sessionData: Session | undefined) {
     },
     onError: (err) => {
       if (err instanceof ApiError) {
-        if (err.status === 409) {
-          setSubmitError(
-            `${err.message} Hãy xem lại bảng giá và hồ sơ hiện tại trước khi gửi lại.`,
-          );
-          void queryClient.invalidateQueries({ queryKey: ['kiosk-slot-pricing'] });
+        if (err.status === 409 || err.status === 404) {
+          setSubmitError(`${err.message} Hãy kiểm tra lại tủ trong kho và hồ sơ hiện tại.`);
+          void queryClient.invalidateQueries({ queryKey: ['kiosk-rental-offers'] });
           void queryClient.invalidateQueries({
             queryKey: ['current-kiosk-application', sessionData?.id],
           });
@@ -69,7 +78,10 @@ export function useKioskApplicationActions(sessionData: Session | undefined) {
           setSubmitError(
             'Tài khoản cửa hàng chưa kích hoạt hoặc không đủ điều kiện thuê thêm kiosk. Vui lòng kiểm tra lại trạng thái shop tại mục Gói & Thuê kiosk.',
           );
-        } else if (err.message === 'Contact, location or bank profile is incomplete') {
+        } else if (
+          err.message === 'Contact, location or bank profile is incomplete' ||
+          err.message === 'Shop, kiosk location or bank profile is incomplete'
+        ) {
           setSubmitError(
             'Hồ sơ cửa hàng chưa có đủ thông tin ngân hàng hoặc thông tin liên hệ. Vui lòng vào Cài đặt Shop để cập nhật tài khoản nhận tiền.',
           );

@@ -607,3 +607,20 @@ body
   font-size: 13px;
   line-height: 1.65;
 }
+.installation-enroll-form .kiosk-map-wrapper {
+  margin-block-start: 0.75rem;
+}
+
+.inventory-edit-fields {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.installation-enroll-form .kiosk-picker-map {
+  min-height: 18rem;
+  overflow: hidden;
+  border: 1px solid var(--install-line);
+  border-radius: 0.75rem;
+}

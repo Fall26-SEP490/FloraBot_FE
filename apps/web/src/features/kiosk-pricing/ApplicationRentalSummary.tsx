@@ -7,7 +7,7 @@ export function rentalAllocation(
     'walkInSlots' | 'preorderSlots' | 'totalSlots' | 'pricingMode' | 'packageName'
   >,
 ) {
-  return app.pricingMode === 'SLOT_PRICING'
+  return ['SLOT_PRICING', 'KIOSK_FIXED'].includes(String(app.pricingMode))
     ? `${app.walkInSlots ?? 'Chưa rõ'} ô Walk-in · ${app.preorderSlots ?? 'Chưa rõ'} ô Pre-order`
     : `${app.packageName} · ${app.totalSlots} ô (hồ sơ cũ)`;
 }

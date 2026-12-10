@@ -21,5 +21,14 @@ export interface KioskApplicationFormDraft {
 export interface KioskValidationResult {
   isValid: boolean;
   errors: Record<string, string>;
-  sanitizedPayload: CreateKioskApplicationRequest | null;
+  sanitizedPayload:
+    | (Omit<CreateKioskApplicationRequest, 'kioskId'> & {
+        walkInSlots: number;
+        preorderSlots: number;
+        pricingVersion: number;
+        installationAddress: string;
+        latitude: number;
+        longitude: number;
+      })
+    | null;
 }

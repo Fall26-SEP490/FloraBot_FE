@@ -3,13 +3,13 @@ import { useMutation } from '@tanstack/react-query';
 import { Button, CircleAlert } from '@florabot/ui';
 import { ApiError, request, type Session } from '@/shared/lib/api';
 import { Modal } from '../../../shared/components/Modal';
-import type { EligibleKioskResponse } from '../installations.types';
+import type { ManagerKioskRentalInventory } from '../installations.types';
 
 interface DeleteKioskModalProps {
-  kiosk: EligibleKioskResponse;
+  kiosk: ManagerKioskRentalInventory;
   session: Session;
   onCancel: () => void;
-  onDeleted: (kiosk: EligibleKioskResponse) => Promise<void>;
+  onDeleted: (kiosk: ManagerKioskRentalInventory) => Promise<void>;
   onMissing: (id: string) => Promise<void>;
 }
 
@@ -64,8 +64,8 @@ export function DeleteKioskModal({
       <div className="inventory-delete-warning">
         <CircleAlert size={23} aria-hidden="true" />
         <p>
-          Tủ sẽ ngừng sử dụng và không còn trong kho khả dụng hoặc danh sách cấp phát. Đây là xóa
-          mềm; lịch sử đơn hàng, thanh toán và vận hành được giữ lại.
+          Tủ sẽ ngừng sử dụng và rời kho cho thuê cũng như danh sách cấp phát. Lịch sử đơn hàng,
+          thanh toán và vận hành được giữ lại.
         </p>
       </div>
       <dl className="inventory-delete-summary">
@@ -79,7 +79,7 @@ export function DeleteKioskModal({
         </div>
         <div>
           <dt>Số ô</dt>
-          <dd>{kiosk.slotCount} ô</dd>
+          <dd>{kiosk.totalSlots} ô</dd>
         </div>
       </dl>
       <p className="inventory-delete-policy">

@@ -12,6 +12,7 @@ import type {
   KioskApplicationResponse,
 } from '../installations.types';
 import { validateEnrollKioskForm } from '../installations.utils';
+import { RentalKioskFields } from './RentalKioskFields';
 
 interface EnrollKioskModalProps {
   open: boolean;
@@ -24,7 +25,7 @@ interface EnrollKioskModalProps {
 interface EnrollKioskFormProps {
   session: Session;
   onClose: () => void;
-  application: KioskApplicationResponse;
+  application: KioskApplicationResponse | null;
   onSuccess: (created: EnrollKioskResponse) => void;
 }
 
@@ -34,7 +35,17 @@ function EnrollKioskForm({ session, onClose, application, onSuccess }: EnrollKio
   const [newHardwareId, setNewHardwareId] = useState('');
   const [newMqttClientId, setNewMqttClientId] = useState('');
   const [newRegion, setNewRegion] = useState('HCM');
-  const slotCount = Number(application.totalSlots);
+  const [physical, setPhysical] = useState({
+    address: '',
+    latitude: '',
+    longitude: '',
+    walkInSlots: '2',
+    preorderSlots: '2',
+    annualRentalPrice: '',
+  });
+  const walkInSlots = Number(physical.walkInSlots);
+  const preorderSlots = Number(physical.preorderSlots);
+  const slotCount = application ? Number(application.totalSlots) : walkInSlots + preorderSlots;
   const [enrollError, setEnrollError] = useState('');
 
   const enrollKioskMutation = useMutation({
@@ -48,6 +59,7 @@ function EnrollKioskForm({ session, onClose, application, onSuccess }: EnrollKio
       setEnrollError('');
       void queryClient.invalidateQueries({ queryKey: ['eligible-kiosks', session.id] });
       void queryClient.invalidateQueries({ queryKey: ['available-kiosks-inventory', session.id] });
+      void queryClient.invalidateQueries({ queryKey: ['kiosk-rental-offers'] });
       onSuccess(created);
     },
     onError: (err) => {
@@ -69,12 +81,44 @@ function EnrollKioskForm({ session, onClose, application, onSuccess }: EnrollKio
       return;
     }
 
-    if (application.status !== 'CONFIRMED') {
+    if (application && application.status !== 'CONFIRMED') {
       setEnrollError('Chỉ tạo tủ cho hồ sơ đã thanh toán và xác nhận.');
       return;
     }
+    const latitude = Number(physical.latitude);
+    const longitude = Number(physical.longitude);
+    const annualRentalPrice = Number(physical.annualRentalPrice);
+    if (
+      !application &&
+      (!physical.address.trim() ||
+        !physical.latitude.trim() ||
+        !physical.longitude.trim() ||
+        !Number.isFinite(latitude) ||
+        Math.abs(latitude) > 90 ||
+        !Number.isFinite(longitude) ||
+        Math.abs(longitude) > 180 ||
+        !Number.isInteger(walkInSlots) ||
+        walkInSlots < 0 ||
+        !Number.isInteger(preorderSlots) ||
+        preorderSlots < 0 ||
+        !Number.isSafeInteger(annualRentalPrice) ||
+        annualRentalPrice <= 0)
+    ) {
+      setEnrollError('Kiểm tra địa chỉ, tọa độ, số ô và giá thuê năm.');
+      return;
+    }
+    setEnrollError('');
     enrollKioskMutation.mutate({
-      applicationId: application.id,
+      ...(application
+        ? { applicationId: application.id }
+        : {
+            address: physical.address.trim(),
+            latitude,
+            longitude,
+            walkInSlots,
+            preorderSlots,
+            annualRentalPrice,
+          }),
       code: newKioskCode.trim(),
       name: newKioskName.trim(),
       hardwareId: newHardwareId.trim(),
@@ -171,10 +215,13 @@ function EnrollKioskForm({ session, onClose, application, onSuccess }: EnrollKio
         </p>
       </div>
 
-      <ApplicationRentalSummary application={application} />
+      {application ? (
+        <ApplicationRentalSummary application={application} />
+      ) : (
+        <RentalKioskFields physical={physical} onChange={setPhysical} />
+      )}
       <p className="quiet">
-        Sau đăng ký, kỹ thuật viên cấu hình kết nối. Chỉ nghiệm thu khi tủ trực tuyến và kiểm tra đủ
-        các ô; bàn giao xong seller mới bắt đầu sử dụng.
+        Sau khi tạo tủ, mở Cấu hình ESP32 để tải file, nạp qua USB và kiểm tra kết nối.
       </p>
 
       <div className="kiosk-modal-actions">
@@ -187,7 +234,11 @@ function EnrollKioskForm({ session, onClose, application, onSuccess }: EnrollKio
           Hủy
         </Button>
         <Button type="submit" disabled={enrollKioskMutation.isPending}>
-          {enrollKioskMutation.isPending ? 'Đang thêm...' : 'Đăng ký thiết bị (OFFLINE)'}
+          {enrollKioskMutation.isPending
+            ? 'Đang thêm...'
+            : application
+              ? 'Đăng ký thiết bị (OFFLINE)'
+              : 'Tạo tủ trong kho'}
         </Button>
       </div>
     </form>
@@ -204,13 +255,17 @@ export function EnrollKioskModal({
   return (
     <Modal
       open={open}
-      title="Đăng ký thiết bị kiosk mới"
+      title={application ? 'Đăng ký thiết bị kiosk mới' : 'Tạo kiosk cho thuê'}
       onClose={onClose}
-      description="Tạo thiết bị theo số ô và phân bổ đã chốt trong hồ sơ thuê."
+      description={
+        application
+          ? 'Tạo thiết bị theo số ô đã chốt trong hồ sơ thuê.'
+          : 'Khai báo vị trí, bố trí ô và giá thuê năm của tủ.'
+      }
       className="installation-modal"
       size="lg"
     >
-      {open && application && (
+      {open && (
         <EnrollKioskForm
           session={session}
           onClose={onClose}
