@@ -21,7 +21,6 @@ interface InstallationActionCardsProps {
   eligibleKiosks: EligibleKioskResponse[];
   eligibleKiosksQuery: UseQueryResult<EligibleKioskResponse[], Error>;
   evidencePhotos: IncidentPhoto[];
-  onOpenEnroll: (application: KioskApplicationResponse) => void;
   onSubmitConfirm: (note: string, onSuccess: () => void) => void;
   onSubmitReject: (reason: string, onSuccess: () => void) => void;
   onSubmitSchedule: (payload: {
@@ -53,7 +52,6 @@ export function InstallationActionCards({
   eligibleKiosks,
   eligibleKiosksQuery,
   evidencePhotos,
-  onOpenEnroll,
   onSubmitConfirm,
   onSubmitReject,
   onSubmitSchedule,
@@ -195,7 +193,6 @@ export function InstallationActionCards({
           techniciansQuery={techniciansQuery}
           eligibleKiosks={eligibleKiosks}
           eligibleKiosksQuery={eligibleKiosksQuery}
-          onOpenEnroll={onOpenEnroll}
           onSubmit={() =>
             onSubmitSchedule({
               techId: selectedTechId,

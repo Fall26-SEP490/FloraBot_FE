@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { chooseVietnamBank } from '../fixtures/vietnam-bank';
 import { chooseSelect } from '../fixtures/select';
+import { chooseVietnamDate } from '../fixtures/vietnam-date';
 import AxeBuilder from '@axe-core/playwright';
 
 const pricing = {
@@ -314,7 +315,13 @@ test('Manager creates a rental kiosk from a suggested address and can provision 
   );
   await page.route(/(tile\.openstreetmap\.org|tiles\.goong\.io)/, (route) => route.abort());
   await page.goto('/operations/installations');
+  await expect(page.getByRole('heading', { name: 'Hồ sơ thuê & lắp đặt' })).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: /Tạo kiosk mới|Quản lý kho|Kho tủ khả dụng/ }),
+  ).toHaveCount(0);
+  await page.getByRole('link', { name: 'Danh sách tủ', exact: true }).click();
   await page.getByRole('button', { name: 'Tạo kiosk mới' }).click();
+  await expect(page).toHaveURL(/\/operations\/kiosks$/);
   const dialog = page.getByRole('dialog', { name: 'Tạo kiosk cho thuê' });
   await dialog.getByLabel('Mã tủ (Code)').fill(kiosk.code);
   await dialog.getByLabel('Tên tủ').fill(kiosk.name);
@@ -357,6 +364,8 @@ test('Manager creates a rental kiosk from a suggested address and can provision 
   });
   expect(state.writes[0].body).not.toHaveProperty('applicationId');
   await page.getByRole('button', { name: /Đóng bảng này/ }).click();
+  await expect(page).toHaveURL(/\/operations\/kiosks$/);
+  await expect(page.getByRole('region', { name: 'Cấu hình tủ vừa tạo' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Nạp qua USB' })).toBeVisible();
   await page.getByRole('button', { name: 'Tải cấu hình ESP32' }).click();
   await page.getByLabel('Mật khẩu hiện tại').fill('test-password-only');
@@ -365,6 +374,61 @@ test('Manager creates a rental kiosk from a suggested address and can provision 
   expect((await download).suggestedFilename()).toBe('config.local.h');
   await page.getByRole('button', { name: 'Nạp qua USB' }).click();
   await expect(page.getByRole('heading', { name: 'Nạp ESP32 qua USB' })).toBeVisible();
+});
+
+test('Manager downloads ESP32 configuration and schedules a technician from a reserved application', async ({
+  page,
+}) => {
+  const state = await setup(page, 'OPERATIONS_MANAGER');
+  let detail = {
+    ...application,
+    status: 'CONFIRMED',
+    assignedKioskId: kiosk.id,
+    assignedKioskCode: kiosk.code,
+  };
+  await page.route(`**/api/operations/kiosk-applications/${application.id}`, (route) =>
+    route.fulfill({ json: { application: detail, evidencePhotos: [] } }),
+  );
+  await page.route('**/api/operations/technicians', (route) =>
+    route.fulfill({
+      json: [
+        {
+          id: 'tech-install',
+          fullName: 'Kỹ thuật viên kiểm thử',
+          email: 'tech@example.test',
+          status: 'ACTIVE',
+        },
+      ],
+    }),
+  );
+  let scheduled: unknown;
+  await page.route(`**/api/operations/kiosk-applications/${application.id}/schedule`, (route) => {
+    scheduled = route.request().postDataJSON();
+    detail = { ...detail, status: 'SCHEDULED' };
+    return route.fulfill({ json: detail });
+  });
+
+  await page.goto(`/operations/installations?application=${application.id}`);
+  await page.getByText('Cấu hình ESP32', { exact: true }).click();
+  await page.getByRole('button', { name: 'Tải cấu hình ESP32' }).click();
+  await page.getByLabel('Mật khẩu hiện tại').fill('test-password-only');
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: /Xác thực và tải/ }).click();
+  expect((await download).suggestedFilename()).toBe('config.local.h');
+
+  await expect(page.getByLabel('Tủ kiosk cấp phát')).toHaveValue(kiosk.code);
+  await chooseSelect(page, 'Kỹ thuật viên phụ trách', 'tech-install');
+  await chooseVietnamDate(page, 'Ngày dự kiến lắp đặt', '2026-12-20');
+  await page.getByLabel('Khung giờ').fill('09:00 - 12:00');
+  await page.getByRole('button', { name: 'Lưu lịch & Phân công' }).click();
+  await expect(page.getByText(/Đã phân công KTV và lên lịch/)).toBeVisible();
+  expect(scheduled).toEqual({
+    technicianId: 'tech-install',
+    kioskId: kiosk.id,
+    scheduledDate: '2026-12-20',
+    timeWindow: '09:00 - 12:00',
+  });
+  expect(state.eligibleQuery).toBe('');
 });
 
 test('Manager edits the existing inventory offer and cannot reduce slot capacity', async ({
@@ -378,7 +442,7 @@ test('Manager edits the existing inventory offer and cannot reduce slot capacity
     availableForRent: true,
   };
   const writes: unknown[] = [];
-  await page.route('**/api/operations/kiosks/rental-inventory', (route) =>
+  await page.route('**/api/operations/kiosks/rental-inventory?*', (route) =>
     route.fulfill({
       json: [stock, { ...stock, id: 'reserved', code: 'K-RESERVED', canEdit: false }],
     }),
@@ -394,9 +458,8 @@ test('Manager edits the existing inventory offer and cannot reduce slot capacity
   });
 
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('/operations/installations');
-  await page.getByRole('button', { name: 'Quản lý kho', exact: true }).click();
-  const inventory = page.getByRole('dialog', { name: 'Kho kiosk cho thuê' });
+  await page.goto('/operations/kiosks');
+  const inventory = page.getByRole('region', { name: 'Tra cứu kiosk' });
   await expect(inventory.getByRole('button', { name: 'Sửa tủ K-RESERVED' })).toBeDisabled();
   await inventory.getByRole('button', { name: `Sửa tủ ${kiosk.code}` }).click();
   const edit = page.getByRole('dialog', { name: 'Sửa kiosk cho thuê' });

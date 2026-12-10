@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Button, Check, CircleAlert, RefreshCw, X } from '@florabot/ui';
 import { ApiError, type Session } from '@/shared/lib/api';
 import { KIOSK_STATUS_LABELS } from '../installations.constants';
-import type { KioskApplicationResponse, ProvisionedKeyInfo } from '../installations.types';
+import type { ProvisionedKeyInfo } from '../installations.types';
 import { formatDateVN, getOperationsActiveStep } from '../installations.utils';
 import { useInstallationActions } from '../hooks/useInstallationActions';
 import { useInstallationDetails } from '../hooks/useInstallationDetails';
@@ -16,7 +16,6 @@ interface InstallationDetailsProps {
   session: Session;
   isManager: boolean;
   onClose: () => void;
-  onOpenEnroll: (application: KioskApplicationResponse) => void;
   onShowProvisionedKey: (info: ProvisionedKeyInfo) => void;
   onInvalidateQueue: () => void;
 }
@@ -27,7 +26,6 @@ export function InstallationDetails({
   session,
   isManager,
   onClose,
-  onOpenEnroll,
   onShowProvisionedKey,
   onInvalidateQueue,
 }: InstallationDetailsProps) {
@@ -348,7 +346,6 @@ export function InstallationDetails({
             eligibleKiosks={eligibleKiosks}
             eligibleKiosksQuery={eligibleKiosksQuery}
             evidencePhotos={evidencePhotos}
-            onOpenEnroll={onOpenEnroll}
             onSubmitConfirm={(note, onDone) => submitConfirm(appDetail.id, note, onDone)}
             onSubmitReject={(reason, onDone) => submitReject(appDetail.id, reason, onDone)}
             onSubmitSchedule={(params) => submitSchedule(appDetail.id, params)}

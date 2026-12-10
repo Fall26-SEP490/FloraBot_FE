@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import Select from '@/shared/components/Select';
 import { useId } from 'react';
 import VietnamDateInput from '@/shared/components/VietnamDateInput';
@@ -20,7 +21,6 @@ interface InstallationScheduleFormProps {
   techniciansQuery: UseQueryResult<AccountDirectoryItem[], Error>;
   eligibleKiosks: EligibleKioskResponse[];
   eligibleKiosksQuery: UseQueryResult<EligibleKioskResponse[], Error>;
-  onOpenEnroll: (application: KioskApplicationResponse) => void;
   onSubmit: () => void;
   isPending: boolean;
 }
@@ -39,7 +39,6 @@ export function InstallationScheduleForm({
   techniciansQuery,
   eligibleKiosks,
   eligibleKiosksQuery,
-  onOpenEnroll,
   onSubmit,
   isPending,
 }: InstallationScheduleFormProps) {
@@ -58,9 +57,12 @@ export function InstallationScheduleForm({
       <div className="installation-schedule-header">
         <h3>Xếp lịch lắp đặt</h3>
         {appDetail.status === 'CONFIRMED' && !reservedKioskId && (
-          <Button variant="outline" onClick={() => onOpenEnroll(appDetail)}>
-            + Tạo tủ theo hồ sơ
-          </Button>
+          <Link
+            className="button button-outline"
+            href={`/operations/kiosks?application=${encodeURIComponent(appDetail.id)}`}
+          >
+            Chuẩn bị tủ trong Danh sách tủ
+          </Link>
         )}
       </div>
       <p>
@@ -150,8 +152,8 @@ export function InstallationScheduleForm({
             eligibleKiosks.length === 0 &&
             !appDetail.assignedKioskId && (
               <small className="kiosk-field-error">
-                Chưa có tủ kiosk nào khả dụng với {appDetail.totalSlots} ô. Nhấn Tạo tủ theo hồ sơ
-                để đăng ký thiết bị.
+                Chưa có tủ phù hợp với {appDetail.totalSlots} ô. Bạn có thể chuẩn bị tủ trong Danh
+                sách tủ.
               </small>
             )}
         </div>
@@ -190,8 +192,7 @@ export function InstallationScheduleForm({
             !kioskStillAvailable ||
             techniciansQuery.isPending ||
             techniciansQuery.isError ||
-            eligibleKiosksQuery.isPending ||
-            eligibleKiosksQuery.isError
+            (!reservedKioskId && (eligibleKiosksQuery.isPending || eligibleKiosksQuery.isError))
           }
         >
           <ClipboardList size={18} aria-hidden="true" />

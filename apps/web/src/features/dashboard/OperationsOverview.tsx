@@ -255,7 +255,7 @@ export default function OperationsOverview({ session }: { session: Session }) {
               <ArrowRight size={15} aria-hidden="true" />
             </Link>
             {technicians.isError && <p role="status">Chưa tải được kỹ thuật viên.</p>}
-            <Link href="/operations/installations?inventory=1">
+            <Link href="/operations/kiosks">
               <Boxes size={17} aria-hidden="true" />
               <span>Tủ có thể phân bổ</span>
               <strong>{kiosks.isError ? '—' : kiosks.isPending ? '…' : kiosks.data.length}</strong>

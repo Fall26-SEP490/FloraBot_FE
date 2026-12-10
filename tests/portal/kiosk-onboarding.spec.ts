@@ -307,6 +307,7 @@ test.describe('Annual Kiosk Onboarding Workflow Tests', () => {
         });
       }
 
+      if (path === '/api/operations/kiosks/rental-inventory') return route.fulfill({ json: [] });
       if (path === '/api/operations/eligible-kiosks') {
         return route.fulfill({
           json: enrolledKiosks.filter((kiosk) => kiosk.code !== assignedKiosk),
@@ -396,7 +397,7 @@ test.describe('Annual Kiosk Onboarding Workflow Tests', () => {
     await expect(page.getByText('Đã xác nhận liên hệ cho shop Hoa Tươi Sài Gòn')).toBeVisible();
 
     // Enroll a new Kiosk and verify once-only key delivery panel
-    await page.getByRole('button', { name: '+ Tạo tủ theo hồ sơ' }).click();
+    await page.getByRole('link', { name: 'Chuẩn bị tủ trong Danh sách tủ' }).click();
     await page.getByLabel('Mã tủ (Code) *').fill('K-NEW-02');
     await page.getByLabel('Tên tủ *').fill('Kiosk Phú Nhuận');
     await page.getByLabel('Hardware ID *').fill('ESP32-SN-998811');
@@ -406,6 +407,8 @@ test.describe('Annual Kiosk Onboarding Workflow Tests', () => {
     await expect(page.getByText('Cấu hình khóa thiết bị Kiosk (API Key)')).toBeVisible();
     await expect(page.locator('#device-api-key-input')).toHaveValue('kiosk-device-api-key-xyz');
     await page.getByRole('button', { name: 'Tôi đã sao chép khóa - Đóng bảng này' }).click();
+
+    await page.getByRole('link', { name: 'Về hồ sơ lắp đặt' }).click();
 
     // OFFLINE kiosks with a matching slotCount are selectable before installation.
     await expect(
@@ -526,6 +529,7 @@ test.describe('Annual Kiosk Onboarding Workflow Tests', () => {
       if (path === '/api/operations/technicians') {
         return route.fulfill({ json: [] });
       }
+      if (path === '/api/operations/kiosks/rental-inventory') return route.fulfill({ json: [] });
       if (path === '/api/operations/eligible-kiosks') {
         return route.fulfill({ json: [] });
       }
@@ -560,7 +564,7 @@ test.describe('Annual Kiosk Onboarding Workflow Tests', () => {
       .click();
 
     // 1. First Enrollment
-    await page.getByRole('button', { name: '+ Tạo tủ theo hồ sơ' }).click();
+    await page.getByRole('link', { name: 'Chuẩn bị tủ trong Danh sách tủ' }).click();
     await page.getByLabel('Mã tủ (Code) *').fill('K-CYCLE-01');
     await page.getByLabel('Tên tủ *').fill('Kiosk Chu Kỳ 1');
     await page.getByLabel('Hardware ID *').fill('SN-CYCLE-001');
@@ -581,8 +585,10 @@ test.describe('Annual Kiosk Onboarding Workflow Tests', () => {
     await page.getByRole('button', { name: 'Tôi đã sao chép khóa - Đóng bảng này' }).click();
     await expect(page.getByText('Cấu hình khóa thiết bị Kiosk (API Key)')).not.toBeVisible();
 
+    await page.getByRole('link', { name: 'Về hồ sơ lắp đặt' }).click();
+
     // 2. Second Enrollment
-    await page.getByRole('button', { name: '+ Tạo tủ theo hồ sơ' }).click();
+    await page.getByRole('link', { name: 'Chuẩn bị tủ trong Danh sách tủ' }).click();
     await page.getByLabel('Mã tủ (Code) *').fill('K-CYCLE-02');
     await page.getByLabel('Tên tủ *').fill('Kiosk Chu Kỳ 2');
     await page.getByLabel('Hardware ID *').fill('SN-CYCLE-002');

@@ -76,12 +76,12 @@ test('Manager dashboard report and inventory shortcuts preserve their scope', as
     .getByRole('navigation', { name: 'Chọn việc cần xử lý' })
     .getByRole('link', { name: /Báo cáo chờ duyệt/ })
     .click();
-  await expect(page.getByLabel('Lọc trạng thái', { exact: true })).toHaveValue('SUBMITTED');
+  await expect(page.getByRole('heading', { name: 'Báo cáo chờ duyệt', exact: true })).toBeVisible();
   expect(model.requests).toContain('/operations/staff-tasks?page=1&status=SUBMITTED');
   await page.goto('/operations');
   await page.getByRole('link', { name: /Tủ có thể phân bổ/ }).click();
-  await expect(page.getByRole('dialog', { name: 'Kho thiết bị Kiosk khả dụng' })).toBeVisible();
-  await expect(page.getByRole('dialog')).toContainText('K-MANAGER-01');
+  await expect(page).toHaveURL(/\/operations\/kiosks$/);
+  await expect(page.getByRole('table', { name: 'Danh sách tủ' })).toContainText('K-MANAGER-01');
   expect(model.writes).toEqual([]);
 });
 test('Manager finds navigation without accents and reset restores keyboard focus', async ({
