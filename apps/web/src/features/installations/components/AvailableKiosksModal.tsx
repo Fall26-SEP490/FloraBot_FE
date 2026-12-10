@@ -93,7 +93,22 @@ export function AvailableKiosksModal({
       queryClient.invalidateQueries({ queryKey: ['kiosk-rental-offers'] }),
     ]);
   };
-  const allKiosks = useMemo(() => kiosksQuery.data || [], [kiosksQuery.data]);
+  const allKiosks = useMemo(
+    () =>
+      (kiosksQuery.data ?? []).map((kiosk) => ({
+        ...kiosk,
+        // Older inventory responses only report whether the active offer is rentable.
+        canEdit: kiosk.status !== 'DISABLED' && (kiosk.canEdit ?? kiosk.availableForRent === true),
+        rentalStatus:
+          kiosk.rentalStatus ??
+          (kiosk.status === 'DISABLED'
+            ? 'ARCHIVED'
+            : kiosk.availableForRent
+              ? 'UNRENTED'
+              : 'UNKNOWN'),
+      })),
+    [kiosksQuery.data],
+  );
   const slotCounts = useMemo(
     () => Array.from(new Set(allKiosks.map((k) => Number(k.totalSlots)))).sort((a, b) => a - b),
     [allKiosks],
@@ -239,8 +254,7 @@ export function AvailableKiosksModal({
                               : undefined
                         }
                       >
-                        {rentalStatusLabels[kiosk.rentalStatus] ??
-                          (kiosk.availableForRent ? 'Chưa cho thuê' : 'Chưa rõ')}
+                        {rentalStatusLabels[kiosk.rentalStatus] ?? 'Chưa rõ'}
                       </span>
                       <small>
                         {kiosk.annualRentalPrice
