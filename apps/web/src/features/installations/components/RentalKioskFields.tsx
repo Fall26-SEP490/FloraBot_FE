@@ -1,6 +1,7 @@
 import dynamic from 'next/dynamic';
 import { useState, type Dispatch, type SetStateAction } from 'react';
 import { Button } from '@florabot/ui';
+import { KioskAddressField } from '../../kiosk-location/components/KioskAddressField';
 
 export interface RentalKioskDraft {
   address: string;
@@ -26,21 +27,36 @@ export function RentalKioskFields({
   minimumSlots?: number;
 }) {
   const [mapOpen, setMapOpen] = useState(false);
+  const [pairedAddress, setPairedAddress] = useState(
+    physical.latitude && physical.longitude ? physical.address.trim() || null : null,
+  );
   const slotCount = Number(physical.walkInSlots) + Number(physical.preorderSlots);
   return (
     <>
       <fieldset className="kiosk-form-group">
         <legend>Vị trí kiosk</legend>
-        <div className="kiosk-form-field">
-          <label htmlFor="rental-inventory-address">Địa chỉ kiosk</label>
-          <input
-            id="rental-inventory-address"
-            required
-            maxLength={200}
-            value={physical.address}
-            onChange={(event) => onChange({ ...physical, address: event.target.value })}
-          />
-        </div>
+        <KioskAddressField
+          value={physical.address}
+          onChange={(address) => {
+            const resetPin = pairedAddress !== null && address.trim() !== pairedAddress;
+            if (resetPin) setPairedAddress(null);
+            onChange((current) => ({
+              ...current,
+              address,
+              ...(resetPin ? { latitude: '', longitude: '' } : {}),
+            }));
+          }}
+          onSelect={(address, latitude, longitude) => {
+            setPairedAddress(address.trim());
+            onChange((current) =>
+              current.address === physical.address &&
+              current.latitude === physical.latitude &&
+              current.longitude === physical.longitude
+                ? { ...current, address, latitude: String(latitude), longitude: String(longitude) }
+                : current,
+            );
+          }}
+        />
         <div className="form-fields-grid-2">
           {(
             [
@@ -58,7 +74,11 @@ export function RentalKioskFields({
                 max={limit}
                 required
                 value={physical[key]}
-                onChange={(event) => onChange({ ...physical, [key]: event.target.value })}
+                onChange={(event) => {
+                  setPairedAddress(physical.address.trim() || null);
+                  const value = event.target.value;
+                  onChange((current) => ({ ...current, [key]: value }));
+                }}
               />
             </div>
           ))}
@@ -77,13 +97,14 @@ export function RentalKioskFields({
             longitude={physical.longitude.trim() ? Number(physical.longitude) : null}
             ariaLabel="Bản đồ chọn vị trí tủ cho thuê"
             scrollZoom={false}
-            onLocationSelect={(lat, lon) =>
+            onLocationSelect={(lat, lon) => {
+              setPairedAddress(physical.address.trim() || null);
               onChange((current) => ({
                 ...current,
                 latitude: lat.toFixed(6),
                 longitude: lon.toFixed(6),
-              }))
-            }
+              }));
+            }}
           />
         )}
       </fieldset>

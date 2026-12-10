@@ -289,19 +289,57 @@ for (const width of [390, 1440]) {
   });
 }
 
-test('Manager creates a rental kiosk and can download configuration or open USB provisioning', async ({
+test('Manager creates a rental kiosk from a suggested address and can provision the device', async ({
   page,
 }) => {
   const state = await setup(page, 'OPERATIONS_MANAGER');
+  await page.route(/rsapi\.goong\.io\/Place\/AutoComplete\?/, (route) =>
+    route.fulfill({
+      json: {
+        status: 'OK',
+        predictions: [{ place_id: 'manager-place', description: kiosk.address }],
+      },
+    }),
+  );
+  await page.route(/rsapi\.goong\.io\/Place\/Detail\?/, (route) =>
+    route.fulfill({
+      json: {
+        status: 'OK',
+        result: {
+          formatted_address: kiosk.address,
+          geometry: { location: { lat: 10.77, lng: 106.7 } },
+        },
+      },
+    }),
+  );
+  await page.route(/(tile\.openstreetmap\.org|tiles\.goong\.io)/, (route) => route.abort());
   await page.goto('/operations/installations');
   await page.getByRole('button', { name: 'Tạo kiosk mới' }).click();
   const dialog = page.getByRole('dialog', { name: 'Tạo kiosk cho thuê' });
   await dialog.getByLabel('Mã tủ (Code)').fill(kiosk.code);
   await dialog.getByLabel('Tên tủ').fill(kiosk.name);
   await dialog.getByLabel('Hardware ID').fill('TEST-HARDWARE');
-  await dialog.getByLabel('Địa chỉ kiosk').fill(kiosk.address);
-  await dialog.getByLabel('Vĩ độ').fill('10.77');
-  await dialog.getByLabel('Kinh độ').fill('106.7');
+  const address = dialog.getByRole('combobox', { name: 'Địa chỉ kiosk' });
+  await address.fill('Nguyễn Huệ');
+  const suggestion = dialog.getByRole('option', { name: kiosk.address });
+  await expect(suggestion).toBeVisible();
+  await address.press('Escape');
+  await expect(dialog).toBeVisible();
+  await expect(suggestion).toBeHidden();
+  await address.press('ArrowDown');
+  await address.press('Enter');
+  await expect(address).toHaveValue(kiosk.address);
+  await expect(dialog.getByLabel('Vĩ độ')).toHaveValue('10.77');
+  await expect(dialog.getByLabel('Kinh độ')).toHaveValue('106.7');
+  await dialog.getByRole('button', { name: 'Chọn tọa độ trên bản đồ' }).click();
+  const map = dialog.getByRole('region', { name: 'Bản đồ chọn vị trí tủ cho thuê' });
+  await expect(map).toHaveAttribute('data-pin-lat', '10.770000');
+  await expect(map).toHaveAttribute('data-pin-lon', '106.700000');
+  await address.fill('Địa chỉ khác');
+  await expect(dialog.getByLabel('Vĩ độ')).toHaveValue('');
+  await expect(dialog.getByLabel('Kinh độ')).toHaveValue('');
+  await suggestion.click();
+  await expect(dialog.getByLabel('Vĩ độ')).toHaveValue('10.77');
   await dialog.getByLabel('Giá thuê cả tủ trong 12 tháng (đ)').fill('440000');
   await dialog.getByRole('button', { name: 'Tạo tủ trong kho' }).click();
   await expect.poll(() => state.writes.length).toBe(1);
@@ -338,7 +376,6 @@ test('Manager edits the existing inventory offer and cannot reduce slot capacity
     latitude: 10.77,
     longitude: 106.7,
     availableForRent: true,
-    canEdit: true,
   };
   const writes: unknown[] = [];
   await page.route('**/api/operations/kiosks/rental-inventory', (route) =>

@@ -56,6 +56,7 @@ export function Modal({
     first?.focus({ preventScroll: true });
 
     const onKeyDown = (event: KeyboardEvent) => {
+      if (event.defaultPrevented) return;
       const panels = document.querySelectorAll('.management-modal');
       if (panels[panels.length - 1] !== panel) return;
       if (event.key === 'Escape' && !isCloseDisabled()) {
