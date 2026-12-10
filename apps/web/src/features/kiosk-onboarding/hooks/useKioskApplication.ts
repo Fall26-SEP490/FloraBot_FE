@@ -1,11 +1,8 @@
-import { kioskPricingQuery } from '../../kiosk-pricing/kiosk-pricing';
 import { useQuery } from '@tanstack/react-query';
 import { ApiError, request, type Session } from '@/shared/lib/api';
 import type { KioskApplicationResponse } from '../../installations/installations.types';
 
 export function useKioskApplication(sessionData: Session | undefined) {
-  const pricingQuery = useQuery(kioskPricingQuery);
-
   // Current application query scoped by authenticated identity
   const applicationQuery = useQuery({
     queryKey: ['current-kiosk-application', sessionData?.id],
@@ -39,7 +36,6 @@ export function useKioskApplication(sessionData: Session | undefined) {
   );
 
   return {
-    pricingQuery,
     applicationQuery,
     appData,
     isTerminalStatus,

@@ -206,8 +206,8 @@ export default function Page() {
               aria-labelledby="pricing-title"
             >
               <div className="section-intro">
-                <h2 id="pricing-title">Phí thuê ô kiosk</h2>
-                <p>Giá thuê ô dành cho đối tác tiệm hoa.</p>
+                <h2 id="pricing-title">Thuê kiosk theo năm</h2>
+                <p>Xem vị trí, bố trí ô và giá thuê năm của từng tủ sau khi đăng nhập.</p>
               </div>
               <LandingPricing />
             </section>

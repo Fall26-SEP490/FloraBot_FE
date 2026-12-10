@@ -1,6 +1,5 @@
 'use client';
 
-import IconActionButton from '@/shared/components/IconActionButton';
 import Link from 'next/link';
 import PayosCheckout from '@/shared/components/PayosCheckout';
 import { useQuery } from '@tanstack/react-query';
@@ -10,15 +9,15 @@ import type { SellerBankResponse } from '@/features/finance/components/payment-c
 import { ApplicationStatusPanel } from './components/ApplicationStatusPanel';
 import { CancelApplicationDialog } from './components/CancelApplicationDialog';
 import { KioskApplicationForm } from './components/KioskApplicationForm';
-import { SlotDemandFields } from '../kiosk-pricing/SlotDemandFields';
-import { pricingReady, rentalTotal, rentalMoney } from '../kiosk-pricing/kiosk-pricing';
+import { rentalMoney } from '../kiosk-pricing/kiosk-pricing';
+import type { KioskRentalOffer } from '../installations/installations.types';
 import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { TerminalApplicationPanel } from './components/TerminalApplicationPanel';
 import { useKioskApplication } from './hooks/useKioskApplication';
 import { useKioskApplicationActions } from './hooks/useKioskApplicationActions';
 import { useKioskApplicationForm } from './hooks/useKioskApplicationForm';
-import { useKioskGeolocation } from './hooks/useKioskGeolocation';
+import { rentalOfferTerms } from './onboarding.utils';
 import './styles/onboarding.css';
 
 function CustomerKioskContent({
@@ -36,7 +35,6 @@ function CustomerKioskContent({
       ? requestedApplicationId
       : null;
   const {
-    pricingQuery,
     applicationQuery,
     appData: currentApplication,
     isTerminalStatus,
@@ -53,20 +51,27 @@ function CustomerKioskContent({
     enabled: Boolean(additional && sellerId),
   });
 
-  const [acceptedPricingVersion, setAcceptedPricingVersion] = useState<number | null>(null);
-  const pricing = pricingQuery.data;
-  const form = useKioskApplicationForm(acceptedPricingVersion ?? 0, additional);
-  const total = rentalTotal(pricing, form.walkInSlots, form.preorderSlots);
+  const [selectedKioskId, setSelectedKioskId] = useState('');
+  const [acceptedOffer, setAcceptedOffer] = useState<string | null>(null);
+  const offers = useQuery({
+    queryKey: ['kiosk-rental-offers', sessionData?.id],
+    queryFn: () => request<KioskRentalOffer[]>('/kiosk-rental-inventory'),
+    enabled:
+      (sessionData?.role === 'CUSTOMER' || additional) && !applicationId && !hasActiveApplication,
+  });
+  const selected = offers.data?.find((offer) => offer.id === selectedKioskId);
+  const offerTerms = selected ? rentalOfferTerms(selected) : null;
+  const form = useKioskApplicationForm(additional);
   const canSubmit =
-    pricingReady(pricing) && total !== null && acceptedPricingVersion === pricing?.version;
-  const submitHint = !pricingReady(pricing)
-    ? 'Cần có bảng giá trước khi gửi hồ sơ.'
-    : total === null
-      ? 'Chọn tổng từ 1 đến 50 ô.'
-      : acceptedPricingVersion !== pricing?.version
-        ? 'Xác nhận số ô và tổng phí thuê ở trên.'
-        : Object.values(form.validationErrors)[0];
-  const geo = useKioskGeolocation(form.handleGpsLocationSelect);
+    Boolean(!offers.isError && !offers.isFetching && offerTerms && acceptedOffer === offerTerms) &&
+    (!additional || sellerBankQuery.data?.status === 'READY');
+  const submitHint = !selected
+    ? 'Chọn một kiosk trong kho để tiếp tục.'
+    : additional && sellerBankQuery.data?.status !== 'READY'
+      ? 'Cần tài khoản ngân hàng của shop ở trạng thái Sẵn sàng.'
+      : acceptedOffer !== offerTerms
+        ? 'Kiểm tra tủ và xác nhận phí thuê.'
+        : undefined;
   const actions = useKioskApplicationActions(sessionData);
   const applicationPanel = useRef<HTMLDivElement>(null);
   const showingPayment =
@@ -89,7 +94,7 @@ function CustomerKioskContent({
 
   const handleFormSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!canSubmit) return;
+    if (!canSubmit || !selected || actions.applyMutation.isPending) return;
     if (additional && sellerBankQuery.data && sellerBankQuery.data.status !== 'READY') {
       actions.setSubmitError(
         'Hồ sơ shop chưa có tài khoản ngân hàng nhận hoàn phí thuê (cần ở trạng thái Sẵn sàng - READY). Vui lòng cập nhật thông tin ngân hàng shop bên dưới trước khi gửi đơn.',
@@ -97,7 +102,7 @@ function CustomerKioskContent({
       actions.errorBannerRef.current?.scrollIntoView({ behavior: 'smooth' });
       return;
     }
-    const payload = form.validateAndGetPayload();
+    const payload = form.validateAndGetPayload(selected.id);
     if (!payload) {
       const formElement = e.currentTarget;
       requestAnimationFrame(() => {
@@ -107,7 +112,7 @@ function CustomerKioskContent({
       });
       return;
     }
-    actions.applyMutation.mutate(payload);
+    actions.applyMutation.mutate({ data: payload, acceptedTerms: rentalOfferTerms(selected) });
   };
 
   // Rendering Loading & Error for page
@@ -238,11 +243,15 @@ function CustomerKioskContent({
         <div className="kiosk-lease-heading">
           <div>
             <h1>
-              {appData ? 'Hồ sơ thuê kiosk' : additional ? 'Thuê thêm kiosk' : 'Đăng ký thuê kiosk'}
+              {hasActiveApplication || applicationId
+                ? 'Hồ sơ thuê kiosk'
+                : additional
+                  ? 'Thuê thêm kiosk'
+                  : 'Đăng ký thuê kiosk'}
             </h1>
-            {!appData && (
+            {!hasActiveApplication && !applicationId && (
               <p className="kiosk-onboarding-lead">
-                Chọn số ô, điền thông tin lắp đặt và gửi hồ sơ.
+                Chọn tủ có sẵn, kiểm tra phí thuê năm và gửi hồ sơ.
               </p>
             )}
           </div>
@@ -324,39 +333,60 @@ function CustomerKioskContent({
               <section className="kiosk-packages-section" aria-labelledby="slot-demand-heading">
                 <div className="lease-section-heading">
                   <div>
-                    <h2 id="slot-demand-heading">Chọn số ô muốn thuê</h2>
-                    <p>Chọn tổng từ 1 đến 50 ô.</p>
+                    <h2 id="slot-demand-heading">Chọn kiosk cho thuê</h2>
+                    <p>Giá và loại ô được cấu hình riêng cho từng tủ.</p>
                   </div>
                 </div>
-                {pricingQuery.isPending && <p role="status">Đang tải bảng giá…</p>}
-                {pricingQuery.isError && (
+                {offers.isPending && <p role="status">Đang tải kho tủ…</p>}
+                {offers.isError && (
                   <div role="alert">
-                    <p>Chưa tải được bảng giá.</p>
-                    <IconActionButton
-                      onClick={() => void pricingQuery.refetch()}
-                      action="reload"
-                      label="Tải lại bảng giá"
-                    />
+                    <p>Chưa tải được kho tủ.</p>
+                    <Button type="button" variant="outline" onClick={() => void offers.refetch()}>
+                      Thử lại
+                    </Button>
                   </div>
                 )}
-                {pricingQuery.isSuccess && !pricingReady(pricing) && (
-                  <p role="status">Chưa có bảng giá. Vui lòng quay lại sau khi quản lý cấu hình.</p>
+                {offers.isSuccess && !offers.data.length && (
+                  <p role="status">Hiện chưa có tủ mở cho thuê.</p>
                 )}
-                {pricingReady(pricing) && (
-                  <SlotDemandFields
-                    showSteppers
-                    pricing={pricing!}
-                    walkInSlots={form.walkInSlots}
-                    preorderSlots={form.preorderSlots}
-                    onChange={(walk, pre) => {
-                      form.setWalkInSlots(walk);
-                      form.setPreorderSlots(pre);
-                      setAcceptedPricingVersion(null);
-                    }}
-                    disabled={actions.applyMutation.isPending}
-                  />
+                {offers.isSuccess && offers.data.length > 0 && (
+                  <fieldset className="rental-offer-list">
+                    <legend className="sr-only">Tủ đang mở cho thuê</legend>
+                    {offers.data.map((offer) => (
+                      <label
+                        className="rental-offer"
+                        key={offer.id}
+                        htmlFor={`rental-offer-${offer.id}`}
+                      >
+                        <input
+                          id={`rental-offer-${offer.id}`}
+                          type="radio"
+                          name="rental-kiosk"
+                          value={offer.id}
+                          checked={offer.id === selectedKioskId}
+                          disabled={actions.applyMutation.isPending}
+                          onChange={() => {
+                            setSelectedKioskId(offer.id);
+                            setAcceptedOffer(null);
+                          }}
+                        />
+                        <span className="sr-only">Chọn kiosk</span>
+                        <span className="rental-offer-details">
+                          <small>{offer.code}</small>
+                          <strong>{offer.name}</strong>
+                          <span>{offer.address}</span>
+                          <span>
+                            {offer.walkInSlots} ô bán sẵn · {offer.preorderSlots} ô đặt trước
+                          </span>
+                          <strong>{rentalMoney(offer.annualRentalPrice)} / năm</strong>
+                        </span>
+                      </label>
+                    ))}
+                  </fieldset>
                 )}
-                {form.formErrors.slots && <p role="alert">{form.formErrors.slots}</p>}
+                {selectedKioskId && !selected && offers.isSuccess && (
+                  <p role="alert">Tủ đã chọn không còn khả dụng. Vui lòng chọn tủ khác.</p>
+                )}
               </section>
 
               <aside className="kiosk-registration-guide" aria-label="Hướng dẫn đăng ký">
@@ -381,32 +411,30 @@ function CustomerKioskContent({
               rentalReview={
                 <div className="kiosk-rental-review">
                   <span className="lease-review-label">KIỂM TRA TRƯỚC KHI GỬI</span>
-                  <p>
-                    {form.walkInSlots || 0} ô bán sẵn · {form.preorderSlots || 0} ô đặt trước
-                  </p>
+                  <p>{selected ? `${selected.code} · ${selected.name}` : 'Chưa chọn kiosk'}</p>
+                  {selected && (
+                    <p>
+                      {selected.walkInSlots} ô bán sẵn · {selected.preorderSlots} ô đặt trước
+                    </p>
+                  )}
                   <div className="lease-review-price">
                     <span>Phí thuê 12 tháng</span>
-                    <strong>{total === null ? 'Chưa xác định' : rentalMoney(total)}</strong>
+                    <strong>{selected ? rentalMoney(selected.annualRentalPrice) : '—'}</strong>
                   </div>
-                  {pricingReady(pricing) && (
+                  {selected && (
                     <label className="rental-consent">
                       <input
                         type="checkbox"
-                        checked={acceptedPricingVersion === pricing?.version}
-                        disabled={total === null || actions.applyMutation.isPending}
-                        onChange={(e) =>
-                          setAcceptedPricingVersion(e.target.checked ? pricing!.version : null)
-                        }
-                      />{' '}
-                      Tôi đã kiểm tra số ô và tổng phí thuê.
+                        checked={acceptedOffer === offerTerms}
+                        disabled={offers.isFetching || actions.applyMutation.isPending}
+                        onChange={(e) => setAcceptedOffer(e.target.checked ? offerTerms : null)}
+                      />
+                      Tôi đã kiểm tra tủ và phí thuê.
                     </label>
                   )}
-                  {acceptedPricingVersion !== null &&
-                    acceptedPricingVersion !== pricing?.version && (
-                      <p role="alert">
-                        Bảng giá đã thay đổi. Vui lòng xem và xác nhận lại tổng phí.
-                      </p>
-                    )}
+                  {acceptedOffer && offerTerms && acceptedOffer !== offerTerms && (
+                    <p role="alert">Thông tin tủ đã đổi. Vui lòng kiểm tra và xác nhận lại.</p>
+                  )}
                 </div>
               }
               shopInfo={{
@@ -428,31 +456,6 @@ function CustomerKioskContent({
                   form.clearFieldError('contactEmail');
                 },
                 contactEmailError: form.formErrors.contactEmail,
-              }}
-              location={{
-                installationAddress: form.installationAddress,
-                addressSelected: form.addressSelected,
-                addressEditedAfterSelect: form.addressEditedAfterSelect,
-                onAddressChange: (address) => {
-                  geo.resetGps();
-                  form.handleAddressChange(address);
-                },
-                onSuggestionSelect: (address, lat, lon) => {
-                  geo.resetGps();
-                  form.handleSuggestionSelect(address, lat, lon);
-                },
-                addressError: form.formErrors.installationAddress,
-                latitude: form.latitude,
-                longitude: form.longitude,
-                onLocationSelect: (lat, lon) => {
-                  geo.resetGps();
-                  form.handleLocationSelect(lat, lon);
-                },
-                coordinatesError: form.formErrors.coordinates,
-                gpsLoading: geo.gpsLoading,
-                gpsMessage: geo.gpsMessage,
-                gpsError: geo.gpsError,
-                onRequestGps: geo.requestGps,
               }}
               payout={{
                 bankName: form.bankName,

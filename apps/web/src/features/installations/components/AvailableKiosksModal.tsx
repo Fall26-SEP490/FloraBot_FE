@@ -10,21 +10,30 @@ import { useQuery } from '@tanstack/react-query';
 import { Boxes, Button, Search } from '@florabot/ui';
 import { queryClient, request, type Session } from '@/shared/lib/api';
 import { Modal } from '../../../shared/components/Modal';
-import type { EligibleKioskResponse } from '../installations.types';
+import { rentalMoney } from '../../kiosk-pricing/kiosk-pricing';
+import type { ManagerKioskRentalInventory } from '../installations.types';
 import { DeleteKioskModal } from './DeleteKioskModal';
+import { EditKioskModal } from './EditKioskModal';
 import { FlowerPresencePanel } from '../../kiosk-management/FlowerPresencePanel';
 import { Esp32ConfigurationPanel } from '../../kiosk-management/Esp32ConfigurationPanel';
 
 interface AvailableKiosksModalProps {
   open: boolean;
   onClose: () => void;
+  onCreate: () => void;
   session: Session;
 }
 
-export function AvailableKiosksModal({ open, onClose, session }: AvailableKiosksModalProps) {
-  const [selectedKiosk, setSelectedKiosk] = useState<EligibleKioskResponse | null>(null);
-  const [deleteTarget, setDeleteTarget] = useState<EligibleKioskResponse | null>(null);
-  const [deleteSuccess, setDeleteSuccess] = useState('');
+export function AvailableKiosksModal({
+  open,
+  onClose,
+  onCreate,
+  session,
+}: AvailableKiosksModalProps) {
+  const [selectedKiosk, setSelectedKiosk] = useState<ManagerKioskRentalInventory | null>(null);
+  const [editTarget, setEditTarget] = useState<ManagerKioskRentalInventory | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<ManagerKioskRentalInventory | null>(null);
+  const [inventoryNotice, setInventoryNotice] = useState('');
   const [lastDeleteId, setLastDeleteId] = useState<string | null>(null);
   const isManager = session.role === 'OPERATIONS_MANAGER';
   const cancelDelete = useCallback(() => setDeleteTarget(null), []);
@@ -32,15 +41,16 @@ export function AvailableKiosksModal({ open, onClose, session }: AvailableKiosks
     for (const key of ['available-kiosks-inventory', 'eligible-kiosks']) {
       const queryKey = [key, session.id];
       await queryClient.cancelQueries({ queryKey });
-      queryClient.setQueriesData<EligibleKioskResponse[]>({ queryKey }, (items) =>
+      queryClient.setQueriesData<ManagerKioskRentalInventory[]>({ queryKey }, (items) =>
         items?.filter((item) => item.id !== id),
       );
       void queryClient.invalidateQueries({ queryKey });
     }
+    void queryClient.invalidateQueries({ queryKey: ['kiosk-rental-offers'] });
   };
-  const handleDeleted = async (kiosk: EligibleKioskResponse) => {
+  const handleDeleted = async (kiosk: ManagerKioskRentalInventory) => {
     await removeFromInventory(kiosk.id);
-    setDeleteSuccess(
+    setInventoryNotice(
       `Đã ngừng sử dụng và lưu trữ tủ ${kiosk.code}. Tủ không còn trong kho khả dụng.`,
     );
     setDeleteTarget(null);
@@ -48,19 +58,26 @@ export function AvailableKiosksModal({ open, onClose, session }: AvailableKiosks
   const [slotFilter, setSlotFilter] = useState('ALL');
   const [searchTerm, setSearchTerm] = useState('');
   const kiosksQuery = useQuery({
-    ...liveListOptions(!deleteTarget && !selectedKiosk),
+    ...liveListOptions(!deleteTarget && !selectedKiosk && !editTarget),
     queryKey: ['available-kiosks-inventory', session.id],
-    queryFn: () => request<EligibleKioskResponse[]>('/operations/eligible-kiosks'),
+    queryFn: () => request<ManagerKioskRentalInventory[]>('/operations/kiosks/rental-inventory'),
     enabled: open && isManager,
   });
+  const refreshInventory = async () => {
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: ['available-kiosks-inventory', session.id] }),
+      queryClient.invalidateQueries({ queryKey: ['eligible-kiosks', session.id] }),
+      queryClient.invalidateQueries({ queryKey: ['kiosk-rental-offers'] }),
+    ]);
+  };
   const allKiosks = useMemo(() => kiosksQuery.data || [], [kiosksQuery.data]);
   const slotCounts = useMemo(
-    () => Array.from(new Set(allKiosks.map((k) => Number(k.slotCount)))).sort((a, b) => a - b),
+    () => Array.from(new Set(allKiosks.map((k) => Number(k.totalSlots)))).sort((a, b) => a - b),
     [allKiosks],
   );
   const filteredKiosks = allKiosks.filter(
     (k) =>
-      (slotFilter === 'ALL' || String(k.slotCount) === slotFilter) &&
+      (slotFilter === 'ALL' || String(k.totalSlots) === slotFilter) &&
       (!searchTerm.trim() ||
         `${k.code} ${k.name}`
           .toLocaleLowerCase('vi')
@@ -72,15 +89,15 @@ export function AvailableKiosksModal({ open, onClose, session }: AvailableKiosks
   return (
     <>
       <Modal
-        open={open && !deleteTarget && !selectedKiosk}
+        open={open && !deleteTarget && !selectedKiosk && !editTarget}
         onClose={onClose}
-        title="Kho tủ khả dụng"
+        title="Kho kiosk cho thuê"
         size="lg"
         className="installation-modal installation-inventory-modal"
       >
-        {deleteSuccess && (
+        {inventoryNotice && (
           <p role="status" className="inventory-delete-success">
-            {deleteSuccess}
+            {inventoryNotice}
           </p>
         )}
         <div className="inventory-filters">
@@ -112,6 +129,7 @@ export function AvailableKiosksModal({ open, onClose, session }: AvailableKiosks
               ))}
             </Select>
           </div>
+          <Button onClick={onCreate}>Tạo kiosk mới</Button>
         </div>
         {kiosksQuery.isPending ? (
           <p role="status" className="installation-loading">
@@ -120,7 +138,7 @@ export function AvailableKiosksModal({ open, onClose, session }: AvailableKiosks
         ) : kiosksQuery.isError ? (
           <div role="alert" className="kiosk-field-error-banner">
             <div>
-              <p>Không thể tải danh sách tủ khả dụng lúc này. Vui lòng thử lại.</p>
+              <p>Không thể tải kho kiosk lúc này. Vui lòng thử lại.</p>
               <Button variant="outline" onClick={() => void kiosksQuery.refetch()}>
                 Thử lại
               </Button>
@@ -149,12 +167,16 @@ export function AvailableKiosksModal({ open, onClose, session }: AvailableKiosks
             <p className="inventory-result-count" role="status">
               Hiển thị {filteredKiosks.length} / {allKiosks.length} tủ
             </p>
-            <WorkspaceTable label="Danh sách tủ khả dụng">
-              <table className="available-kiosk-table" aria-label="Danh sách tủ khả dụng">
+            <WorkspaceTable label="Danh sách kiosk cho thuê">
+              <table
+                className="available-kiosk-table inventory-table"
+                aria-label="Danh sách kiosk cho thuê"
+              >
                 <thead>
                   <tr>
                     <th scope="col">Thiết bị</th>
                     <th scope="col">Số ô</th>
+                    <th scope="col">Giá và tình trạng cho thuê</th>
                     <th scope="col">Kết nối</th>
                     <th scope="col">Thao tác</th>
                   </tr>
@@ -165,9 +187,23 @@ export function AvailableKiosksModal({ open, onClose, session }: AvailableKiosks
                       <td data-label="Thiết bị">
                         <strong>{kiosk.name}</strong>
                         <code>{kiosk.code}</code>
+                        {kiosk.address && <small>{kiosk.address}</small>}
                       </td>
                       <td data-label="Quy mô">
-                        <span className="inventory-slot-count">{kiosk.slotCount} ô</span>
+                        <span className="inventory-slot-count">{kiosk.totalSlots} ô</span>
+                        <small>
+                          {kiosk.walkInSlots} bán sẵn · {kiosk.preorderSlots} đặt trước
+                        </small>
+                      </td>
+                      <td data-label="Giá và tình trạng cho thuê">
+                        <strong>
+                          {kiosk.annualRentalPrice
+                            ? `${rentalMoney(kiosk.annualRentalPrice)} / năm`
+                            : 'Chưa có giá'}
+                        </strong>
+                        <small>
+                          {kiosk.availableForRent ? 'Đang mở cho thuê' : 'Chưa khả dụng'}
+                        </small>
                       </td>
                       <td data-label="Kết nối">
                         <span
@@ -188,6 +224,22 @@ export function AvailableKiosksModal({ open, onClose, session }: AvailableKiosks
                         </Button>
                         <Button
                           variant="outline"
+                          aria-label={`Sửa tủ ${kiosk.code}`}
+                          disabled={!kiosk.canEdit}
+                          title={
+                            !kiosk.canEdit
+                              ? 'Tủ phải trống, chưa được giữ chỗ hoặc gán cho shop.'
+                              : undefined
+                          }
+                          onClick={() => {
+                            setInventoryNotice('');
+                            setEditTarget(kiosk);
+                          }}
+                        >
+                          Sửa
+                        </Button>
+                        <Button
+                          variant="outline"
                           className="inventory-delete-button"
                           aria-label={`Lưu trữ tủ ${kiosk.code}`}
                           aria-describedby="inventory-delete-policy"
@@ -198,7 +250,7 @@ export function AvailableKiosksModal({ open, onClose, session }: AvailableKiosks
                           }
                           onClick={() => {
                             setLastDeleteId(kiosk.id);
-                            setDeleteSuccess('');
+                            setInventoryNotice('');
                             setDeleteTarget(kiosk);
                           }}
                         >
@@ -246,6 +298,23 @@ export function AvailableKiosksModal({ open, onClose, session }: AvailableKiosks
           onCancel={cancelDelete}
           onDeleted={handleDeleted}
           onMissing={removeFromInventory}
+        />
+      )}
+      {open && editTarget && (
+        <EditKioskModal
+          key={editTarget.id}
+          kiosk={editTarget}
+          onClose={() => setEditTarget(null)}
+          onRefresh={refreshInventory}
+          onSaved={async (capacityIncreased) => {
+            await refreshInventory();
+            setSlotFilter('ALL');
+            setSearchTerm('');
+            setInventoryNotice(
+              `Đã cập nhật tủ ${editTarget.code}.${capacityIncreased ? ' Hãy mở Cấu hình ESP32 để kiểm tra các ô mới.' : ''}`,
+            );
+            setEditTarget(null);
+          }}
         />
       )}
     </>

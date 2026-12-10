@@ -46,7 +46,7 @@ export function useInstallationDetails({
       request<EligibleKioskResponse[]>(
         `/operations/eligible-kiosks?applicationId=${appDetail?.id}`,
       ),
-    enabled: isManager && needsSchedule && !!appDetail?.id,
+    enabled: isManager && needsSchedule && !!appDetail?.id && !appDetail.assignedKioskId,
   });
 
   const eligibleKiosks = eligibleKiosksQuery.data || [];

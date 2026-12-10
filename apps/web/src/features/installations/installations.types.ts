@@ -17,10 +17,40 @@ export type KioskApplicationStatus =
 // Generated OpenAPI Schemas (25 DTOs)
 export type KioskSlotPricingResponse = components['schemas']['KioskSlotPricingResponse'];
 
-export type CreateKioskApplicationRequest = Omit<
-  components['schemas']['CreateKioskApplicationRequest'],
-  'packageId'
->;
+export interface CreateKioskApplicationRequest {
+  kioskId: string;
+  shopName: string;
+  phone: string;
+  contactEmail: string;
+  bankName: string;
+  bankHolder: string;
+  bankAccountNumber: string;
+}
+export interface KioskRentalOffer {
+  id: string;
+  code: string;
+  name: string;
+  address: string;
+  region: string;
+  status: string;
+  totalSlots: number;
+  walkInSlots: number;
+  preorderSlots: number;
+  annualRentalPrice: number;
+}
+export interface ManagerKioskRentalInventory
+  extends
+    Omit<KioskRentalOffer, 'annualRentalPrice'>,
+    Pick<
+      components['schemas']['ManagerKioskRentalInventoryResponse'],
+      'availableForRent' | 'canEdit'
+    > {
+  annualRentalPrice: number | null;
+  latitude: number | null;
+  longitude: number | null;
+}
+
+export type UpdateManagerKioskRequest = components['schemas']['UpdateManagerKioskRequest'];
 export type KioskApplicationResponse = components['schemas']['KioskApplicationResponse'];
 export type PaymentLinkResponse = components['schemas']['PaymentLinkResponse'];
 
@@ -39,7 +69,14 @@ export type OperationsKioskApplicationPage = KioskApplicationPage;
 export type EligibleKioskResponse = components['schemas']['EligibleKioskResponse'];
 export type EligibleKioskItem = EligibleKioskResponse;
 
-export type EnrollKioskRequest = components['schemas']['EnrollKioskRequest'];
+export type EnrollKioskRequest = components['schemas']['EnrollKioskRequest'] & {
+  address?: string;
+  latitude?: number;
+  longitude?: number;
+  walkInSlots?: number;
+  preorderSlots?: number;
+  annualRentalPrice?: number;
+};
 
 export type ConfirmKioskApplicationRequest =
   components['schemas']['ConfirmKioskApplicationRequest'];

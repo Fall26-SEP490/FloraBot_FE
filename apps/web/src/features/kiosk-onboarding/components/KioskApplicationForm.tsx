@@ -4,7 +4,6 @@ import { Button, CircleAlert, Store } from '@florabot/ui';
 import ShopBankSection, {
   type SellerBankResponse,
 } from '@/features/finance/components/payment-channels/ShopBankSection';
-import { KioskLocationFields } from './KioskLocationFields';
 import { PayoutAccountFields } from './PayoutAccountFields';
 
 export interface ShopInfoFieldsProps {
@@ -25,7 +24,6 @@ interface KioskApplicationFormProps {
   sellerBank?: SellerBankResponse | null;
   rentalReview?: React.ReactNode;
   shopInfo: ShopInfoFieldsProps;
-  location: React.ComponentProps<typeof KioskLocationFields>;
   payout: React.ComponentProps<typeof PayoutAccountFields>;
   submitError: string;
   errorBannerRef: RefObject<HTMLDivElement | null>;
@@ -41,7 +39,6 @@ export function KioskApplicationForm({
   sellerId,
   sellerBank,
   rentalReview,
-  location,
   payout,
   submitError,
   errorBannerRef,
@@ -56,7 +53,7 @@ export function KioskApplicationForm({
       aria-labelledby="application-form-heading"
     >
       <div className="section-title-wrap">
-        <h2 id="application-form-heading">{additional ? 'Vị trí lắp đặt' : 'Thông tin đăng ký'}</h2>
+        <h2 id="application-form-heading">Thông tin đăng ký</h2>
       </div>
 
       {submitError && (
@@ -184,7 +181,6 @@ export function KioskApplicationForm({
           </fieldset>
         )}
 
-        <KioskLocationFields {...location} />
         {!additional && <PayoutAccountFields {...payout} />}
         {rentalReview}
 

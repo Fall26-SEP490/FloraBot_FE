@@ -26,6 +26,7 @@ async function setup(page: Page, role = 'OPERATIONS_MANAGER') {
     hold: false,
     release: () => releaseDelete(),
     eligibleReads: 0,
+    inventoryReads: 0,
     deleteCalls: [] as { path: string; body: string | null }[],
   };
   const application = {
@@ -67,9 +68,23 @@ async function setup(page: Page, role = 'OPERATIONS_MANAGER') {
           packageExpiresAt: null,
         },
       });
+    if (path === '/api/auth/refresh') return route.fulfill({ status: 401 });
     if (path === '/api/operations/eligible-kiosks') {
       model.eligibleReads++;
       return route.fulfill({ json: model.items });
+    }
+    if (path === '/api/operations/kiosks/rental-inventory') {
+      model.inventoryReads++;
+      return route.fulfill({
+        json: model.items.map((item) => ({
+          ...item,
+          totalSlots: item.slotCount,
+          walkInSlots: 1,
+          preorderSlots: 1,
+          availableForRent: true,
+          canEdit: true,
+        })),
+      });
     }
     if (path === '/api/operations/kiosk-applications')
       return route.fulfill({ json: { items: [application], page: 1, hasMore: false } });
@@ -111,7 +126,7 @@ async function setup(page: Page, role = 'OPERATIONS_MANAGER') {
 
 async function openInventory(page: Page) {
   await page.getByRole('button', { name: 'Kho tủ khả dụng' }).click();
-  return page.getByRole('dialog', { name: 'Kho tủ khả dụng' });
+  return page.getByRole('dialog', { name: 'Kho kiosk cho thuê' });
 }
 async function confirmDialog(page: Page) {
   await page.getByRole('button', { name: `Lưu trữ tủ ${targetCode}`, exact: true }).click();
@@ -168,11 +183,11 @@ for (const width of [390, 1440]) {
         .getByRole('status')
         .filter({ hasText: `Đã ngừng sử dụng và lưu trữ tủ ${targetCode}` }),
     ).toBeVisible();
-    await expect(inventory.getByText('1 tủ khả dụng', { exact: true })).toBeVisible();
+    await expect(inventory.getByText('Hiển thị 1 / 1 tủ', { exact: true })).toBeVisible();
     await expect(
       inventory.getByRole('button', { name: `Lưu trữ tủ ${targetCode}`, exact: true }),
     ).toHaveCount(0);
-    await expect.poll(() => model.eligibleReads).toBeGreaterThan(1);
+    await expect.poll(() => model.inventoryReads).toBeGreaterThan(1);
     expect(model.deleteCalls).toHaveLength(1);
   });
 }
@@ -233,16 +248,20 @@ test('Deleting a selected kiosk also clears its schedule option and prevents sta
 }) => {
   const model = await setup(page);
   await page.goto('/operations/installations?application=app-delete-test');
-  const select = page.getByLabel('Tủ kiosk cấp phát', { exact: true });
+  const select = page.getByRole('combobox', { name: 'Tủ kiosk cấp phát', exact: true });
   await chooseOption(select, targetId);
-  await expect(select).toHaveValue(targetId);
+  await expect(select).toContainText(targetCode);
   const inventory = await openInventory(page);
   const dialog = await confirmDialog(page);
   await dialog.getByRole('button', { name: 'Xác nhận lưu trữ tủ', exact: true }).click();
   await expect(inventory).toBeVisible();
   await inventory.getByRole('button', { name: 'Đóng', exact: true }).click();
-  await expect(select).toHaveValue('');
-  await expect(select.getByRole('option', { name: new RegExp(targetCode) })).toHaveCount(0);
+  await expect(select).not.toContainText(targetCode);
+  await select.click();
+  await expect(
+    page.getByRole('listbox').getByRole('option', { name: new RegExp(targetCode) }),
+  ).toHaveCount(0);
+  await page.keyboard.press('Escape');
   await expect(
     page.getByRole('button', { name: 'Lưu lịch & Phân công', exact: true }),
   ).toBeDisabled();

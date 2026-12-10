@@ -33,10 +33,12 @@ export function Esp32UsbProvisioner({
   path,
   hardwareId,
   onClose,
+  onHeartbeat,
 }: {
   path: string;
   hardwareId: string;
   onClose: () => void;
+  onHeartbeat?: () => void;
 }) {
   const fields = useRef<DeviceFields | null>(null);
   const active = useRef<AbortController | null>(null);
@@ -152,6 +154,7 @@ export function Esp32UsbProvisioner({
       setMessage('Đã nạp qua USB. Vùng journal giữ nguyên. Đang chờ heartbeat mới.');
       const heartbeat = await awaitHeartbeat(path, hardwareId, previous, controller.signal);
       if (!controller.signal.aborted) {
+        if (heartbeat) onHeartbeat?.();
         setMessage(
           heartbeat
             ? 'Tủ đã gửi heartbeat mới về hệ thống.'
