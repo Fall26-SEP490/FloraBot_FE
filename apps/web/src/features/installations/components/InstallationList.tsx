@@ -2,7 +2,7 @@ import styles from './installation-list.module.css';
 import IconActionButton from '@/shared/components/IconActionButton';
 import Select from '@/shared/components/Select';
 import { rentalAllocation } from '../../kiosk-pricing/ApplicationRentalSummary';
-import { Button, Boxes, CircleAlert, ClipboardList, Eye, RefreshCw } from '@florabot/ui';
+import { Button, CircleAlert, ClipboardList, Eye, RefreshCw } from '@florabot/ui';
 import type { KioskApplicationPage, KioskApplicationResponse } from '../installations.types';
 import { managerApplicationAction } from '../operations-presentation';
 import WorkspaceTable from '../../portal/components/WorkspaceTable';
@@ -79,7 +79,6 @@ interface InstallationListProps {
   selectedAppId?: string | null;
   onSelectApp: (appId: string | null, triggerButton: HTMLButtonElement) => void;
   onRefresh: () => void;
-  onOpenInventory?: () => void;
 }
 
 export function InstallationList({
@@ -95,7 +94,6 @@ export function InstallationList({
   selectedAppId,
   onSelectApp,
   onRefresh,
-  onOpenInventory,
 }: InstallationListProps) {
   return (
     <section className={`operations-queue-section ${styles.panel}`} aria-labelledby="queue-heading">
@@ -141,11 +139,6 @@ export function InstallationList({
             />
           )}
         </div>
-        {isManager && onOpenInventory && (
-          <Button variant="outline" className={styles.inventory} onClick={onOpenInventory}>
-            <Boxes size={17} aria-hidden="true" /> Kho tủ khả dụng
-          </Button>
-        )}
       </div>
 
       {isLoading && (

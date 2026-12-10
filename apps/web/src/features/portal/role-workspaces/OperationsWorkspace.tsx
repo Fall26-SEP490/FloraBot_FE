@@ -5,7 +5,7 @@ import React from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import { Button } from '@florabot/ui';
 import { isTransientSessionError, logoutSession, sessionQuery } from '@/shared/lib/api';
 import { accountPath } from '@/features/portal/config/roleRoutes';
@@ -25,10 +25,7 @@ const OperationsInstallations = dynamic(
 );
 
 const KioskInventory = dynamic(
-  () =>
-    import('../../installations/components/AvailableKiosksModal').then(
-      (module) => module.AvailableKiosksModal,
-    ),
+  () => import('../../installations/components/OperationsKioskInventory'),
   { loading: () => <WorkspaceSectionSkeleton /> },
 );
 
@@ -67,7 +64,6 @@ const OperationsMaintenanceRecovery = dynamic(
 
 export default function OperationsWorkspace({ section = 'overview' }: { section?: string }) {
   const params = useSearchParams();
-  const router = useRouter();
   const session = useQuery(sessionQuery);
   const logout = useMutation({
     mutationFn: logoutSession,
@@ -152,13 +148,7 @@ export default function OperationsWorkspace({ section = 'overview' }: { section?
               <Link href="/operations/installations">Xem hồ sơ lắp đặt ở chế độ giám sát</Link>.
             </p>
           ) : section === 'kiosks' ? (
-            <KioskInventory
-              key={session.data.id}
-              open
-              fullPage
-              session={session.data}
-              onCreate={() => router.push('/operations/installations?create=1')}
-            />
+            <KioskInventory key={session.data.id} session={session.data} />
           ) : section === 'sellers' ? (
             <OperationsSellers key={session.data.id} session={session.data} />
           ) : section === 'customers' ? (

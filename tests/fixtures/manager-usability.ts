@@ -112,7 +112,7 @@ export async function setupManagerUsability(page: Page) {
           },
         ],
       });
-    if (path === '/operations/eligible-kiosks')
+    if (path === '/operations/eligible-kiosks' || path === '/operations/kiosks/rental-inventory')
       return route.fulfill({
         json: [
           {
@@ -121,6 +121,10 @@ export async function setupManagerUsability(page: Page) {
             name: 'Tủ sẵn sàng phân bổ',
             status: 'OFFLINE',
             slotCount: 2,
+            totalSlots: 2,
+            walkInSlots: 1,
+            preorderSlots: 1,
+            rentalStatus: 'UNRENTED',
           },
         ],
       });

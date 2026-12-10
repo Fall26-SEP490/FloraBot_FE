@@ -270,12 +270,20 @@ test('Enrollment modal traps focus and restores it on Escape without writing dat
   const writes = await setup(page);
   await page.route('**/api/operations/kiosk-applications/app-operations', (route) =>
     route.fulfill({
-      json: { application: { ...application, status: 'CONFIRMED' }, evidencePhotos: [] },
+      json: {
+        application: {
+          ...application,
+          status: 'CONFIRMED',
+          assignedKioskId: null,
+          assignedKioskCode: null,
+        },
+        evidencePhotos: [],
+      },
     }),
   );
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/operations/installations?application=app-operations');
-  const trigger = page.getByRole('button', { name: '+ Tạo tủ theo hồ sơ', exact: true });
+  const trigger = page.getByRole('link', { name: 'Chuẩn bị tủ trong Danh sách tủ', exact: true });
   await expect(trigger).toBeVisible();
 
   const controls = [
@@ -306,42 +314,43 @@ test('Enrollment modal traps focus and restores it on Escape without writing dat
   await expect(dialog).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
-  await expect(trigger).toBeFocused();
+  await expect(page).toHaveURL(/\/operations\/kiosks$/);
+  const create = page.getByRole('button', { name: 'Tạo kiosk mới' });
+  await create.click();
+  await expect(page.getByRole('dialog', { name: 'Tạo kiosk cho thuê' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(create).toBeFocused();
   expect(writes).toEqual([]);
 });
 
 for (const width of [390, 1440]) {
-  test(`Kiosk inventory filters, reflows and returns focus without writes at ${width}px`, async ({
-    page,
-  }) => {
+  test(`Kiosk inventory filters and reflows without writes at ${width}px`, async ({ page }) => {
     const writes = await setup(page);
-    await page.route('**/api/operations/eligible-kiosks', (route) =>
+    await page.route('**/api/operations/kiosks/rental-inventory?*', (route) =>
       route.fulfill({
         json: [
           {
             id: 'stock-1',
             code: 'K-TRIAL-01',
             name: 'Tủ thử nghiệm',
-            slotCount: 2,
+            totalSlots: 2,
             status: 'OFFLINE',
           },
           {
             id: 'stock-2',
             code: 'K-PRO-01',
             name: 'Tủ cửa hàng trung tâm',
-            slotCount: 8,
+            totalSlots: 8,
             status: 'ONLINE',
           },
         ],
       }),
     );
     await page.setViewportSize({ width, height: 900 });
-    await page.goto('/operations/installations');
-    const trigger = page.getByRole('button', { name: 'Kho tủ khả dụng' });
-    await trigger.click();
-    const dialog = page.getByRole('dialog', { name: 'Kho tủ khả dụng' });
+    await page.goto('/operations/kiosks');
+    const dialog = page.getByRole('region', { name: 'Tra cứu kiosk' });
     await expect(dialog.getByText('Hiển thị 2 / 2 tủ', { exact: true })).toBeVisible();
-    await expect(dialog.getByText('OFFLINE', { exact: true })).toBeVisible();
+    await expect(dialog.getByText('Ngoại tuyến', { exact: true })).toBeVisible();
     await chooseOption(dialog.getByLabel('Số ô', { exact: true }), '8');
     await expect(dialog.getByText('K-PRO-01', { exact: true })).toBeVisible();
     await expect(dialog.getByText('K-TRIAL-01', { exact: true })).toHaveCount(0);
@@ -359,9 +368,6 @@ for (const width of [390, 1440]) {
       path: `artifacts/installation-inventory-${width}.png`,
       fullPage: true,
     });
-    await page.keyboard.press('Escape');
-    await expect(dialog).toHaveCount(0);
-    await expect(trigger).toBeFocused();
     expect(writes).toEqual([]);
   });
 }

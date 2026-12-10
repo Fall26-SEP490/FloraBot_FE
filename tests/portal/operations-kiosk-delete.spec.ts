@@ -125,8 +125,8 @@ async function setup(page: Page, role = 'OPERATIONS_MANAGER') {
 }
 
 async function openInventory(page: Page) {
-  await page.getByRole('button', { name: 'Kho tủ khả dụng' }).click();
-  return page.getByRole('dialog', { name: 'Kho kiosk cho thuê' });
+  await page.goto('/operations/kiosks');
+  return page.getByRole('region', { name: 'Tra cứu kiosk' });
 }
 async function confirmDialog(page: Page) {
   await page.getByRole('button', { name: `Lưu trữ tủ ${targetCode}`, exact: true }).click();
@@ -142,7 +142,6 @@ for (const width of [390, 1440]) {
   }) => {
     const model = await setup(page);
     await page.setViewportSize({ width, height: 900 });
-    await page.goto('/operations/installations');
     const inventory = await openInventory(page);
     await expect(
       inventory.getByRole('button', { name: 'Lưu trữ tủ K-ONLINE-TEST', exact: true }),
@@ -198,7 +197,6 @@ for (const status of [401, 403, 409, 500, 0]) {
   }) => {
     const model = await setup(page);
     model.status = status;
-    await page.goto('/operations/installations');
     const inventory = await openInventory(page);
     const dialog = await confirmDialog(page);
     await dialog.getByRole('button', { name: 'Xác nhận lưu trữ tủ', exact: true }).click();
@@ -228,7 +226,6 @@ for (const status of [401, 403, 409, 500, 0]) {
 test('404 removes an obsolete kiosk without claiming a successful deletion', async ({ page }) => {
   const model = await setup(page);
   model.status = 404;
-  await page.goto('/operations/installations');
   const inventory = await openInventory(page);
   const dialog = await confirmDialog(page);
   await dialog.getByRole('button', { name: 'Xác nhận lưu trữ tủ', exact: true }).click();
@@ -243,9 +240,7 @@ test('404 removes an obsolete kiosk without claiming a successful deletion', asy
   ).toHaveCount(0);
 });
 
-test('Deleting a selected kiosk also clears its schedule option and prevents stale scheduling', async ({
-  page,
-}) => {
+test('Archiving a kiosk removes it from the installation schedule options', async ({ page }) => {
   const model = await setup(page);
   await page.goto('/operations/installations?application=app-delete-test');
   const select = page.getByRole('combobox', { name: 'Tủ kiosk cấp phát', exact: true });
@@ -254,8 +249,10 @@ test('Deleting a selected kiosk also clears its schedule option and prevents sta
   const inventory = await openInventory(page);
   const dialog = await confirmDialog(page);
   await dialog.getByRole('button', { name: 'Xác nhận lưu trữ tủ', exact: true }).click();
-  await expect(inventory).toBeVisible();
-  await inventory.getByRole('button', { name: 'Đóng', exact: true }).click();
+  await expect(
+    inventory.getByRole('status').filter({ hasText: 'Đã ngừng sử dụng và lưu trữ' }),
+  ).toBeVisible();
+  await page.goBack();
   await expect(select).not.toContainText(targetCode);
   await select.click();
   await expect(
@@ -265,9 +262,6 @@ test('Deleting a selected kiosk also clears its schedule option and prevents sta
   await expect(
     page.getByRole('button', { name: 'Lưu lịch & Phân công', exact: true }),
   ).toBeDisabled();
-  await expect(
-    page.getByText('Tủ đã chọn không còn khả dụng. Vui lòng chọn lại tủ trước khi lưu.'),
-  ).toBeVisible();
   expect(model.deleteCalls).toHaveLength(1);
 });
 
@@ -277,7 +271,7 @@ test('Admin cannot access kiosk inventory or delete controls', async ({ page }) 
   await expect(
     page.getByText('Chỉ xem · Manager phụ trách xử lý và bàn giao.', { exact: true }),
   ).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Kho tủ khả dụng' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Tạo kiosk mới' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: /Lưu trữ tủ/ })).toHaveCount(0);
   expect(model.eligibleReads).toBe(0);
   expect(model.deleteCalls).toEqual([]);
