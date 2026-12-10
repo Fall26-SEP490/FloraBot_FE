@@ -21488,6 +21488,7 @@ export interface components {
             longitude: null | number | string;
             canEdit: boolean;
             rentalStatus: string;
+            shopName: null | string;
         };
         UpdateManagerKioskRequest: {
             name: string;

@@ -265,6 +265,7 @@ export default function OperationsKioskInventory({ session }: { session: Session
                     <th scope="col">Thiết bị</th>
                     <th scope="col">Số ô</th>
                     <th scope="col">Giá và tình trạng cho thuê</th>
+                    <th scope="col">Shop đang thuê</th>
                     <th scope="col">Trạng thái thiết bị</th>
                     <th scope="col">Thao tác</th>
                   </tr>
@@ -306,6 +307,12 @@ export default function OperationsKioskInventory({ session }: { session: Session
                             {kiosk.availableForRent ? 'Có thể cho thuê' : 'Chưa khả dụng'}
                           </small>
                         )}
+                      </td>
+                      <td className="inventory-shop" data-label="Shop đang thuê">
+                        <small className="inventory-shop-label" aria-hidden="true">
+                          Shop đang thuê
+                        </small>
+                        {kiosk.shopName?.trim() || '—'}
                       </td>
                       <td data-label="Trạng thái thiết bị">
                         <span

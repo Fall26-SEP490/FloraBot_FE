@@ -32931,7 +32931,8 @@
           "latitude",
           "longitude",
           "canEdit",
-          "rentalStatus"
+          "rentalStatus",
+          "shopName"
         ],
         "type": "object",
         "properties": {
@@ -33013,6 +33014,12 @@
           },
           "rentalStatus": {
             "type": "string"
+          },
+          "shopName": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         },
         "additionalProperties": false
