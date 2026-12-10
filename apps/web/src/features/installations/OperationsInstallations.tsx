@@ -35,7 +35,9 @@ export default function OperationsInstallations({ session }: OperationsInstallat
     selectedAppDraft === undefined ? searchParams.get('application') : selectedAppDraft;
 
   // Enroll & Inventory modal state
-  const [enrollModalOpen, setEnrollModalOpen] = useState(false);
+  const [enrollModalOpen, setEnrollModalOpen] = useState(
+    isManager && searchParams.get('create') === '1',
+  );
   const [inventoryModalOpen, setInventoryModalOpen] = useState(
     searchParams.get('inventory') === '1',
   );

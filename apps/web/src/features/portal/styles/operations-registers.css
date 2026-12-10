@@ -122,3 +122,23 @@
 .installation-inventory-modal .installation-modal-footer > button {
   margin-left: auto;
 }
+
+.inventory-page {
+  padding: clamp(0.875rem, 2vw, 1.5rem);
+  border: 1px solid #d5e2d9;
+  border-radius: 16px;
+  background: #fff;
+}
+.inventory-page.installation-inventory-modal .inventory-filters {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+}
+@media (min-width: 970px) {
+  .inventory-page.installation-inventory-modal .inventory-filters {
+    grid-template-columns: minmax(0, 2fr) minmax(5rem, 0.6fr) minmax(10rem, 1fr) auto;
+  }
+}
+@media (max-width: 520px) {
+  .inventory-page.installation-inventory-modal .inventory-filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -2,6 +2,7 @@ import { useRef, useState, type KeyboardEvent } from 'react';
 import Link from 'next/link';
 import {
   CalendarDays,
+  Boxes,
   Archive,
   Wrench,
   RotateCcw,
@@ -16,6 +17,7 @@ const groups = [
   {
     title: 'Kiosk & hợp đồng',
     items: [
+      { key: 'kiosks', title: 'Danh sách tủ', icon: Boxes },
       { key: 'installations', title: 'Thuê & lắp đặt kiosk', icon: CalendarDays },
       { key: 'terminations', title: 'Chấm dứt & lưu trữ tủ', icon: Archive },
     ],
