@@ -94,6 +94,7 @@ export const workspaceSections = {
     ['terminations', 'Chấm dứt thuê kiosk', 'Gửi yêu cầu chấm dứt và theo dõi tiến độ bàn giao.'],
   ],
   OPERATIONS_MANAGER: [
+    ['kiosks', 'Danh sách tủ', 'Tra cứu tình trạng cho thuê và kết nối của từng kiosk.'],
     ['sellers', 'Quản lý shop hoa', 'Thông tin shop, tài khoản chủ shop và lịch sử trạng thái.'],
     [
       'customers',

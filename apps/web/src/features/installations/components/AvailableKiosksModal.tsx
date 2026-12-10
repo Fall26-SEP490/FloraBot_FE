@@ -16,10 +16,26 @@ import { DeleteKioskModal } from './DeleteKioskModal';
 import { EditKioskModal } from './EditKioskModal';
 import { FlowerPresencePanel } from '../../kiosk-management/FlowerPresencePanel';
 import { Esp32ConfigurationPanel } from '../../kiosk-management/Esp32ConfigurationPanel';
+import '../styles/installation-ui.css';
+
+const rentalStatusLabels: Record<string, string> = {
+  UNRENTED: 'Chưa cho thuê',
+  RESERVED: 'Đang giữ chỗ',
+  RENTED: 'Đã cho thuê',
+  ARCHIVED: 'Đã lưu trữ',
+};
+
+const deviceStatusLabels: Record<string, string> = {
+  ONLINE: 'Đang kết nối',
+  OFFLINE: 'Ngoại tuyến',
+  MAINTENANCE: 'Bảo trì',
+  DISABLED: 'Ngừng sử dụng',
+};
 
 interface AvailableKiosksModalProps {
   open: boolean;
-  onClose: () => void;
+  onClose?: () => void;
+  fullPage?: boolean;
   onCreate: () => void;
   session: Session;
 }
@@ -29,6 +45,7 @@ export function AvailableKiosksModal({
   onClose,
   onCreate,
   session,
+  fullPage = false,
 }: AvailableKiosksModalProps) {
   const [selectedKiosk, setSelectedKiosk] = useState<ManagerKioskRentalInventory | null>(null);
   const [editTarget, setEditTarget] = useState<ManagerKioskRentalInventory | null>(null);
@@ -56,11 +73,17 @@ export function AvailableKiosksModal({
     setDeleteTarget(null);
   };
   const [slotFilter, setSlotFilter] = useState('ALL');
+  const [rentalFilter, setRentalFilter] = useState('ALL');
   const [searchTerm, setSearchTerm] = useState('');
   const kiosksQuery = useQuery({
     ...liveListOptions(!deleteTarget && !selectedKiosk && !editTarget),
-    queryKey: ['available-kiosks-inventory', session.id],
-    queryFn: () => request<ManagerKioskRentalInventory[]>('/operations/kiosks/rental-inventory'),
+    queryKey: ['available-kiosks-inventory', session.id, fullPage ? 'all' : 'current'],
+    queryFn: () =>
+      request<ManagerKioskRentalInventory[]>(
+        fullPage
+          ? '/operations/kiosks/rental-inventory?includeArchived=true'
+          : '/operations/kiosks/rental-inventory',
+      ),
     enabled: open && isManager,
   });
   const refreshInventory = async () => {
@@ -78,201 +101,255 @@ export function AvailableKiosksModal({
   const filteredKiosks = allKiosks.filter(
     (k) =>
       (slotFilter === 'ALL' || String(k.totalSlots) === slotFilter) &&
+      (rentalFilter === 'ALL' || k.rentalStatus === rentalFilter) &&
       (!searchTerm.trim() ||
-        `${k.code} ${k.name}`
+        `${k.code} ${k.name} ${k.address ?? ''}`
           .toLocaleLowerCase('vi')
           .includes(searchTerm.trim().toLocaleLowerCase('vi'))),
   );
 
   if (!isManager) return null;
 
-  return (
+  const inventory = (
     <>
-      <Modal
-        open={open && !deleteTarget && !selectedKiosk && !editTarget}
-        onClose={onClose}
-        title="Kho kiosk cho thuê"
-        size="lg"
-        className="installation-modal installation-inventory-modal"
-      >
-        {inventoryNotice && (
-          <p role="status" className="inventory-delete-success">
-            {inventoryNotice}
-          </p>
-        )}
-        <div className="inventory-filters">
-          <div className="kiosk-form-field">
-            <label htmlFor="inventory-search">Tìm kiosk</label>
-            <div className="installation-search">
-              <Search size={17} aria-hidden="true" />
-              <input
-                id="inventory-search"
-                type="search"
-                placeholder="Tìm theo mã hoặc tên tủ..."
-                value={searchTerm}
-                onChange={(event) => setSearchTerm(event.target.value)}
-              />
-            </div>
+      {inventoryNotice && (
+        <p role="status" className="inventory-delete-success">
+          {inventoryNotice}
+        </p>
+      )}
+      <div className="inventory-filters">
+        <div className="kiosk-form-field">
+          <label htmlFor="inventory-search">Tìm kiosk</label>
+          <div className="installation-search">
+            <Search size={17} aria-hidden="true" />
+            <input
+              id="inventory-search"
+              type="search"
+              placeholder="Mã tủ, tên hoặc địa chỉ"
+              value={searchTerm}
+              onChange={(event) => setSearchTerm(event.target.value)}
+            />
           </div>
+        </div>
+        <div className="kiosk-form-field">
+          <label htmlFor="inventory-slot-filter">Số ô</label>
+          <Select
+            id="inventory-slot-filter"
+            value={slotFilter}
+            onChange={(event) => setSlotFilter(event.target.value)}
+          >
+            <option value="ALL">Tất cả</option>
+            {slotCounts.map((count) => (
+              <option key={count} value={String(count)}>
+                {count} ô
+              </option>
+            ))}
+          </Select>
+        </div>
+        {fullPage && (
           <div className="kiosk-form-field">
-            <label htmlFor="inventory-slot-filter">Số ô</label>
+            <label htmlFor="inventory-rental-filter">Tình trạng cho thuê</label>
             <Select
-              id="inventory-slot-filter"
-              value={slotFilter}
-              onChange={(event) => setSlotFilter(event.target.value)}
+              id="inventory-rental-filter"
+              value={rentalFilter}
+              onChange={(event) => setRentalFilter(event.target.value)}
             >
-              <option value="ALL">Tất cả</option>
-              {slotCounts.map((count) => (
-                <option key={count} value={String(count)}>
-                  {count} ô
+              <option value="ALL">Tất cả tình trạng</option>
+              {Object.entries(rentalStatusLabels).map(([status, label]) => (
+                <option key={status} value={status}>
+                  {label}
                 </option>
               ))}
             </Select>
           </div>
-          <Button onClick={onCreate}>Tạo kiosk mới</Button>
-        </div>
-        {kiosksQuery.isPending ? (
-          <p role="status" className="installation-loading">
-            Đang tải danh sách kho tủ...
-          </p>
-        ) : kiosksQuery.isError ? (
-          <div role="alert" className="kiosk-field-error-banner">
-            <div>
-              <p>Không thể tải kho kiosk lúc này. Vui lòng thử lại.</p>
-              <Button variant="outline" onClick={() => void kiosksQuery.refetch()}>
-                Thử lại
-              </Button>
-            </div>
-          </div>
-        ) : filteredKiosks.length === 0 ? (
-          <div className="installation-empty">
-            <Boxes size={32} aria-hidden="true" />
-            <h3>
-              {allKiosks.length === 0 ? 'Chưa có tủ trống trong kho' : 'Không tìm thấy tủ phù hợp'}
-            </h3>
-            {(searchTerm.trim() || slotFilter !== 'ALL') && (
-              <IconActionButton
-                variant="outline"
-                onClick={() => {
-                  setSearchTerm('');
-                  setSlotFilter('ALL');
-                }}
-                action="clear"
-                label="Xóa bộ lọc"
-              />
-            )}
-          </div>
-        ) : (
-          <>
-            <p className="inventory-result-count" role="status">
-              Hiển thị {filteredKiosks.length} / {allKiosks.length} tủ
-            </p>
-            <WorkspaceTable label="Danh sách kiosk cho thuê">
-              <table
-                className="available-kiosk-table inventory-table"
-                aria-label="Danh sách kiosk cho thuê"
-              >
-                <thead>
-                  <tr>
-                    <th scope="col">Thiết bị</th>
-                    <th scope="col">Số ô</th>
-                    <th scope="col">Giá và tình trạng cho thuê</th>
-                    <th scope="col">Kết nối</th>
-                    <th scope="col">Thao tác</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {filteredKiosks.map((kiosk) => (
-                    <tr key={kiosk.id}>
-                      <td data-label="Thiết bị">
-                        <strong>{kiosk.name}</strong>
-                        <code>{kiosk.code}</code>
-                        {kiosk.address && <small>{kiosk.address}</small>}
-                      </td>
-                      <td data-label="Quy mô">
-                        <span className="inventory-slot-count">{kiosk.totalSlots} ô</span>
-                        <small>
-                          {kiosk.walkInSlots} bán sẵn · {kiosk.preorderSlots} đặt trước
-                        </small>
-                      </td>
-                      <td data-label="Giá và tình trạng cho thuê">
-                        <strong>
-                          {kiosk.annualRentalPrice
-                            ? `${rentalMoney(kiosk.annualRentalPrice)} / năm`
-                            : 'Chưa có giá'}
-                        </strong>
-                        <small>
-                          {kiosk.availableForRent ? 'Đang mở cho thuê' : 'Chưa khả dụng'}
-                        </small>
-                      </td>
-                      <td data-label="Kết nối">
-                        <span
-                          className="inventory-connection"
-                          data-online={kiosk.status === 'ONLINE'}
-                        >
-                          <span aria-hidden="true" />
-                          {kiosk.status}
-                        </span>
-                      </td>
-                      <td data-label="Thao tác" className="inventory-row-actions">
-                        <Button
-                          variant="outline"
-                          aria-label={`Xem tủ ${kiosk.code}`}
-                          onClick={() => setSelectedKiosk(kiosk)}
-                        >
-                          Xem
-                        </Button>
-                        <Button
-                          variant="outline"
-                          aria-label={`Sửa tủ ${kiosk.code}`}
-                          disabled={!kiosk.canEdit}
-                          title={
-                            !kiosk.canEdit
-                              ? 'Tủ phải trống, chưa được giữ chỗ hoặc gán cho shop.'
-                              : undefined
-                          }
-                          onClick={() => {
-                            setInventoryNotice('');
-                            setEditTarget(kiosk);
-                          }}
-                        >
-                          Sửa
-                        </Button>
-                        <Button
-                          variant="outline"
-                          className="inventory-delete-button"
-                          aria-label={`Lưu trữ tủ ${kiosk.code}`}
-                          aria-describedby="inventory-delete-policy"
-                          data-autofocus={lastDeleteId === kiosk.id || undefined}
-                          disabled={kiosk.status !== 'OFFLINE'}
-                          title={
-                            kiosk.status !== 'OFFLINE' ? 'Chỉ lưu trữ được tủ OFFLINE.' : undefined
-                          }
-                          onClick={() => {
-                            setLastDeleteId(kiosk.id);
-                            setInventoryNotice('');
-                            setDeleteTarget(kiosk);
-                          }}
-                        >
-                          Lưu trữ
-                        </Button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </WorkspaceTable>
-          </>
         )}
-        <div className="installation-modal-footer">
-          <p id="inventory-delete-policy" className="sr-only">
-            Chỉ lưu trữ tủ OFFLINE và đủ điều kiện. Lịch sử được giữ lại.
+        <Button onClick={onCreate}>Tạo kiosk mới</Button>
+      </div>
+      {kiosksQuery.isPending ? (
+        <p role="status" className="installation-loading">
+          Đang tải danh sách kho tủ...
+        </p>
+      ) : kiosksQuery.isError ? (
+        <div role="alert" className="kiosk-field-error-banner">
+          <div>
+            <p>Không thể tải kho kiosk lúc này. Vui lòng thử lại.</p>
+            <Button variant="outline" onClick={() => void kiosksQuery.refetch()}>
+              Thử lại
+            </Button>
+          </div>
+        </div>
+      ) : filteredKiosks.length === 0 ? (
+        <div className="installation-empty">
+          <Boxes size={32} aria-hidden="true" />
+          <h3>{allKiosks.length === 0 ? 'Chưa có kiosk' : 'Không tìm thấy tủ phù hợp'}</h3>
+          {(searchTerm.trim() || slotFilter !== 'ALL' || rentalFilter !== 'ALL') && (
+            <IconActionButton
+              variant="outline"
+              onClick={() => {
+                setSearchTerm('');
+                setSlotFilter('ALL');
+                setRentalFilter('ALL');
+              }}
+              action="clear"
+              label="Xóa bộ lọc"
+            />
+          )}
+        </div>
+      ) : (
+        <>
+          <p className="inventory-result-count" role="status">
+            Hiển thị {filteredKiosks.length} / {allKiosks.length} tủ
           </p>
+          <WorkspaceTable label={fullPage ? 'Danh sách tủ' : 'Danh sách kiosk cho thuê'}>
+            <table
+              className="available-kiosk-table inventory-table"
+              aria-label={fullPage ? 'Danh sách tủ' : 'Danh sách kiosk cho thuê'}
+            >
+              <thead>
+                <tr>
+                  <th scope="col">Thiết bị</th>
+                  <th scope="col">Số ô</th>
+                  <th scope="col">Giá và tình trạng cho thuê</th>
+                  <th scope="col">Trạng thái thiết bị</th>
+                  <th scope="col">Thao tác</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filteredKiosks.map((kiosk) => (
+                  <tr key={kiosk.id}>
+                    <td data-label="Thiết bị">
+                      <strong>{kiosk.name}</strong>
+                      <code>{kiosk.code}</code>
+                      {kiosk.address && <small>{kiosk.address}</small>}
+                    </td>
+                    <td data-label="Quy mô">
+                      <span className="inventory-slot-count">{kiosk.totalSlots} ô</span>
+                      <small>
+                        {kiosk.walkInSlots} bán sẵn · {kiosk.preorderSlots} đặt trước
+                      </small>
+                    </td>
+                    <td data-label="Giá và tình trạng cho thuê">
+                      <span
+                        className="table-badge"
+                        data-state={
+                          kiosk.rentalStatus === 'RENTED'
+                            ? 'ACTIVE'
+                            : kiosk.rentalStatus === 'RESERVED'
+                              ? 'PENDING'
+                              : undefined
+                        }
+                      >
+                        {rentalStatusLabels[kiosk.rentalStatus] ??
+                          (kiosk.availableForRent ? 'Chưa cho thuê' : 'Chưa rõ')}
+                      </span>
+                      <small>
+                        {kiosk.annualRentalPrice
+                          ? `${rentalMoney(kiosk.annualRentalPrice)} / năm`
+                          : 'Chưa có giá'}
+                      </small>
+                      {kiosk.rentalStatus === 'UNRENTED' && (
+                        <small>
+                          {kiosk.availableForRent ? 'Có thể cho thuê' : 'Chưa khả dụng'}
+                        </small>
+                      )}
+                    </td>
+                    <td data-label="Trạng thái thiết bị">
+                      <span
+                        className="inventory-connection"
+                        data-online={kiosk.status === 'ONLINE'}
+                      >
+                        <span aria-hidden="true" />
+                        {fullPage
+                          ? (deviceStatusLabels[kiosk.status] ?? kiosk.status)
+                          : kiosk.status}
+                      </span>
+                    </td>
+                    <td data-label="Thao tác" className="inventory-row-actions">
+                      <Button
+                        variant="outline"
+                        aria-label={`Xem tủ ${kiosk.code}`}
+                        disabled={kiosk.status === 'DISABLED'}
+                        onClick={() => setSelectedKiosk(kiosk)}
+                      >
+                        Xem
+                      </Button>
+                      <Button
+                        variant="outline"
+                        aria-label={`Sửa tủ ${kiosk.code}`}
+                        disabled={!kiosk.canEdit}
+                        title={
+                          !kiosk.canEdit
+                            ? 'Tủ phải trống, chưa được giữ chỗ hoặc gán cho shop.'
+                            : undefined
+                        }
+                        onClick={() => {
+                          setInventoryNotice('');
+                          setEditTarget(kiosk);
+                        }}
+                      >
+                        Sửa
+                      </Button>
+                      <Button
+                        variant="outline"
+                        className="inventory-delete-button"
+                        aria-label={`Lưu trữ tủ ${kiosk.code}`}
+                        aria-describedby="inventory-delete-policy"
+                        data-autofocus={lastDeleteId === kiosk.id || undefined}
+                        disabled={kiosk.status !== 'OFFLINE'}
+                        title={
+                          kiosk.status !== 'OFFLINE' ? 'Chỉ lưu trữ được tủ OFFLINE.' : undefined
+                        }
+                        onClick={() => {
+                          setLastDeleteId(kiosk.id);
+                          setInventoryNotice('');
+                          setDeleteTarget(kiosk);
+                        }}
+                      >
+                        Lưu trữ
+                      </Button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </WorkspaceTable>
+        </>
+      )}
+      <p id="inventory-delete-policy" className="sr-only">
+        Chỉ lưu trữ tủ OFFLINE và đủ điều kiện. Lịch sử được giữ lại.
+      </p>
+      {!fullPage && (
+        <div className="installation-modal-footer">
           <Button variant="outline" onClick={onClose}>
             Đóng
           </Button>
         </div>
-      </Modal>
+      )}
+    </>
+  );
+
+  return (
+    <>
+      {fullPage ? (
+        <section
+          className="installation-modal installation-inventory-modal inventory-page"
+          aria-label="Tra cứu kiosk"
+        >
+          {inventory}
+        </section>
+      ) : (
+        onClose && (
+          <Modal
+            open={open && !deleteTarget && !selectedKiosk && !editTarget}
+            onClose={onClose}
+            title="Kho kiosk cho thuê"
+            size="lg"
+            className="installation-modal installation-inventory-modal"
+          >
+            {inventory}
+          </Modal>
+        )
+      )}
       {open && selectedKiosk && (
         <Modal
           open

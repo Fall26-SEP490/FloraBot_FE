@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { chooseVietnamBank } from '../fixtures/vietnam-bank';
+import { chooseSelect } from '../fixtures/select';
 import AxeBuilder from '@axe-core/playwright';
 
 const pricing = {
@@ -225,6 +226,68 @@ test('An empty rental inventory prevents submission', async ({ page }) => {
   await expect(page.getByText('Hiện chưa có tủ mở cho thuê.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Nộp hồ sơ thuê kiosk' })).toBeDisabled();
 });
+
+for (const width of [390, 1440]) {
+  test(`Manager opens the kiosk list and filters rental status at ${width}px`, async ({ page }) => {
+    const model = await setup(page, 'OPERATIONS_MANAGER');
+    let includeArchived: string | null = null;
+    await page.route('**/api/operations/kiosks/rental-inventory?*', (route) => {
+      includeArchived = new URL(route.request().url()).searchParams.get('includeArchived');
+      return route.fulfill({
+        json: [
+          { ...kiosk, rentalStatus: 'UNRENTED', canEdit: true, availableForRent: true },
+          { ...kiosk, id: 'rented', code: 'K-RENTED', rentalStatus: 'RENTED', status: 'OFFLINE' },
+          {
+            ...kiosk,
+            id: 'reserved',
+            code: 'K-RESERVED',
+            rentalStatus: 'RESERVED',
+            status: 'ONLINE',
+          },
+          {
+            ...kiosk,
+            id: 'archived',
+            code: 'K-ARCHIVED',
+            rentalStatus: 'ARCHIVED',
+            status: 'DISABLED',
+          },
+        ],
+      });
+    });
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/operations/installations');
+    const openMenu = page.getByRole('button', { name: 'Mở danh mục quản lý' });
+    await expect(page.getByRole('heading', { name: 'Hồ sơ thuê & lắp đặt' })).toBeVisible();
+    if (await openMenu.isVisible()) await openMenu.click();
+    await page.getByRole('link', { name: 'Danh sách tủ', exact: true }).click();
+    await expect(page).toHaveURL(/\/operations\/kiosks$/);
+    const table = page.getByRole('table', { name: 'Danh sách tủ' });
+    await expect(table.getByRole('row')).toHaveCount(5);
+    expect(includeArchived).toBe('true');
+    await expect(table.getByRole('row').filter({ hasText: kiosk.code })).toContainText(
+      'Chưa cho thuê',
+    );
+    await expect(table.getByRole('row').filter({ hasText: 'K-RESERVED' })).toContainText(
+      'Đang giữ chỗ',
+    );
+    await expect(table.getByRole('row').filter({ hasText: 'K-ARCHIVED' })).toContainText(
+      'Đã lưu trữ',
+    );
+    await chooseSelect(page, 'Tình trạng cho thuê', 'RENTED');
+    await expect(table.getByRole('row')).toHaveCount(2);
+    await expect(table.getByRole('row').filter({ hasText: 'K-RENTED' })).toContainText(
+      'Ngoại tuyến',
+    );
+    await expect(table.getByRole('row').filter({ hasText: 'K-RENTED' })).toContainText(
+      'Đã cho thuê',
+    );
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+    expect((await new AxeBuilder({ page }).include('#main').analyze()).violations).toEqual([]);
+    expect(model.writes).toEqual([]);
+  });
+}
 
 test('Manager creates a rental kiosk and can download configuration or open USB provisioning', async ({
   page,

@@ -5,7 +5,7 @@ import React from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
-import { useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { Button } from '@florabot/ui';
 import { isTransientSessionError, logoutSession, sessionQuery } from '@/shared/lib/api';
 import { accountPath } from '@/features/portal/config/roleRoutes';
@@ -22,6 +22,14 @@ const OperationsInstallations = dynamic(
   {
     loading: () => <WorkspaceSectionSkeleton />,
   },
+);
+
+const KioskInventory = dynamic(
+  () =>
+    import('../../installations/components/AvailableKiosksModal').then(
+      (module) => module.AvailableKiosksModal,
+    ),
+  { loading: () => <WorkspaceSectionSkeleton /> },
 );
 
 const OperationsSellers = dynamic(
@@ -59,6 +67,7 @@ const OperationsMaintenanceRecovery = dynamic(
 
 export default function OperationsWorkspace({ section = 'overview' }: { section?: string }) {
   const params = useSearchParams();
+  const router = useRouter();
   const session = useQuery(sessionQuery);
   const logout = useMutation({
     mutationFn: logoutSession,
@@ -112,21 +121,23 @@ export default function OperationsWorkspace({ section = 'overview' }: { section?
           <div className="dashboard-page-heading">
             <div>
               <h1>
-                {section === 'sellers'
-                  ? 'Quản lý shop hoa'
-                  : section === 'customers'
-                    ? 'Quản lý khách hàng'
-                    : section === 'technicians'
-                      ? 'Quản lý kỹ thuật viên'
-                      : section === 'installations'
-                        ? 'Hồ sơ thuê & lắp đặt'
-                        : section === 'tasks'
-                          ? 'Sự cố & công việc'
-                          : section === 'terminations'
-                            ? 'Chấm dứt thuê kiosk'
-                            : section === 'maintenance-recovery'
-                              ? 'Khôi phục phiên thao tác'
-                              : 'Tổng quan vận hành'}
+                {section === 'kiosks'
+                  ? 'Danh sách tủ'
+                  : section === 'sellers'
+                    ? 'Quản lý shop hoa'
+                    : section === 'customers'
+                      ? 'Quản lý khách hàng'
+                      : section === 'technicians'
+                        ? 'Quản lý kỹ thuật viên'
+                        : section === 'installations'
+                          ? 'Hồ sơ thuê & lắp đặt'
+                          : section === 'tasks'
+                            ? 'Sự cố & công việc'
+                            : section === 'terminations'
+                              ? 'Chấm dứt thuê kiosk'
+                              : section === 'maintenance-recovery'
+                                ? 'Khôi phục phiên thao tác'
+                                : 'Tổng quan vận hành'}
               </h1>
             </div>
           </div>
@@ -140,6 +151,14 @@ export default function OperationsWorkspace({ section = 'overview' }: { section?
               Các thao tác điều phối và quản lý kỹ thuật viên dành cho Quản lý vận hành.{' '}
               <Link href="/operations/installations">Xem hồ sơ lắp đặt ở chế độ giám sát</Link>.
             </p>
+          ) : section === 'kiosks' ? (
+            <KioskInventory
+              key={session.data.id}
+              open
+              fullPage
+              session={session.data}
+              onCreate={() => router.push('/operations/installations?create=1')}
+            />
           ) : section === 'sellers' ? (
             <OperationsSellers key={session.data.id} session={session.data} />
           ) : section === 'customers' ? (

@@ -17859,7 +17859,9 @@ export interface paths {
         /** Operations Manager xem danh sách kiosk, layout, giá thuê và khả năng cho thuê */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    includeArchived?: boolean;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -21485,6 +21487,7 @@ export interface components {
             /** Format: double */
             longitude: null | number | string;
             canEdit: boolean;
+            rentalStatus: string;
         };
         UpdateManagerKioskRequest: {
             name: string;

@@ -18554,6 +18554,16 @@
           "KioskOnboarding"
         ],
         "summary": "Operations Manager xem danh sách kiosk, layout, giá thuê và khả năng cho thuê",
+        "parameters": [
+          {
+            "name": "includeArchived",
+            "in": "query",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "OK",
@@ -32920,7 +32930,8 @@
           "availableForRent",
           "latitude",
           "longitude",
-          "canEdit"
+          "canEdit",
+          "rentalStatus"
         ],
         "type": "object",
         "properties": {
@@ -32999,6 +33010,9 @@
           },
           "canEdit": {
             "type": "boolean"
+          },
+          "rentalStatus": {
+            "type": "string"
           }
         },
         "additionalProperties": false
