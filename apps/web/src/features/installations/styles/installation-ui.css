@@ -555,6 +555,9 @@ body
 .installation-modal .inventory-table .inventory-row-actions {
   text-align: right;
 }
+.installation-modal .inventory-table .inventory-shop-label {
+  display: none;
+}
 @media (max-width: 700px) {
   .installation-modal .inventory-table tr {
     display: grid;
@@ -579,6 +582,10 @@ body
   }
   .installation-modal .inventory-table td:nth-child(3) {
     grid-column: 1;
+  }
+  .installation-modal .inventory-table .inventory-shop-label {
+    display: block;
+    margin-top: 0;
   }
   .installation-modal .inventory-table .inventory-row-actions {
     grid-column: 2;

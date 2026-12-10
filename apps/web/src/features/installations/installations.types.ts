@@ -43,7 +43,7 @@ export interface ManagerKioskRentalInventory
     Omit<KioskRentalOffer, 'annualRentalPrice'>,
     Pick<
       components['schemas']['ManagerKioskRentalInventoryResponse'],
-      'availableForRent' | 'canEdit' | 'rentalStatus'
+      'availableForRent' | 'canEdit' | 'rentalStatus' | 'shopName'
     > {
   annualRentalPrice: number | null;
   latitude: number | null;

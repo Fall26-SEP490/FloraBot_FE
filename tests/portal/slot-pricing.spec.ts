@@ -236,14 +236,28 @@ for (const width of [390, 1440]) {
       includeArchived = new URL(route.request().url()).searchParams.get('includeArchived');
       return route.fulfill({
         json: [
-          { ...kiosk, rentalStatus: 'UNRENTED', canEdit: true, availableForRent: true },
-          { ...kiosk, id: 'rented', code: 'K-RENTED', rentalStatus: 'RENTED', status: 'OFFLINE' },
+          {
+            ...kiosk,
+            rentalStatus: 'UNRENTED',
+            canEdit: true,
+            availableForRent: true,
+            shopName: null,
+          },
+          {
+            ...kiosk,
+            id: 'rented',
+            code: 'K-RENTED',
+            rentalStatus: 'RENTED',
+            status: 'OFFLINE',
+            shopName: 'Shop Hoa An Phú',
+          },
           {
             ...kiosk,
             id: 'reserved',
             code: 'K-RESERVED',
             rentalStatus: 'RESERVED',
             status: 'ONLINE',
+            shopName: null,
           },
           {
             ...kiosk,
@@ -264,6 +278,7 @@ for (const width of [390, 1440]) {
     await expect(page).toHaveURL(/\/operations\/kiosks$/);
     const table = page.getByRole('table', { name: 'Danh sách tủ' });
     await expect(table.getByRole('row')).toHaveCount(5);
+    await expect(table.getByRole('columnheader', { name: 'Shop đang thuê' })).toHaveCount(1);
     expect(includeArchived).toBe('true');
     await expect(table.getByRole('row').filter({ hasText: kiosk.code })).toContainText(
       'Chưa cho thuê',
@@ -271,6 +286,14 @@ for (const width of [390, 1440]) {
     await expect(table.getByRole('row').filter({ hasText: 'K-RESERVED' })).toContainText(
       'Đang giữ chỗ',
     );
+    for (const code of [kiosk.code, 'K-RESERVED']) {
+      await expect(
+        table
+          .getByRole('row')
+          .filter({ hasText: code })
+          .getByRole('cell', { name: '—', exact: true }),
+      ).toBeVisible();
+    }
     await expect(table.getByRole('row').filter({ hasText: 'K-ARCHIVED' })).toContainText(
       'Đã lưu trữ',
     );
@@ -282,6 +305,12 @@ for (const width of [390, 1440]) {
     await expect(table.getByRole('row').filter({ hasText: 'K-RENTED' })).toContainText(
       'Đã cho thuê',
     );
+    await expect(
+      table
+        .getByRole('row')
+        .filter({ hasText: 'K-RENTED' })
+        .getByRole('cell', { name: 'Shop Hoa An Phú', exact: true }),
+    ).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true,
     );
