@@ -5,6 +5,18 @@
   box-sizing: border-box;
 }
 
+.admin-kiosk-refunds-view .kiosk-status-pill[data-status='MISSING_DESTINATION'] {
+  background: #fff1ed;
+  color: #9c301e;
+  border-color: #f4c6ba;
+}
+
+.admin-kiosk-refunds-view .kiosk-status-pill[data-status='REFUNDED'] {
+  background: #edf7ee;
+  color: #225638;
+  border-color: #b6d8bf;
+}
+
 .refund-amount-text {
   color: #cf1322;
   font-size: 1rem;

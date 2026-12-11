@@ -2534,7 +2534,7 @@ export interface paths {
         head?: never;
         /**
          * Seller cập nhật thông tin chung của shop, kể cả khi kỳ thuê đã hết hạn
-         * @description Chỉ chủ shop có tài khoản ACTIVE và Seller ACTIVE hoặc PAST_DUE. Email liên hệ mới vẫn cần được xác minh; ngân hàng shop cập nhật qua API set_seller_bank hiện có.
+         * @description Chỉ chủ shop có tài khoản ACTIVE và Seller ACTIVE hoặc PAST_DUE. Email liên hệ mới vẫn cần được xác minh.
          */
         patch: {
             parameters: {
@@ -16498,22 +16498,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/sellers/{sellerId}/flows/set_seller_bank": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["set_seller_bank"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/sellers/{sellerId}/flows/set_seller_tone": {
         parameters: {
             query?: never;
@@ -17887,6 +17871,45 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/member/kiosk-applications/{id}/refund/bank-details": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SubmitKioskRefundDetailsRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -18070,9 +18093,10 @@ export interface components {
             shopName: string;
             /** Format: int64 */
             amount: number | string;
-            bankName: string;
-            bankHolder: string;
-            bankAccountSuffix: string;
+            bankName: null | string;
+            bankHolder: null | string;
+            bankAccountSuffix: null | string;
+            hasRefundDestination: boolean;
             refundReason: null | string;
             status: string;
             /** Format: uuid */
@@ -18427,6 +18451,10 @@ export interface components {
         };
         CancelKioskApplicationRequest: {
             reason: null | string;
+            bankName?: null | string;
+            bankHolder?: null | string;
+            bankAccountNumber?: null | string;
+            contactPhone?: null | string;
         };
         CancelQualityReplacement: {
             /** Format: int32 */
@@ -19059,9 +19087,9 @@ export interface components {
             latitude: number | string;
             /** Format: double */
             longitude: number | string;
-            bankName: string;
-            bankHolder: string;
-            bankAccountSuffix: string;
+            bankName: null | string;
+            bankHolder: null | string;
+            bankAccountSuffix: null | string;
             status: string;
             /** Format: date-time */
             createdAt: string;
@@ -19219,6 +19247,7 @@ export interface components {
             bankName: string;
             holder: string;
             accountNumber: string;
+            contactPhone: string;
         };
         KioskRenewalResponse: {
             /** Format: uuid */
@@ -21528,6 +21557,12 @@ export interface components {
             /** Format: date-time */
             updatedAt: string;
         };
+        SubmitKioskRefundDetailsRequest: {
+            bankName: string;
+            bankHolder: string;
+            bankAccountNumber: string;
+            contactPhone: string;
+        };
     };
     responses: never;
     parameters: never;
@@ -21556,32 +21591,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GiftSurveyResponse"];
-                };
-            };
-        };
-    };
-    set_seller_bank: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                sellerId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SetSellerBankRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["FlowResult"];
                 };
             };
         };

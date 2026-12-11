@@ -841,11 +841,11 @@ test.describe('Annual Kiosk Onboarding Workflow Tests', () => {
     await expect(page.getByText(/Đã nộp báo cáo lắp đặt cho Tiệm Hoa Hồng Đỏ/)).toBeVisible();
   });
 
-  test('Admin manual refund: queue with masked bank, two-step separation of duty, and approve/confirm payout', async ({
-    page,
-  }) => {
+  test('Admin manual refund: the same Admin approves and confirms payout', async ({ page }) => {
+    const adminId = 'admin-02';
     let refundApprovedBy: string | null = null;
     let refundStatus = 'REFUND_PENDING';
+    let hasRefundDestination = false;
 
     await page.route('**/api/**', async (route) => {
       const path = new URL(route.request().url()).pathname;
@@ -853,7 +853,7 @@ test.describe('Annual Kiosk Onboarding Workflow Tests', () => {
       if (path === '/api/auth/me') {
         return route.fulfill({
           json: {
-            id: 'admin-02',
+            id: adminId,
             name: 'Đặng Admin Chi Trả',
             role: 'ADMIN',
             sellerId: null,
@@ -873,9 +873,10 @@ test.describe('Annual Kiosk Onboarding Workflow Tests', () => {
                     id: 'ref-100',
                     shopName: 'Hoa Sen Trắng',
                     amount: 15000,
-                    bankName: 'Techcombank',
-                    bankHolder: 'HOANG THI D',
-                    bankAccountSuffix: '5566',
+                    hasRefundDestination,
+                    bankName: hasRefundDestination ? 'Techcombank' : null,
+                    bankHolder: hasRefundDestination ? 'HOANG THI D' : null,
+                    bankAccountSuffix: hasRefundDestination ? '5566' : null,
                     refundReason: 'Khách hủy trước khi xác nhận',
                     status: refundStatus,
                     refundApprovedBy,
@@ -886,7 +887,7 @@ test.describe('Annual Kiosk Onboarding Workflow Tests', () => {
       }
 
       if (path.endsWith('/refund/approve') && route.request().method() === 'POST') {
-        refundApprovedBy = 'admin-01'; // Approved by Admin 1
+        refundApprovedBy = adminId;
         return route.fulfill({ json: { success: true } });
       }
 
@@ -896,6 +897,7 @@ test.describe('Annual Kiosk Onboarding Workflow Tests', () => {
             bankName: 'Techcombank',
             holder: 'HOANG THI D',
             accountNumber: '1903001234567',
+            contactPhone: '0901234567',
           },
         });
       }
@@ -923,18 +925,26 @@ test.describe('Annual Kiosk Onboarding Workflow Tests', () => {
 
     await expect(page.getByText('Hoa Sen Trắng')).toBeVisible();
     await expect(page.getByText('15.000 đ')).toBeVisible();
-    await expect(page.getByText('****5566 (HOANG THI D)')).toBeVisible();
+    await expect(page.getByText('Chờ bổ sung thông tin')).toBeVisible();
+    await page.getByRole('button', { name: 'Xử lý' }).click();
+    await expect(page.getByRole('button', { name: 'Phê duyệt hoàn tiền (Bước 1)' })).toHaveCount(0);
 
-    // Open detail
+    // The shop submits its refund destination before an administrator can approve.
+    hasRefundDestination = true;
+    await page.reload();
+    await expect(page.getByText('••••5566 (HOANG THI D)')).toBeVisible();
     await page.getByRole('button', { name: 'Xử lý' }).click();
 
     // Step 1: Approve
     await page.getByRole('button', { name: 'Phê duyệt hoàn tiền (Bước 1)' }).click();
-    await expect(page.getByText('Đã phê duyệt hoàn tiền (Bước 1)')).toBeVisible();
+    await expect(
+      page.getByRole('status').filter({ hasText: 'Đã phê duyệt hoàn tiền (Bước 1)' }),
+    ).toContainText('Bạn có thể chuyển khoản và xác nhận chi trả (Bước 2).');
 
     // Step 2: Reveal full recipient bank account
     await page.getByRole('button', { name: 'Xem số tài khoản đầy đủ để chuyển tiền' }).click();
     await expect(page.getByText('1903001234567')).toBeVisible();
+    await expect(page.getByText('0901234567')).toBeVisible();
 
     // Upload proof receipt
     const proofInput = page.locator('#proof-file-input');

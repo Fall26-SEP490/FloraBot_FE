@@ -1,9 +1,5 @@
 import type { RefObject } from 'react';
-import Link from 'next/link';
 import { Button, CircleAlert, Store } from '@florabot/ui';
-import ShopBankSection, {
-  type SellerBankResponse,
-} from '@/features/finance/components/payment-channels/ShopBankSection';
 import { PayoutAccountFields } from './PayoutAccountFields';
 
 export interface ShopInfoFieldsProps {
@@ -20,8 +16,6 @@ export interface ShopInfoFieldsProps {
 
 interface KioskApplicationFormProps {
   additional?: boolean;
-  sellerId?: string;
-  sellerBank?: SellerBankResponse | null;
   rentalReview?: React.ReactNode;
   shopInfo: ShopInfoFieldsProps;
   payout: React.ComponentProps<typeof PayoutAccountFields>;
@@ -36,8 +30,6 @@ interface KioskApplicationFormProps {
 export function KioskApplicationForm({
   shopInfo,
   additional = false,
-  sellerId,
-  sellerBank,
   rentalReview,
   payout,
   submitError,
@@ -63,16 +55,6 @@ export function KioskApplicationForm({
         </div>
       )}
 
-      {additional && sellerId && sellerBank && sellerBank.status !== 'READY' && (
-        <div className="lease-seller-bank-embedded">
-          <ShopBankSection
-            sellerId={sellerId}
-            variant="embedded"
-            title="Khai báo tài khoản ngân hàng của shop (Bắt buộc trước khi thuê)"
-          />
-        </div>
-      )}
-
       <form noValidate onSubmit={onSubmit} className="kiosk-application-form">
         {additional && (
           <div className="lease-seller-card" role="region" aria-label="Cửa hàng đăng ký">
@@ -88,20 +70,9 @@ export function KioskApplicationForm({
               </div>
             </div>
 
-            {sellerBank?.status === 'READY' && (
-              <div className="lease-seller-bank-row is-ready">
-                <span className="lease-seller-bank-badge">Ngân hàng nhận hoàn phí</span>
-                <strong>{sellerBank.bankName}</strong> · <span>{sellerBank.holder}</span> ·{' '}
-                <code>••••{sellerBank.accountSuffix}</code>
-                <Link
-                  href="/seller/commerce"
-                  className="lease-seller-link"
-                  style={{ marginLeft: 'auto' }}
-                >
-                  Thay đổi
-                </Link>
-              </div>
-            )}
+            <p className="kiosk-group-note">
+              Thông tin tài khoản nhận hoàn phí sẽ được yêu cầu nếu hồ sơ phát sinh hoàn tiền.
+            </p>
           </div>
         )}
         {!additional && (

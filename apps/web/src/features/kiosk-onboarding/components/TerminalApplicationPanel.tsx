@@ -80,9 +80,11 @@ export function TerminalApplicationPanel({
               </p>
             </div>
             <div>
-              <strong>Tài khoản nhận doanh thu shop:</strong>
+              <strong>Tài khoản nhận hoàn phí:</strong>
               <p>
-                {appData.bankName} - ****{appData.bankAccountSuffix} ({appData.bankHolder})
+                {appData.bankAccountSuffix
+                  ? `${appData.bankName} · ••••${appData.bankAccountSuffix} (${appData.bankHolder})`
+                  : 'Chưa cung cấp'}
               </p>
             </div>
             <div>
@@ -159,9 +161,11 @@ export function TerminalApplicationPanel({
               </p>
             </div>
             <div>
-              <strong>Tài khoản nhận doanh thu shop:</strong>
+              <strong>Tài khoản nhận hoàn phí:</strong>
               <p>
-                {appData.bankName} - ****{appData.bankAccountSuffix} ({appData.bankHolder})
+                {appData.bankAccountSuffix
+                  ? `${appData.bankName} · ••••${appData.bankAccountSuffix} (${appData.bankHolder})`
+                  : 'Chưa cung cấp'}
               </p>
             </div>
             <div>

@@ -17,9 +17,6 @@ export function useKioskApplicationActions(sessionData: Session | undefined) {
   const router = useRouter();
 
   const [submitError, setSubmitError] = useState('');
-  const [cancelDialogOpen, setCancelDialogOpen] = useState(false);
-  const [cancelReason, setCancelReason] = useState('');
-  const [cancelError, setCancelError] = useState('');
 
   // Validated checkout opens the embedded payment dialog.
   const [validatedCheckoutUrl, setValidatedCheckoutUrl] = useState<string | null>(null);
@@ -80,10 +77,12 @@ export function useKioskApplicationActions(sessionData: Session | undefined) {
           );
         } else if (
           err.message === 'Contact, location or bank profile is incomplete' ||
-          err.message === 'Shop, kiosk location or bank profile is incomplete'
+          err.message === 'Shop, kiosk location or required bank profile is incomplete'
         ) {
           setSubmitError(
-            'Hồ sơ cửa hàng chưa có đủ thông tin ngân hàng hoặc thông tin liên hệ. Vui lòng vào Cài đặt Shop để cập nhật tài khoản nhận tiền.',
+            sessionData?.role === 'SELLER'
+              ? 'Hồ sơ shop hoặc tủ chưa đủ thông tin. Kiểm tra thông tin liên hệ của shop và địa chỉ kiosk.'
+              : 'Kiểm tra lại thông tin liên hệ, địa chỉ kiosk và tài khoản nhận hoàn phí.',
           );
         } else {
           setSubmitError(err.message);
@@ -199,28 +198,6 @@ export function useKioskApplicationActions(sessionData: Session | undefined) {
     },
   });
 
-  // Cancel application mutation
-  const cancelMutation = useMutation({
-    mutationFn: ({ id, reason }: { id: string; reason: string }) =>
-      request<KioskApplicationResponse>(`/member/kiosk-applications/${id}/cancel`, { reason }),
-    onSuccess: (updated) => {
-      setCancelDialogOpen(false);
-      setCancelReason('');
-      setCancelError('');
-      queryClient.setQueryData(applicationKey, updated);
-      void queryClient.invalidateQueries({
-        queryKey: ['current-kiosk-application', sessionData?.id],
-      });
-    },
-    onError: (err) => {
-      if (err instanceof ApiError) {
-        setCancelError(err.message);
-      } else {
-        setCancelError('Chưa hủy được hồ sơ. Vui lòng thử lại.');
-      }
-    },
-  });
-
   // Handover refresh session: POST /auth/refresh then GET /auth/me, require SELLER + sellerId
   const handleActiveSessionRefresh = async () => {
     setRefreshingSession(true);
@@ -257,12 +234,6 @@ export function useKioskApplicationActions(sessionData: Session | undefined) {
     submitError,
     setSubmitError,
     errorBannerRef,
-    cancelDialogOpen,
-    setCancelDialogOpen,
-    cancelReason,
-    setCancelReason,
-    cancelError,
-    setCancelError,
     validatedCheckoutUrl,
     latestPaymentData,
     issuedApplicationIds,
@@ -276,7 +247,6 @@ export function useKioskApplicationActions(sessionData: Session | undefined) {
     applyMutation,
     paymentLinkMutation,
     reconcileMutation,
-    cancelMutation,
     handleActiveSessionRefresh,
   };
 }

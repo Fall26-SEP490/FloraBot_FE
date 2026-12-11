@@ -232,3 +232,28 @@
 .kiosk-form-actions a {
   min-height: 44px;
 }
+
+.rental-refund-form {
+  gap: 0.9rem;
+}
+
+.rental-refund-form > .kiosk-form-field,
+.rental-refund-form .kiosk-form-group > .kiosk-form-field:last-child {
+  margin-bottom: 0;
+}
+
+.rental-refund-form .kiosk-form-group {
+  min-width: 0;
+  padding: clamp(0.85rem, 3vw, 1.2rem);
+  background: #f6f9f5;
+}
+
+.rental-refund-form .kiosk-modal-actions {
+  flex-wrap: wrap;
+}
+
+@media (max-width: 480px) {
+  .rental-refund-form .kiosk-modal-actions > button {
+    flex: 1 1 100%;
+  }
+}

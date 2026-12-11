@@ -46,7 +46,7 @@ function RefundDetailCard({
     mutationFn: (id: string) => request(`/admin/kiosk-applications/${id}/refund/approve`, {}),
     onSuccess: () => {
       setActionSuccess(
-        'Đã phê duyệt hoàn tiền (Bước 1). Quản trị viên khác sẽ thực hiện chi trả (Bước 2).',
+        'Đã phê duyệt hoàn tiền (Bước 1). Bạn có thể chuyển khoản và xác nhận chi trả (Bước 2).',
       );
       setActionError(null);
       onInvalidate();
@@ -173,18 +173,31 @@ function RefundDetailCard({
   });
 
   const isApproved = !!selectedRefund.refundApprovedBy;
+  const missingDestination = selectedRefund.hasRefundDestination === false;
 
   return (
     <section className="operations-detail-panel" aria-labelledby="refund-action-heading">
       <div className="detail-panel-header">
         <div>
-          <span className="kiosk-status-pill" data-status={selectedRefund.status}>
-            {(
-              { REFUND_PENDING: 'Chờ hoàn tiền', REFUNDED: 'Đã hoàn tiền' } as Record<
-                string,
-                string
-              >
-            )[selectedRefund.status] || selectedRefund.status}
+          <span
+            className="kiosk-status-pill"
+            data-status={
+              selectedRefund.status === 'REFUNDED'
+                ? 'REFUNDED'
+                : isApproved
+                  ? 'APPROVED'
+                  : missingDestination
+                    ? 'MISSING_DESTINATION'
+                    : 'REFUND_PENDING'
+            }
+          >
+            {selectedRefund.status === 'REFUNDED'
+              ? 'Đã hoàn tiền'
+              : isApproved
+                ? 'Đã duyệt · Chờ chi'
+                : missingDestination
+                  ? 'Chờ bổ sung thông tin'
+                  : 'Chờ duyệt'}
           </span>
           <h2 id="refund-action-heading">Xử lý hoàn tiền: {selectedRefund.shopName}</h2>
           <p className="status-meta">
@@ -223,7 +236,12 @@ function RefundDetailCard({
                   <code>{selectedRefund.refundApprovedBy?.slice(0, 8)}</code>
                 </span>
               </div>
-            ) : (
+            ) : missingDestination ? (
+              <p className="status-notice notice-info">
+                Chờ shop bổ sung tài khoản nhận hoàn. Bạn có thể phê duyệt sau khi shop gửi thông
+                tin.
+              </p>
+            ) : selectedRefund.status === 'REFUND_PENDING' ? (
               <Button
                 onClick={() => approveMutation.mutate(selectedRefund.id)}
                 disabled={approveMutation.isPending}
@@ -231,7 +249,7 @@ function RefundDetailCard({
                 <Check size={18} aria-hidden="true" />
                 {approveMutation.isPending ? 'Đang duyệt...' : 'Phê duyệt hoàn tiền (Bước 1)'}
               </Button>
-            )}
+            ) : null}
           </div>
 
           {/* Step 2: Confirm Payout */}
@@ -269,6 +287,11 @@ function RefundDetailCard({
                         <p>
                           <strong>Chủ tài khoản:</strong> {revealedBank.holder}
                         </p>
+                        {revealedBank.contactPhone && (
+                          <p>
+                            <strong>Số điện thoại liên hệ:</strong> {revealedBank.contactPhone}
+                          </p>
+                        )}
                       </div>
                       <Button variant="outline" onClick={() => setRevealedBank(null)}>
                         <EyeOff size={16} aria-hidden="true" /> Ẩn số tài khoản
@@ -478,10 +501,16 @@ export default function AdminKioskRefunds({ session }: AdminKioskRefundsProps) {
                       </strong>
                     </td>
                     <td data-label="Tài khoản nhận">
-                      <div>{item.bankName}</div>
-                      <div className="table-sub-text">
-                        ****{item.bankAccountSuffix} ({item.bankHolder})
-                      </div>
+                      {item.bankAccountSuffix ? (
+                        <>
+                          <div>{item.bankName}</div>
+                          <div className="table-sub-text">
+                            ••••{item.bankAccountSuffix} ({item.bankHolder})
+                          </div>
+                        </>
+                      ) : (
+                        'Chưa cung cấp'
+                      )}
                     </td>
                     <td data-label="Lý do hoàn">
                       <span className="refund-reason-cell" title={item.refundReason ?? undefined}>
@@ -496,6 +525,10 @@ export default function AdminKioskRefunds({ session }: AdminKioskRefundsProps) {
                       ) : isApproved ? (
                         <span className="kiosk-status-pill" data-status="APPROVED">
                           Đã duyệt (Chờ chi)
+                        </span>
+                      ) : item.hasRefundDestination === false ? (
+                        <span className="kiosk-status-pill" data-status="MISSING_DESTINATION">
+                          Chờ bổ sung thông tin
                         </span>
                       ) : (
                         <span className="kiosk-status-pill" data-status="REFUND_PENDING">

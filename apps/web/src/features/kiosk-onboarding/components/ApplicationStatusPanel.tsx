@@ -10,6 +10,7 @@ import { PaymentActions } from './PaymentActions';
 interface ApplicationStatusPanelProps {
   appData: KioskApplicationResponse;
   onOpenCancelDialog: () => void;
+  onEditRefundDestination?: () => void;
   reconcileNotice: string;
   paymentLinkError: string;
   isGeneratingLink: boolean;
@@ -24,6 +25,7 @@ interface ApplicationStatusPanelProps {
 export function ApplicationStatusPanel({
   appData,
   onOpenCancelDialog,
+  onEditRefundDestination,
   reconcileNotice,
   paymentLinkError,
   isGeneratingLink,
@@ -103,7 +105,10 @@ export function ApplicationStatusPanel({
       )}
 
       {appData.status !== 'AWAITING_PAYMENT' && appData.status !== 'ACTIVE' && (
-        <ApplicationStatusActions appData={appData} />
+        <ApplicationStatusActions
+          appData={appData}
+          onEditRefundDestination={onEditRefundDestination}
+        />
       )}
 
       {/* Application Details Summary */}
@@ -126,7 +131,9 @@ export function ApplicationStatusPanel({
           <div>
             <strong>Tài khoản nhận hoàn phí:</strong>
             <p>
-              {appData.bankName} - ****{appData.bankAccountSuffix} ({appData.bankHolder})
+              {appData.bankAccountSuffix
+                ? `${appData.bankName} · ••••${appData.bankAccountSuffix} (${appData.bankHolder})`
+                : 'Chưa cung cấp'}
             </p>
             <small>Dùng khi hồ sơ được hoàn phí thuê qua chuyển khoản.</small>
           </div>
