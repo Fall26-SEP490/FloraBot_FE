@@ -2538,7 +2538,7 @@
           "Identity"
         ],
         "summary": "Seller cập nhật thông tin chung của shop, kể cả khi kỳ thuê đã hết hạn",
-        "description": "Chỉ chủ shop có tài khoản ACTIVE và Seller ACTIVE hoặc PAST_DUE. Email liên hệ mới vẫn cần được xác minh; ngân hàng shop cập nhật qua API set_seller_bank hiện có.",
+        "description": "Chỉ chủ shop có tài khoản ACTIVE và Seller ACTIVE hoặc PAST_DUE. Email liên hệ mới vẫn cần được xác minh.",
         "requestBody": {
           "content": {
             "application/json": {
@@ -16558,47 +16558,6 @@
         }
       }
     },
-    "/api/sellers/{sellerId}/flows/set_seller_bank": {
-      "post": {
-        "tags": [
-          "Identity"
-        ],
-        "operationId": "set_seller_bank",
-        "parameters": [
-          {
-            "name": "sellerId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/SetSellerBankRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/FlowResult"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/sellers/{sellerId}/flows/set_seller_tone": {
       "post": {
         "tags": [
@@ -18580,6 +18539,39 @@
           }
         }
       }
+    },
+    "/api/member/kiosk-applications/{id}/refund/bank-details": {
+      "post": {
+        "tags": [
+          "KioskOnboarding"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmitKioskRefundDetailsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -19307,6 +19299,7 @@
           "bankName",
           "bankHolder",
           "bankAccountSuffix",
+          "hasRefundDestination",
           "refundReason",
           "status",
           "refundApprovedBy",
@@ -19330,13 +19323,25 @@
             "format": "int64"
           },
           "bankName": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "bankHolder": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "bankAccountSuffix": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "hasRefundDestination": {
+            "type": "boolean"
           },
           "refundReason": {
             "type": [
@@ -20711,6 +20716,30 @@
         "type": "object",
         "properties": {
           "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "bankName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "bankHolder": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "bankAccountNumber": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "contactPhone": {
             "type": [
               "null",
               "string"
@@ -23320,13 +23349,22 @@
             "format": "double"
           },
           "bankName": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "bankHolder": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "bankAccountSuffix": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "status": {
             "type": "string"
@@ -23947,7 +23985,8 @@
         "required": [
           "bankName",
           "holder",
-          "accountNumber"
+          "accountNumber",
+          "contactPhone"
         ],
         "type": "object",
         "properties": {
@@ -23958,6 +23997,9 @@
             "type": "string"
           },
           "accountNumber": {
+            "type": "string"
+          },
+          "contactPhone": {
             "type": "string"
           }
         },
@@ -33179,6 +33221,30 @@
           "updatedAt": {
             "type": "string",
             "format": "date-time"
+          }
+        },
+        "additionalProperties": false
+      },
+      "SubmitKioskRefundDetailsRequest": {
+        "required": [
+          "bankName",
+          "bankHolder",
+          "bankAccountNumber",
+          "contactPhone"
+        ],
+        "type": "object",
+        "properties": {
+          "bankName": {
+            "type": "string"
+          },
+          "bankHolder": {
+            "type": "string"
+          },
+          "bankAccountNumber": {
+            "type": "string"
+          },
+          "contactPhone": {
+            "type": "string"
           }
         },
         "additionalProperties": false

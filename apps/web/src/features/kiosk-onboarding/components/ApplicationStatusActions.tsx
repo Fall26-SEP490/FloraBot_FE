@@ -1,11 +1,15 @@
-import { CheckCircle2, CircleAlert } from '@florabot/ui';
+import { Button, CheckCircle2, CircleAlert } from '@florabot/ui';
 import type { KioskApplicationResponse } from '../../installations/installations.types';
 
 interface ApplicationStatusActionsProps {
   appData: KioskApplicationResponse;
+  onEditRefundDestination?: () => void;
 }
 
-export function ApplicationStatusActions({ appData }: ApplicationStatusActionsProps) {
+export function ApplicationStatusActions({
+  appData,
+  onEditRefundDestination,
+}: ApplicationStatusActionsProps) {
   if (appData.status === 'PAID_REVIEW') {
     return (
       <div className="status-action-box" data-action="paid-review">
@@ -95,17 +99,36 @@ export function ApplicationStatusActions({ appData }: ApplicationStatusActionsPr
   }
 
   if (appData.status === 'REFUND_PENDING') {
+    const hasDestination = Boolean(
+      appData.bankName && appData.bankHolder && appData.bankAccountSuffix,
+    );
     return (
       <div className="status-action-box" data-action="refund-pending">
-        <h3>Đang xử lý hoàn tiền</h3>
+        <h3>
+          {hasDestination || !onEditRefundDestination
+            ? 'Đang xử lý hoàn tiền'
+            : 'Cần bổ sung thông tin nhận hoàn'}
+        </h3>
         <p>
-          Hồ sơ đã được chuyển sang danh sách hoàn tiền thủ công. Quản trị viên sẽ kiểm tra và
-          chuyển khoản số tiền {Number(appData.annualFee).toLocaleString('vi-VN')} đ về tài khoản{' '}
-          <strong>
-            {appData.bankName} - ****{appData.bankAccountSuffix}
-          </strong>{' '}
-          ({appData.bankHolder}).
+          {hasDestination
+            ? `Tài khoản nhận hoàn: ${appData.bankName} · ••••${appData.bankAccountSuffix} (${appData.bankHolder}).`
+            : 'Quản trị viên cần thông tin tài khoản để duyệt và chuyển khoản hoàn phí.'}
         </p>
+        {onEditRefundDestination && (
+          <>
+            {hasDestination && (
+              <p className="kiosk-help-text">
+                Bạn có thể cập nhật trước khi Quản trị viên phê duyệt.
+              </p>
+            )}
+            <Button
+              variant={hasDestination ? 'outline' : 'default'}
+              onClick={onEditRefundDestination}
+            >
+              {hasDestination ? 'Cập nhật tài khoản nhận hoàn' : 'Bổ sung tài khoản nhận hoàn'}
+            </Button>
+          </>
+        )}
       </div>
     );
   }

@@ -62,6 +62,7 @@ async function setup(page: Page, role = 'CUSTOMER') {
     current: null as Record<string, unknown> | null,
     writes: [] as { path: string; body: Record<string, unknown> }[],
     conflict: false,
+    legacyBankRequests: 0,
     eligibleQuery: '',
   };
   await page.route('**/hub/**', (route) => route.abort());
@@ -81,15 +82,10 @@ async function setup(page: Page, role = 'CUSTOMER') {
       });
     if (path === '/api/kiosk-rental-inventory') return route.fulfill({ json: state.offers });
     if (path === '/api/me/shop') return route.fulfill({ json: { shopName: 'Shop kiểm thử' } });
-    if (path === '/api/sellers/seller-1/bank')
-      return route.fulfill({
-        json: {
-          status: 'READY',
-          bankName: 'MB Bank',
-          holder: 'NGUYEN VAN A',
-          accountSuffix: '0123',
-        },
-      });
+    if (path === '/api/sellers/seller-1/bank') {
+      state.legacyBankRequests++;
+      return route.fulfill({ status: 404 });
+    }
     if (path.endsWith('/esp32-config/download'))
       return route.fulfill({
         contentType: 'text/x-c++hdr',
@@ -218,6 +214,7 @@ test('Seller sends only the kiosk ID and must confirm again after an offer confl
     { kioskId: kiosk.id },
   ]);
   expect(state.writes.every((write) => write.path === '/api/me/kiosk-applications')).toBe(true);
+  expect(state.legacyBankRequests).toBe(0);
 });
 
 test('An empty rental inventory prevents submission', async ({ page }) => {

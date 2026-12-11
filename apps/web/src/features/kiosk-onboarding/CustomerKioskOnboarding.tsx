@@ -4,13 +4,15 @@ import Link from 'next/link';
 import PayosCheckout from '@/shared/components/PayosCheckout';
 import { useQuery } from '@tanstack/react-query';
 import { Button, CircleAlert, RefreshCw } from '@florabot/ui';
-import { ApiError, request, sessionQuery, type Session } from '@/shared/lib/api';
-import type { SellerBankResponse } from '@/features/finance/components/payment-channels/ShopBankSection';
+import { ApiError, queryClient, request, sessionQuery, type Session } from '@/shared/lib/api';
 import { ApplicationStatusPanel } from './components/ApplicationStatusPanel';
-import { CancelApplicationDialog } from './components/CancelApplicationDialog';
+import { RentalRefundDialog } from './components/RentalRefundDialog';
 import { KioskApplicationForm } from './components/KioskApplicationForm';
 import { rentalMoney } from '../kiosk-pricing/kiosk-pricing';
-import type { KioskRentalOffer } from '../installations/installations.types';
+import type {
+  KioskApplicationResponse,
+  KioskRentalOffer,
+} from '../installations/installations.types';
 import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { TerminalApplicationPanel } from './components/TerminalApplicationPanel';
@@ -44,13 +46,6 @@ function CustomerKioskContent({
     !applicationId || currentApplication?.id === applicationId ? currentApplication : null;
 
   const additional = sessionData?.role === 'SELLER';
-  const sellerId = sessionData?.sellerId;
-  const sellerBankQuery = useQuery({
-    queryKey: ['seller-shop-bank', sellerId],
-    queryFn: () => request<SellerBankResponse>(`/sellers/${sellerId}/bank`),
-    enabled: Boolean(additional && sellerId),
-  });
-
   const [selectedKioskId, setSelectedKioskId] = useState('');
   const [acceptedOffer, setAcceptedOffer] = useState<string | null>(null);
   const offers = useQuery({
@@ -62,16 +57,16 @@ function CustomerKioskContent({
   const selected = offers.data?.find((offer) => offer.id === selectedKioskId);
   const offerTerms = selected ? rentalOfferTerms(selected) : null;
   const form = useKioskApplicationForm(additional);
-  const canSubmit =
-    Boolean(!offers.isError && !offers.isFetching && offerTerms && acceptedOffer === offerTerms) &&
-    (!additional || sellerBankQuery.data?.status === 'READY');
+  const canSubmit = Boolean(
+    !offers.isError && !offers.isFetching && offerTerms && acceptedOffer === offerTerms,
+  );
   const submitHint = !selected
     ? 'Chọn một kiosk trong kho để tiếp tục.'
-    : additional && sellerBankQuery.data?.status !== 'READY'
-      ? 'Cần tài khoản ngân hàng của shop ở trạng thái Sẵn sàng.'
-      : acceptedOffer !== offerTerms
-        ? 'Kiểm tra tủ và xác nhận phí thuê.'
-        : undefined;
+    : acceptedOffer !== offerTerms
+      ? 'Kiểm tra tủ và xác nhận phí thuê.'
+      : undefined;
+  const [refundDialog, setRefundDialog] = useState<'cancel' | 'destination' | null>(null);
+  const [savedRefundApplicationId, setSavedRefundApplicationId] = useState<string>();
   const actions = useKioskApplicationActions(sessionData);
   const applicationPanel = useRef<HTMLDivElement>(null);
   const showingPayment =
@@ -95,13 +90,6 @@ function CustomerKioskContent({
   const handleFormSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!canSubmit || !selected || actions.applyMutation.isPending) return;
-    if (additional && sellerBankQuery.data && sellerBankQuery.data.status !== 'READY') {
-      actions.setSubmitError(
-        'Hồ sơ shop chưa có tài khoản ngân hàng nhận hoàn phí thuê (cần ở trạng thái Sẵn sàng - READY). Vui lòng cập nhật thông tin ngân hàng shop bên dưới trước khi gửi đơn.',
-      );
-      actions.errorBannerRef.current?.scrollIntoView({ behavior: 'smooth' });
-      return;
-    }
     const payload = form.validateAndGetPayload(selected.id);
     if (!payload) {
       const formElement = e.currentTarget;
@@ -269,12 +257,13 @@ function CustomerKioskContent({
         {(hasActiveApplication || (applicationId && !isTerminalStatus)) && appData && (
           <ApplicationStatusPanel
             appData={appData}
-            onOpenCancelDialog={() => {
-              actions.setCancelDialogOpen(true);
-              actions.setCancelError('');
-              actions.setCancelReason('');
-            }}
-            reconcileNotice={actions.reconcileNotice}
+            onOpenCancelDialog={() => setRefundDialog('cancel')}
+            onEditRefundDestination={additional ? () => setRefundDialog('destination') : undefined}
+            reconcileNotice={
+              appData.id === savedRefundApplicationId && appData.status === 'REFUND_PENDING'
+                ? 'Đã lưu thông tin tài khoản nhận hoàn phí.'
+                : actions.reconcileNotice
+            }
             paymentLinkError={showingPayment ? '' : actions.paymentLinkError}
             isGeneratingLink={actions.paymentLinkMutation.isPending}
             isReconciling={actions.reconcileMutation.isPending}
@@ -406,8 +395,6 @@ function CustomerKioskContent({
             </div>
             <KioskApplicationForm
               additional={additional}
-              sellerId={additional ? sellerId || undefined : undefined}
-              sellerBank={sellerBankQuery.data}
               rentalReview={
                 <div className="kiosk-rental-review">
                   <span className="lease-review-label">KIỂM TRA TRƯỚC KHI GỬI</span>
@@ -487,25 +474,29 @@ function CustomerKioskContent({
           </div>
         )}
 
-      {/* Cancel Confirmation Dialog */}
-      <CancelApplicationDialog
-        isOpen={actions.cancelDialogOpen}
-        status={appData?.status}
-        reason={actions.cancelReason}
-        onReasonChange={actions.setCancelReason}
-        error={actions.cancelError}
-        isPending={actions.cancelMutation.isPending}
-        onClose={() => actions.setCancelDialogOpen(false)}
-        onConfirm={() => {
-          if (!actions.cancelReason.trim()) {
-            actions.setCancelError('Vui lòng nhập lý do hủy hồ sơ.');
-            return;
-          }
-          if (appData) {
-            actions.cancelMutation.mutate({ id: appData.id, reason: actions.cancelReason.trim() });
-          }
-        }}
-      />
+      {refundDialog && appData && (
+        <RentalRefundDialog
+          key={appData.id}
+          mode={refundDialog}
+          application={appData}
+          additional={additional}
+          onClose={() => setRefundDialog(null)}
+          onSubmit={async (payload) => {
+            const base = `/member/kiosk-applications/${appData.id}`;
+            const queryKey = ['current-kiosk-application', sessionData?.id];
+            if (refundDialog === 'cancel') {
+              const updated = await request<KioskApplicationResponse>(`${base}/cancel`, payload);
+              await queryClient.cancelQueries({ queryKey });
+              queryClient.setQueryData(queryKey, updated);
+            } else {
+              await request<void>(`${base}/refund/bank-details`, payload);
+              setSavedRefundApplicationId(appData.id);
+            }
+            setRefundDialog(null);
+            void queryClient.invalidateQueries({ queryKey });
+          }}
+        />
+      )}
     </main>
   );
 }

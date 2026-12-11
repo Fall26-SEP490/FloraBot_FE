@@ -163,8 +163,10 @@ test.describe('Coordinator onboarding acceptance boundaries', () => {
       name: 'Xác nhận hủy hồ sơ thuê kiosk',
     });
     await expect(dialog).toBeVisible();
-    await expect(dialog.getByRole('button', { name: 'Đóng', exact: true })).toBeFocused();
-    await expect.poll(() => page.evaluate(() => document.body.style.overflow)).toBe('hidden');
+    await expect(dialog.getByRole('button', { name: 'Đóng hộp thoại', exact: true })).toBeFocused();
+    await expect
+      .poll(() => page.evaluate(() => getComputedStyle(document.body).overflow))
+      .toBe('hidden');
 
     await page.keyboard.press('Shift+Tab');
     await expect(dialog.getByRole('button', { name: 'Xác nhận hủy', exact: true })).toBeFocused();
@@ -172,7 +174,9 @@ test.describe('Coordinator onboarding acceptance boundaries', () => {
     await page.keyboard.press('Escape');
     await expect(dialog).toHaveCount(0);
     await expect(cancelTrigger).toBeFocused();
-    await expect.poll(() => page.evaluate(() => document.body.style.overflow)).toBe('');
+    await expect
+      .poll(() => page.evaluate(() => getComputedStyle(document.body).overflow))
+      .not.toBe('hidden');
   });
 
   test('a renter must select and confirm the offer before submitting', async ({ page }) => {

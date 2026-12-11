@@ -8,7 +8,6 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { Button } from '@florabot/ui';
 import type { components } from '../../../../../../../packages/contracts/src/generated/api';
 import { ApiError, queryClient, request, type Session } from '@/shared/lib/api';
-import ShopBankSection from './ShopBankSection';
 import '../../styles/commerce-subscriptions.css';
 import '../../styles/seller-finance.css';
 
@@ -87,15 +86,6 @@ export default function SellerCommerce({ session }: { session: Session }) {
   return (
     <RefreshRegion className="seller-finance">
       <div className="business-stack seller-commerce">
-        {/* 1. Ngân hàng shop: dùng làm thông tin nhận hoàn phí thuê kiosk */}
-        <ShopBankSection
-          sellerId={sellerId}
-          sectionId="shop-bank-heading"
-          title="Ngân hàng nhận hoàn phí"
-          compact
-        />
-
-        {/* 2. Kênh PayOS Seller: dùng nhận tiền bán hoa từ kiosk */}
         <section className="business-panel seller-channel" aria-labelledby="seller-channel-title">
           <div className="business-heading">
             <div>
@@ -104,14 +94,7 @@ export default function SellerCommerce({ session }: { session: Session }) {
             </div>
             <IconActionButton
               variant="outline"
-              onClick={() =>
-                Promise.all([
-                  channel.refetch(),
-                  report.refetch(),
-                  payments.refetch(),
-                  queryClient.refetchQueries({ queryKey: ['seller-shop-bank', sellerId] }),
-                ])
-              }
+              onClick={() => Promise.all([channel.refetch(), report.refetch(), payments.refetch()])}
               disabled={channel.isFetching || payments.isFetching || report.isFetching}
               action="reload"
               label="Làm mới"
