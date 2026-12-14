@@ -225,6 +225,54 @@ test('An empty rental inventory prevents submission', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Nộp hồ sơ thuê kiosk' })).toBeDisabled();
 });
 
+test('Manager paginates kiosks and searches and filters the entire inventory', async ({ page }) => {
+  await setup(page, 'OPERATIONS_MANAGER');
+  const inventory = Array.from({ length: 23 }, (_, index) => ({
+    ...kiosk,
+    id: `paged-${index + 1}`,
+    code: `K-PAGED-${index + 1}`,
+    totalSlots: index >= 11 ? 6 : 4,
+    rentalStatus: index >= 12 ? 'RENTED' : 'UNRENTED',
+  }));
+  await page.route('**/api/operations/kiosks/rental-inventory?*', (route) =>
+    route.fulfill({ json: inventory }),
+  );
+  await page.goto('/operations/kiosks');
+  const table = page.getByRole('table', { name: 'Danh sách tủ' });
+  const pagination = page.getByRole('navigation', { name: 'Phân trang danh sách tủ' });
+  const next = pagination.getByRole('button', { name: 'Trang sau' });
+  const previous = pagination.getByRole('button', { name: 'Trang trước' });
+  const search = page.getByRole('searchbox', { name: 'Tìm kiosk' });
+  const rowFor = (code: string) =>
+    table.getByRole('row').filter({ has: page.getByText(code, { exact: true }) });
+
+  await expect(table.getByRole('row')).toHaveCount(11);
+  await expect(previous).toBeDisabled();
+  await next.click();
+  await expect(pagination).toContainText('Trang 2 / 3');
+  await expect(rowFor('K-PAGED-11')).toBeVisible();
+  await next.click();
+  await expect(table.getByRole('row')).toHaveCount(4);
+  await expect(next).toBeDisabled();
+
+  await search.fill('K-PAGED-1');
+  await expect(pagination).toContainText('Trang 1 / 2');
+  await expect(rowFor('K-PAGED-1')).toBeVisible();
+  await search.fill('K-PAGED-23');
+  await expect(rowFor('K-PAGED-23')).toBeVisible();
+  await expect(table.getByRole('row')).toHaveCount(2);
+  await expect(pagination).toHaveCount(0);
+
+  await search.clear();
+  await chooseSelect(page, 'Số ô', '6');
+  await chooseSelect(page, 'Tình trạng cho thuê', 'RENTED');
+  await expect(pagination).toContainText('Trang 1 / 2');
+  await expect(rowFor('K-PAGED-13')).toBeVisible();
+  await next.click();
+  await expect(rowFor('K-PAGED-23')).toBeVisible();
+  await expect(table.getByRole('row')).toHaveCount(2);
+});
+
 for (const width of [390, 1440]) {
   test(`Manager opens the kiosk list and filters rental status at ${width}px`, async ({ page }) => {
     const model = await setup(page, 'OPERATIONS_MANAGER');

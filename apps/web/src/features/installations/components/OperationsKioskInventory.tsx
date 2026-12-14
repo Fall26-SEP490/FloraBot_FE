@@ -1,5 +1,7 @@
 'use client';
 
+import { TablePagination } from '@/shared/components/DataTable';
+import { pageRange } from '@/shared/pagination';
 import IconActionButton from '@/shared/components/IconActionButton';
 import '@/features/portal/styles/operations-registers.css';
 import WorkspaceTable from '@/features/portal/components/WorkspaceTable';
@@ -27,6 +29,8 @@ import { FlowerPresencePanel } from '../../kiosk-management/FlowerPresencePanel'
 import { Esp32ConfigurationPanel } from '../../kiosk-management/Esp32ConfigurationPanel';
 import '../styles/installation-ui.css';
 import '../../../shared/styles/kiosk-shared.css';
+
+const pageSize = 10;
 
 const rentalStatusLabels: Record<string, string> = {
   UNRENTED: 'Chưa cho thuê',
@@ -100,6 +104,7 @@ export default function OperationsKioskInventory({ session }: { session: Session
   const [slotFilter, setSlotFilter] = useState('ALL');
   const [rentalFilter, setRentalFilter] = useState('ALL');
   const [searchTerm, setSearchTerm] = useState('');
+  const [page, setPage] = useState(1);
   const kiosksQuery = useQuery({
     ...liveListOptions(!deleteTarget && !selectedKiosk && !editTarget && !createOpen),
     queryKey: ['available-kiosks-inventory', session.id, 'all'],
@@ -146,6 +151,10 @@ export default function OperationsKioskInventory({ session }: { session: Session
           .includes(searchTerm.trim().toLocaleLowerCase('vi'))),
   );
 
+  const { start, end } = pageRange(page, filteredKiosks.length, pageSize);
+  const visibleKiosks = filteredKiosks.slice(start, end);
+  const hasMultiplePages = filteredKiosks.length > pageSize;
+
   if (!isManager) return null;
 
   return (
@@ -187,7 +196,10 @@ export default function OperationsKioskInventory({ session }: { session: Session
                 type="search"
                 placeholder="Mã tủ, tên hoặc địa chỉ"
                 value={searchTerm}
-                onChange={(event) => setSearchTerm(event.target.value)}
+                onChange={(event) => {
+                  setSearchTerm(event.target.value);
+                  setPage(1);
+                }}
               />
             </div>
           </div>
@@ -196,7 +208,10 @@ export default function OperationsKioskInventory({ session }: { session: Session
             <Select
               id="inventory-slot-filter"
               value={slotFilter}
-              onChange={(event) => setSlotFilter(event.target.value)}
+              onChange={(event) => {
+                setSlotFilter(event.target.value);
+                setPage(1);
+              }}
             >
               <option value="ALL">Tất cả</option>
               {slotCounts.map((count) => (
@@ -211,7 +226,10 @@ export default function OperationsKioskInventory({ session }: { session: Session
             <Select
               id="inventory-rental-filter"
               value={rentalFilter}
-              onChange={(event) => setRentalFilter(event.target.value)}
+              onChange={(event) => {
+                setRentalFilter(event.target.value);
+                setPage(1);
+              }}
             >
               <option value="ALL">Tất cả tình trạng</option>
               {Object.entries(rentalStatusLabels).map(([status, label]) => (
@@ -247,6 +265,7 @@ export default function OperationsKioskInventory({ session }: { session: Session
                   setSearchTerm('');
                   setSlotFilter('ALL');
                   setRentalFilter('ALL');
+                  setPage(1);
                 }}
                 action="clear"
                 label="Xóa bộ lọc"
@@ -256,7 +275,9 @@ export default function OperationsKioskInventory({ session }: { session: Session
         ) : (
           <>
             <p className="inventory-result-count" role="status">
-              Hiển thị {filteredKiosks.length} / {allKiosks.length} tủ
+              {hasMultiplePages
+                ? `Hiển thị ${start + 1}–${end} / ${filteredKiosks.length} tủ`
+                : `Hiển thị ${filteredKiosks.length} / ${allKiosks.length} tủ`}
             </p>
             <WorkspaceTable label="Danh sách tủ">
               <table className="available-kiosk-table inventory-table" aria-label="Danh sách tủ">
@@ -271,7 +292,7 @@ export default function OperationsKioskInventory({ session }: { session: Session
                   </tr>
                 </thead>
                 <tbody>
-                  {filteredKiosks.map((kiosk) => (
+                  {visibleKiosks.map((kiosk) => (
                     <tr key={kiosk.id}>
                       <td data-label="Thiết bị">
                         <strong>{kiosk.name}</strong>
@@ -370,6 +391,16 @@ export default function OperationsKioskInventory({ session }: { session: Session
                 </tbody>
               </table>
             </WorkspaceTable>
+            {hasMultiplePages && (
+              <TablePagination
+                centered
+                page={page}
+                pageSize={pageSize}
+                totalItems={filteredKiosks.length}
+                onPageChange={setPage}
+                ariaLabel="Phân trang danh sách tủ"
+              />
+            )}
           </>
         )}
         <p id="inventory-delete-policy" className="sr-only">
