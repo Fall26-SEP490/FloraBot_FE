@@ -1,3 +1,4 @@
+import { Check } from '@florabot/ui';
 import type { KioskApplicationResponse } from '../../installations/installations.types';
 
 interface ApplicationTimelineProps {
@@ -5,110 +6,127 @@ interface ApplicationTimelineProps {
   scheduledDate?: string | null;
 }
 
+type StepState = 'done' | 'current' | 'pending';
+
+interface TimelineStepItem {
+  number: number;
+  title: string;
+  sub: string;
+  state: StepState;
+}
+
 export function ApplicationTimeline({ status, scheduledDate }: ApplicationTimelineProps) {
-  return (
-    <nav className="kiosk-timeline" aria-label="Tiến độ xử lý hồ sơ">
-      <ol className="timeline-steps">
-        <li
-          className={`timeline-step ${
-            ['AWAITING_PAYMENT'].includes(status) ? 'is-current' : 'is-done'
-          }`}
-        >
-          <div className="step-marker" aria-hidden="true">
-            1
-          </div>
-          <div className="step-content">
-            <span className="step-title">Thanh toán</span>
-            <span className="step-sub">
-              {status === 'AWAITING_PAYMENT' ? 'Chờ thanh toán phí' : 'Đã nộp phí thuê'}
-            </span>
-          </div>
-        </li>
-        <li
-          className={`timeline-step ${
+  const isRefundFlow = status === 'REFUND_PENDING' || status === 'REFUNDED';
+
+  const isAfterReview = [
+    'CONFIRMED',
+    'SCHEDULED',
+    'INSTALLING',
+    'AWAITING_HANDOVER',
+    'ACTIVE',
+  ].includes(status);
+  const isAfterSchedule = ['INSTALLING', 'AWAITING_HANDOVER', 'ACTIVE'].includes(status);
+  const isAfterInstall = ['AWAITING_HANDOVER', 'ACTIVE'].includes(status);
+
+  const steps: TimelineStepItem[] = isRefundFlow
+    ? [
+        {
+          number: 1,
+          title: 'Thanh toán',
+          sub: 'Đã nộp',
+          state: 'done',
+        },
+        {
+          number: 2,
+          title: 'Duyệt hoàn tiền',
+          sub: status === 'REFUNDED' ? 'Đã duyệt' : 'Đang xử lý',
+          state: status === 'REFUNDED' ? 'done' : 'current',
+        },
+        {
+          number: 3,
+          title: 'Chuyển khoản hoàn',
+          sub: status === 'REFUNDED' ? 'Đã hoàn tiền' : 'Chờ chuyển khoản',
+          state: status === 'REFUNDED' ? 'done' : 'pending',
+        },
+      ]
+    : [
+        {
+          number: 1,
+          title: 'Thanh toán',
+          sub: status === 'AWAITING_PAYMENT' ? 'Chờ nộp' : 'Đã nộp',
+          state: status === 'AWAITING_PAYMENT' ? 'current' : 'done',
+        },
+        {
+          number: 2,
+          title: 'Xác nhận',
+          sub: isAfterReview ? 'Đã duyệt' : 'Chờ gọi',
+          state:
             status === 'PAID_REVIEW' || status === 'UNDER_REVIEW'
-              ? 'is-current'
-              : ['CONFIRMED', 'SCHEDULED', 'INSTALLING', 'AWAITING_HANDOVER', 'ACTIVE'].includes(
-                    status,
-                  )
-                ? 'is-done'
-                : ''
-          }`}
-        >
-          <div className="step-marker" aria-hidden="true">
-            2
-          </div>
-          <div className="step-content">
-            <span className="step-title">Xác nhận liên hệ</span>
-            <span className="step-sub">
-              {status === 'CONFIRMED' ||
-              ['SCHEDULED', 'INSTALLING', 'AWAITING_HANDOVER', 'ACTIVE'].includes(status)
-                ? 'Quản lý đã duyệt'
-                : 'Đang chờ liên hệ'}
-            </span>
-          </div>
-        </li>
-        <li
-          className={`timeline-step ${
+              ? 'current'
+              : isAfterReview
+                ? 'done'
+                : 'pending',
+        },
+        {
+          number: 3,
+          title: 'Lên lịch',
+          sub: scheduledDate ? `${scheduledDate}` : 'Chờ lịch',
+          state:
             status === 'CONFIRMED' || status === 'SCHEDULED'
+              ? 'current'
+              : isAfterSchedule
+                ? 'done'
+                : 'pending',
+        },
+        {
+          number: 4,
+          title: 'Lắp đặt',
+          sub: status === 'INSTALLING' ? 'Đang lắp' : isAfterInstall ? 'Đã xong' : 'Chờ lắp',
+          state: status === 'INSTALLING' ? 'current' : isAfterInstall ? 'done' : 'pending',
+        },
+        {
+          number: 5,
+          title: 'Bàn giao',
+          sub:
+            status === 'ACTIVE'
+              ? 'Hoàn tất'
+              : status === 'AWAITING_HANDOVER'
+                ? 'Đang duyệt'
+                : 'Chờ duyệt',
+          state:
+            status === 'AWAITING_HANDOVER' ? 'current' : status === 'ACTIVE' ? 'done' : 'pending',
+        },
+      ];
+
+  return (
+    <nav
+      className="kiosk-timeline ue-timeline"
+      aria-label={isRefundFlow ? 'Tiến độ hoàn tiền' : 'Tiến độ xử lý hồ sơ'}
+    >
+      <ol className="timeline-steps">
+        {steps.map((step) => {
+          const stateClass =
+            step.state === 'current'
               ? 'is-current'
-              : ['INSTALLING', 'AWAITING_HANDOVER', 'ACTIVE'].includes(status)
+              : step.state === 'done'
                 ? 'is-done'
-                : ''
-          }`}
-        >
-          <div className="step-marker" aria-hidden="true">
-            3
-          </div>
-          <div className="step-content">
-            <span className="step-title">Lên lịch lắp đặt</span>
-            <span className="step-sub">
-              {scheduledDate ? `${scheduledDate}` : 'Chờ phân công KTV'}
-            </span>
-          </div>
-        </li>
-        <li
-          className={`timeline-step ${
-            status === 'INSTALLING'
-              ? 'is-current'
-              : ['AWAITING_HANDOVER', 'ACTIVE'].includes(status)
-                ? 'is-done'
-                : ''
-          }`}
-        >
-          <div className="step-marker" aria-hidden="true">
-            4
-          </div>
-          <div className="step-content">
-            <span className="step-title">Lắp đặt tại tủ</span>
-            <span className="step-sub">
-              {status === 'INSTALLING'
-                ? 'KTV đang thi công'
-                : ['AWAITING_HANDOVER', 'ACTIVE'].includes(status)
-                  ? 'Đã lắp đặt'
-                  : 'Chờ lắp đặt'}
-            </span>
-          </div>
-        </li>
-        <li
-          className={`timeline-step ${
-            status === 'AWAITING_HANDOVER' ? 'is-current' : status === 'ACTIVE' ? 'is-done' : ''
-          }`}
-        >
-          <div className="step-marker" aria-hidden="true">
-            5
-          </div>
-          <div className="step-content">
-            <span className="step-title">Nghiệm thu bàn giao</span>
-            <span className="step-sub">
-              {status === 'ACTIVE'
-                ? 'Đã bàn giao'
-                : status === 'AWAITING_HANDOVER'
-                  ? 'Quản lý đang kiểm tra'
-                  : 'Chờ nghiệm thu'}
-            </span>
-          </div>
-        </li>
+                : 'is-pending';
+          return (
+            <li
+              key={step.number}
+              className={`timeline-step ${stateClass}`}
+              aria-current={step.state === 'current' ? 'step' : undefined}
+            >
+              <div className="step-marker" aria-hidden="true">
+                {step.state === 'done' ? <Check size={14} strokeWidth={2.5} /> : step.number}
+              </div>
+              <div className="step-content">
+                <span className="step-title">{step.title}</span>
+                <span className="step-sub">{step.sub}</span>
+              </div>
+            </li>
+          );
+        })}
       </ol>
     </nav>
   );

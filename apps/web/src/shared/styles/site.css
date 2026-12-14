@@ -1564,9 +1564,9 @@ html {
 .site-header .site-account .user-menu-trigger {
   gap: 9px;
   padding: 4px 12px 4px 5px;
-  border: 1px solid #dde7dd;
+  border: 1px solid #dce5dc;
   border-radius: 999px;
-  background: #f6f9f5;
+  background: #ffffff;
 }
 .site-header .site-account .user-menu-trigger::after {
   content: '';
@@ -1578,13 +1578,8 @@ html {
 }
 .site-header .site-account .user-menu-trigger:hover,
 .site-header .site-account .user-menu-trigger[aria-expanded='true'] {
-  border-color: #a9c1ae;
-  background: #edf4eb;
-}
-.site-header .site-account .user-menu-profile {
-  padding: 10px;
-  border-radius: 10px;
-  background: #f1f6ef;
+  border-color: #b4c8b9;
+  background: #f5f9f5;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -10,7 +10,6 @@ interface PaymentActionsProps {
 }
 
 export function PaymentActions({
-  annualFee,
   paymentLinkError,
   isGeneratingLink,
   isReconciling,
@@ -18,32 +17,41 @@ export function PaymentActions({
   onReconcile,
 }: PaymentActionsProps) {
   return (
-    <div className="status-action-box" data-action="payment">
-      <h3>Thanh toán phí thuê kiosk</h3>
-      <p>Hồ sơ đã gửi. Thanh toán để FloraBot tiếp tục xử lý.</p>
-      <p>
-        Số tiền: <strong>{Number(annualFee).toLocaleString('vi-VN')} đ</strong>
-      </p>
+    <div className="status-action-box ue-focus-box ue-payment-box" data-action="payment">
+      <div className="ue-focus-head">
+        <span className="ue-focus-icon ue-focus-icon--accent" aria-hidden="true">
+          <Banknote size={18} />
+        </span>
+        <div className="ue-focus-copy">
+          <h3>Thanh toán phí thuê kiosk</h3>
+          <p>Hồ sơ đã gửi. Thanh toán để FloraBot tiếp tục xử lý.</p>
+        </div>
+      </div>
 
       {paymentLinkError && (
-        <div role="alert" className="kiosk-field-error-banner">
-          <CircleAlert size={18} aria-hidden="true" />
+        <div role="alert" className="kiosk-field-error-banner ue-payment-error">
+          <CircleAlert size={16} aria-hidden="true" />
           <span>{paymentLinkError}</span>
         </div>
       )}
 
-      <div className="action-buttons-row">
-        <Button onClick={onGenerateLink} disabled={isGeneratingLink}>
-          <Banknote size={18} aria-hidden="true" />
+      <div className="action-buttons-row ue-payment-actions">
+        <Button onClick={onGenerateLink} disabled={isGeneratingLink} className="ue-payment-btn">
+          <Banknote size={16} aria-hidden="true" />
           {isGeneratingLink ? 'Đang tải mã QR…' : 'Thanh toán phí thuê'}
         </Button>
-        <Button variant="outline" onClick={onReconcile} disabled={isReconciling}>
-          <RefreshCw className={isReconciling ? 'kiosk-spin' : ''} size={18} aria-hidden="true" />
+        <Button
+          variant="outline"
+          onClick={onReconcile}
+          disabled={isReconciling}
+          className="ue-payment-btn ue-payment-btn--secondary"
+        >
+          <RefreshCw className={isReconciling ? 'kiosk-spin' : ''} size={16} aria-hidden="true" />
           Kiểm tra trạng thái
         </Button>
       </div>
 
-      <p className="kiosk-help-text">
+      <p className="ue-payment-note">
         Quét VietQR bằng ứng dụng ngân hàng. Hệ thống cập nhật hồ sơ sau khi ghi nhận thanh toán.
       </p>
     </div>

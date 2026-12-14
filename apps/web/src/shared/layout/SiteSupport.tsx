@@ -15,10 +15,7 @@ export function SiteSupport() {
     pathname !== '/admin/login';
   const customer = user?.role === 'CUSTOMER';
   const compact = workspace && !customer;
-  const inline =
-    /^\/(tai-khoan|ho-so|receipt|phan-anh|dang-nhap|dang-ky|quen-mat-khau|dat-lai-mat-khau)(\/|$)/.test(
-      pathname,
-    );
+  const inline = /^\/(tai-khoan|ho-so|receipt|phan-anh)(\/|$)/.test(pathname);
   const phone = process.env.NEXT_PUBLIC_SUPPORT_PHONE?.trim() || '0355 357 665';
   const phoneLink = 'tel:' + phone.replace(/[^+\d]/g, '');
   const label = 'Gọi hotline ' + phone;

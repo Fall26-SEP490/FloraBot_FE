@@ -140,10 +140,20 @@ export function RentalRefundDialog({
           </p>
         )}
         <div className="kiosk-modal-actions">
-          <Button type="button" variant="outline" onClick={onClose} disabled={pending}>
+          <Button
+            type="button"
+            variant="outline"
+            className="rental-refund-cancel-btn"
+            onClick={onClose}
+            disabled={pending}
+          >
             {cancelling ? 'Giữ lại hồ sơ' : 'Đóng'}
           </Button>
-          <Button type="submit" disabled={pending}>
+          <Button
+            type="submit"
+            className={cancelling ? 'rental-refund-danger-btn' : undefined}
+            disabled={pending}
+          >
             {pending ? 'Đang gửi…' : cancelling ? 'Xác nhận hủy' : 'Lưu thông tin'}
           </Button>
         </div>

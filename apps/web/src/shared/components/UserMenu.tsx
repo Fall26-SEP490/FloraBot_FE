@@ -121,9 +121,6 @@ export function UserMenu({
       {open && (
         <div id={menuId} className="user-menu-popover" aria-label="Menu người dùng">
           <div className="user-menu-profile">
-            <span className="user-menu-avatar" aria-hidden="true">
-              {accountName.trim().slice(0, 1).toLocaleUpperCase('vi-VN') || 'F'}
-            </span>
             <div className="user-menu-profile-identity">
               <strong>{accountName}</strong>
               {accountEmail && <span>{accountEmail}</span>}
@@ -152,7 +149,7 @@ export function UserMenu({
                     onOpenChange(false);
                   }}
                 >
-                  <Icon size={17} aria-hidden="true" />
+                  <Icon size={16} aria-hidden="true" />
                   <span>{item.label}</span>
                   {item.icon === 'chats' && unread.data != null && unread.data > 0 && (
                     <span className="user-menu-unread" aria-label={`${unread.data} tin chưa đọc`}>
@@ -171,7 +168,7 @@ export function UserMenu({
             disabled={busy}
             onClick={onLogout}
           >
-            <LogOut size={17} aria-hidden="true" />
+            <LogOut size={16} aria-hidden="true" />
             <span>{busy ? 'Đang đăng xuất…' : 'Đăng xuất'}</span>
           </button>
         </div>

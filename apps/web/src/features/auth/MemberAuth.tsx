@@ -624,9 +624,6 @@ export default function MemberAuth({ mode }: { mode: Mode }) {
             >
               {resendCooldown > 0 ? `Gửi lại mã (${resendCooldown}s)` : 'Gửi lại mã xác thực'}
             </button>
-            <span className="auth-action-separator" aria-hidden="true">
-              •
-            </span>
             <button
               type="button"
               className="auth-link-button auth-back-btn"
@@ -647,21 +644,10 @@ export default function MemberAuth({ mode }: { mode: Mode }) {
       {(mode === 'login' || mode === 'register') &&
         !invalidReset &&
         !completed &&
-        !pendingChallenge && (
+        !pendingChallenge &&
+        !!authConfig?.googleEnabled &&
+        !!authConfig?.googleClientId && (
           <div className="auth-social-section">
-            {gisStatus === 'unavailable' && (
-              <div className="auth-google-status auth-google-unavailable" role="status">
-                <button
-                  type="button"
-                  className="auth-google-btn auth-google-btn-disabled"
-                  disabled
-                  aria-disabled="true"
-                >
-                  <GoogleIcon />
-                  <span>Google tạm thời không khả dụng</span>
-                </button>
-              </div>
-            )}
             {gisStatus === 'loading' && (
               <div className="auth-google-status auth-google-loading" role="status">
                 <button
@@ -809,12 +795,11 @@ export default function MemberAuth({ mode }: { mode: Mode }) {
                   })}
                   aria-invalid={!!errors.password}
                   aria-describedby={
-                    [
-                      mode !== 'login' ? 'member-password-hint' : '',
-                      errors.password ? 'member-password-error' : '',
-                    ]
-                      .filter(Boolean)
-                      .join(' ') || undefined
+                    errors.password
+                      ? 'member-password-error'
+                      : mode !== 'login'
+                        ? 'member-password-hint'
+                        : undefined
                   }
                 />
                 <button
@@ -825,21 +810,22 @@ export default function MemberAuth({ mode }: { mode: Mode }) {
                   onClick={() => setShowPassword((value) => !value)}
                 >
                   {showPassword ? (
-                    <EyeOff size={20} aria-hidden="true" />
+                    <EyeOff size={18} aria-hidden="true" />
                   ) : (
-                    <Eye size={20} aria-hidden="true" />
+                    <Eye size={18} aria-hidden="true" />
                   )}
                 </button>
               </div>
-              {mode !== 'login' && (
-                <p id="member-password-hint" className="auth-hint">
-                  Dùng ít nhất 12 ký tự. Bạn có thể dùng chữ, số và ký hiệu.
-                </p>
-              )}
-              {errors.password && (
+              {errors.password ? (
                 <p id="member-password-error" className="auth-field-error">
                   {errors.password.message}
                 </p>
+              ) : (
+                mode !== 'login' && (
+                  <p id="member-password-hint" className="auth-hint">
+                    Tối thiểu 12 ký tự, có thể gồm chữ, số và ký hiệu.
+                  </p>
+                )
               )}
             </div>
           )}
@@ -868,9 +854,9 @@ export default function MemberAuth({ mode }: { mode: Mode }) {
                   onClick={() => setShowConfirm((value) => !value)}
                 >
                   {showConfirm ? (
-                    <EyeOff size={20} aria-hidden="true" />
+                    <EyeOff size={18} aria-hidden="true" />
                   ) : (
-                    <Eye size={20} aria-hidden="true" />
+                    <Eye size={18} aria-hidden="true" />
                   )}
                 </button>
               </div>
@@ -896,7 +882,8 @@ export default function MemberAuth({ mode }: { mode: Mode }) {
                 <span>
                   Tôi đã đọc{' '}
                   <a href="/chinh-sach-rieng-tu" target="_blank" rel="noreferrer">
-                    chính sách bảo mật (mở tab mới)
+                    chính sách bảo mật
+                    <span className="auth-sr-status"> (mở tab mới)</span>
                   </a>
                   .
                 </span>
@@ -925,7 +912,7 @@ export default function MemberAuth({ mode }: { mode: Mode }) {
                   : mode === 'forgot'
                     ? 'Gửi liên kết khôi phục'
                     : 'Lưu mật khẩu mới'}
-            {!busy && <ArrowRight size={20} aria-hidden="true" />}
+            {!busy && <ArrowRight size={18} aria-hidden="true" />}
           </Button>
           <span className="auth-sr-status" role="status">
             {busy ? 'Đang gửi yêu cầu. Vui lòng chờ.' : ''}
@@ -958,10 +945,12 @@ export default function MemberAuth({ mode }: { mode: Mode }) {
           <p>
             Chưa có tài khoản? <Link href={`/dang-ky${returnQuery}`}>Đăng ký thành viên</Link>
           </p>
+        ) : mode === 'register' ? (
+          <p>
+            Đã có tài khoản? <Link href={`/dang-nhap${returnQuery}`}>Đăng nhập</Link>
+          </p>
         ) : (
-          <Link href={`/dang-nhap${returnQuery}`}>
-            {mode === 'register' ? 'Đã có tài khoản? Đăng nhập' : 'Quay lại đăng nhập'}
-          </Link>
+          <Link href={`/dang-nhap${returnQuery}`}>Quay lại đăng nhập</Link>
         )}
       </div>
       {mode === 'login' && (

@@ -30,29 +30,29 @@ export function PayoutAccountFields({
         FloraBot dùng tài khoản này để chuyển khoản nếu hồ sơ được hoàn phí thuê.
       </p>
 
+      <div className="kiosk-form-field">
+        <label htmlFor="bank-name-input">
+          Tên ngân hàng&nbsp;<span className="required-star">*</span>
+        </label>
+        <VietnamBankSelect
+          id="bank-name-input"
+          value={bankName}
+          onValueChange={onBankNameChange}
+          required
+          invalid={!!bankNameError}
+          describedBy={bankNameError ? 'lease-bank-name-error' : undefined}
+        />
+        {bankNameError && (
+          <p id="lease-bank-name-error" className="kiosk-field-error">
+            {bankNameError}
+          </p>
+        )}
+      </div>
+
       <div className="form-fields-grid-2">
         <div className="kiosk-form-field">
-          <label htmlFor="bank-name-input">
-            Tên ngân hàng <span className="required-star">*</span>
-          </label>
-          <VietnamBankSelect
-            id="bank-name-input"
-            value={bankName}
-            onValueChange={onBankNameChange}
-            required
-            invalid={!!bankNameError}
-            describedBy={bankNameError ? 'lease-bank-name-error' : undefined}
-          />
-          {bankNameError && (
-            <p id="lease-bank-name-error" className="kiosk-field-error">
-              {bankNameError}
-            </p>
-          )}
-        </div>
-
-        <div className="kiosk-form-field">
           <label htmlFor="bank-holder-input">
-            Tên chủ tài khoản (in hoa không dấu) <span className="required-star">*</span>
+            Tên chủ tài khoản&nbsp;<span className="required-star">*</span>
           </label>
           <input
             id="bank-holder-input"
@@ -66,23 +66,23 @@ export function PayoutAccountFields({
           />
           {bankHolderError && <p className="kiosk-field-error">{bankHolderError}</p>}
         </div>
-      </div>
 
-      <div className="kiosk-form-field">
-        <label htmlFor="bank-account-number-input">
-          Số tài khoản ngân hàng <span className="required-star">*</span>
-        </label>
-        <input
-          id="bank-account-number-input"
-          type="text"
-          maxLength={34}
-          value={bankAccountNumber}
-          onChange={(e) => onBankAccountNumberChange(e.target.value)}
-          placeholder="Số tài khoản ngân hàng thụ hưởng"
-          required
-          aria-invalid={!!bankAccountNumberError}
-        />
-        {bankAccountNumberError && <p className="kiosk-field-error">{bankAccountNumberError}</p>}
+        <div className="kiosk-form-field">
+          <label htmlFor="bank-account-number-input">
+            Số tài khoản ngân hàng&nbsp;<span className="required-star">*</span>
+          </label>
+          <input
+            id="bank-account-number-input"
+            type="text"
+            maxLength={34}
+            value={bankAccountNumber}
+            onChange={(e) => onBankAccountNumberChange(e.target.value)}
+            placeholder="Nhập số tài khoản"
+            required
+            aria-invalid={!!bankAccountNumberError}
+          />
+          {bankAccountNumberError && <p className="kiosk-field-error">{bankAccountNumberError}</p>}
+        </div>
       </div>
     </fieldset>
   );
