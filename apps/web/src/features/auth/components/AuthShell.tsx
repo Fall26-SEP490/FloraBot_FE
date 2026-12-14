@@ -26,11 +26,14 @@ export default function AuthShell({ children, mode }: AuthShellProps) {
           className="auth-garden"
           aria-label={staff ? 'Vận hành FloraBot' : 'Cùng FloraBot gửi thương'}
         >
+          <img src={bouquet} alt="" width={960} height={960} />
           <div className="auth-garden-copy">
-            <Flower2 aria-hidden="true" size={36} strokeWidth={1.4} />
+            <span className="auth-garden-brand">
+              <Flower2 aria-hidden="true" size={18} strokeWidth={1.8} />
+              <span>FloraBot</span>
+            </span>
             <h2>{staff ? 'Cùng chăm chút từng bó hoa.' : 'Gửi thương bằng hoa.'}</h2>
           </div>
-          <img src={bouquet} alt="" width={960} height={960} />
         </aside>
       </main>
     </div>

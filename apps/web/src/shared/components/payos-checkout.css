@@ -1,12 +1,12 @@
 div.management-modal.payos-checkout-modal {
-  width: min(100%, 540px);
+  width: min(100%, 460px);
 }
 .payos-native-checkout {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.875rem;
-  padding: 0.5rem 0;
+  gap: 14px;
+  padding: 4px 0 0;
 }
 .payos-qr-section {
   display: flex;
@@ -18,44 +18,47 @@ div.management-modal.payos-checkout-modal {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.875rem;
+  gap: 14px;
   width: 100%;
   min-width: 0;
 }
 .payos-qr-box {
   background: #ffffff;
-  padding: 0.65rem;
-  border-radius: 14px;
-  border: 1px solid #d7e3d6;
-  box-shadow: 0 6px 18px rgb(24 62 43 / 8%);
+  padding: 12px;
+  border-radius: var(--radius-workspace-panel, 12px);
+  border: 1px solid #e2e8e2;
+  box-shadow: none;
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-bottom: 0.75rem;
+  margin-bottom: 10px;
 }
 .payos-qr-svg {
   display: block;
   max-width: 100%;
-  width: min(230px, 100%);
+  width: min(216px, 100%);
   height: auto;
 }
 .payos-qr-error {
   margin: 0;
-  color: #a8201a;
-  font-size: 0.875rem;
+  color: var(--color-status-danger-ink, #842323);
+  font-size: 13.5px;
+  line-height: 1.5;
 }
 .payos-qr-instruction {
   margin: 0;
-  font-size: 0.92rem;
+  font-size: 13.5px;
   font-weight: 500;
-  color: #183e2b;
+  color: #46574c;
 }
 .payos-qr-loading {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  min-height: 7rem;
+  gap: 8px;
+  min-height: 112px;
   margin: 0;
+  font-size: 13.5px;
+  color: #46574c;
 }
 .payos-loading-icon {
   animation: payos-loading 0.9s linear infinite;
@@ -76,7 +79,7 @@ div.management-modal.payos-checkout-modal {
 .payos-verifying {
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 8px;
 }
 .payos-verifying .payos-loading-icon {
   flex-shrink: 0;
@@ -92,57 +95,69 @@ div.management-modal.payos-checkout-modal {
 }
 .payos-payment-details {
   width: 100%;
-  background: #f7faf6;
-  border: 1px solid #dce6d9;
+  background: var(--color-workspace-surface-muted, #fafcfa);
+  border: 1px solid #e4ece4;
   border-radius: 10px;
-  padding: 0.75rem 0.95rem;
+  padding: 12px 14px;
   display: flex;
   flex-direction: column;
-  gap: 0.625rem;
+  gap: 8px;
 }
 .payos-detail-row {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 0.875rem;
-  gap: 0.5rem;
+  font-size: 13.5px;
+  gap: 10px;
 }
 .payos-detail-label {
-  color: #4c6656;
+  color: #525c56;
 }
 .payos-detail-value {
   font-weight: 600;
-  color: #183e2b;
+  color: #111814;
   text-align: right;
   overflow-wrap: anywhere;
   font-variant-numeric: tabular-nums;
 }
 .payos-detail-value.payos-amount {
-  font-size: 1.15rem;
-  color: #165331;
+  font-size: 17px;
+  font-weight: 700;
+  color: #143625;
   white-space: nowrap;
 }
 .payos-checkout-footer {
   width: 100%;
-  border-top: 1px solid #e2ebe0;
-  padding-top: 1rem;
+  border-top: 1px solid #e6ece6;
+  padding-top: 14px;
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  gap: 1rem;
+  gap: 12px;
 }
 .payos-checkout-footer p {
   flex: 1;
   margin: 0;
-  font-size: 0.8125rem;
-  color: #4c6656;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #525c56;
 }
 .payos-checkout-footer-buttons {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 10px;
   justify-content: flex-end;
   flex-shrink: 0;
+}
+.payos-checkout-footer-buttons button {
+  font-size: 14px;
+  min-height: 42px;
+  padding: 0 18px;
+}
+.payos-close-btn {
+  border-color: #cfd9cf;
+  color: #183e2b;
+  background: #ffffff;
 }
 @media (max-width: 640px) {
   div.management-modal.payos-checkout-modal {
@@ -174,7 +189,8 @@ div.management-modal.payos-checkout-modal {
     display: inline-flex;
     align-items: center;
     min-height: 44px;
-    margin-top: 0.25rem;
+    margin-top: 4px;
+    font-size: 13.5px;
     text-decoration: underline;
     text-underline-offset: 0.2em;
   }
@@ -182,12 +198,12 @@ div.management-modal.payos-checkout-modal {
     width: clamp(145px, 44vw, 175px);
   }
   .payos-checkout-footer {
-    gap: 0.6rem;
-    padding-top: 0.65rem;
+    gap: 10px;
+    padding-top: 10px;
   }
   .payos-checkout-footer-buttons {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: auto minmax(0, 1fr);
     width: 100%;
   }
   .payos-checkout-footer-buttons .button {

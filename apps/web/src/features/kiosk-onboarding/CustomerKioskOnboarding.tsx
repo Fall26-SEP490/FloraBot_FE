@@ -60,11 +60,7 @@ function CustomerKioskContent({
   const canSubmit = Boolean(
     !offers.isError && !offers.isFetching && offerTerms && acceptedOffer === offerTerms,
   );
-  const submitHint = !selected
-    ? 'Chọn một kiosk trong kho để tiếp tục.'
-    : acceptedOffer !== offerTerms
-      ? 'Kiểm tra tủ và xác nhận phí thuê.'
-      : undefined;
+  const submitHint = !selected ? 'Chọn một kiosk trong kho để tiếp tục.' : undefined;
   const [refundDialog, setRefundDialog] = useState<'cancel' | 'destination' | null>(null);
   const [savedRefundApplicationId, setSavedRefundApplicationId] = useState<string>();
   const actions = useKioskApplicationActions(sessionData);
@@ -220,30 +216,31 @@ function CustomerKioskContent({
     );
   }
 
+  const isViewingApplication = Boolean(hasActiveApplication || applicationId);
+
   return (
     <main id="main" className="kiosk-onboarding-container">
-      <header className="kiosk-onboarding-header">
-        <nav className="kiosk-breadcrumb" aria-label="Đường dẫn">
-          <Link href="/tai-khoan">Tài khoản của tôi</Link>
-          <span aria-hidden="true">/</span>
-          <span aria-current="page">Thuê Kiosk</span>
-        </nav>
-        <div className="kiosk-lease-heading">
-          <div>
-            <h1>
-              {hasActiveApplication || applicationId
-                ? 'Hồ sơ thuê kiosk'
-                : additional
-                  ? 'Thuê thêm kiosk'
-                  : 'Đăng ký thuê kiosk'}
-            </h1>
-            {!hasActiveApplication && !applicationId && (
-              <p className="kiosk-onboarding-lead">
-                Chọn tủ có sẵn, kiểm tra phí thuê năm và gửi hồ sơ.
-              </p>
-            )}
+      <header
+        className={
+          isViewingApplication
+            ? 'kiosk-onboarding-header kiosk-onboarding-header--compact'
+            : 'kiosk-onboarding-header kiosk-onboarding-header--minimal'
+        }
+      >
+        {isViewingApplication ? (
+          <>
+            <nav className="kiosk-breadcrumb" aria-label="Đường dẫn">
+              <Link href="/tai-khoan">Tài khoản của tôi</Link>
+              <span aria-hidden="true">/</span>
+              <span aria-current="page">Thuê Kiosk</span>
+            </nav>
+            <h1 className="sr-only">Hồ sơ thuê kiosk</h1>
+          </>
+        ) : (
+          <div className="kiosk-lease-heading">
+            <h1>{additional ? 'Thuê thêm kiosk' : 'Đăng ký thuê kiosk'}</h1>
           </div>
-        </div>
+        )}
       </header>
 
       {/* Active Application Status Panel */}
@@ -317,7 +314,13 @@ function CustomerKioskContent({
       {!applicationId &&
         !hasActiveApplication &&
         (sessionData.role === 'CUSTOMER' || additional) && (
-          <div className="kiosk-registration-layout">
+          <div
+            className={
+              additional
+                ? 'kiosk-registration-layout kiosk-registration-layout--additional'
+                : 'kiosk-registration-layout'
+            }
+          >
             <div className="kiosk-lease-sidebar">
               <section className="kiosk-packages-section" aria-labelledby="slot-demand-heading">
                 <div className="lease-section-heading">
@@ -359,15 +362,18 @@ function CustomerKioskContent({
                             setAcceptedOffer(null);
                           }}
                         />
-                        <span className="sr-only">Chọn kiosk</span>
+                        <span className="sr-only">Chọn kiosk {offer.code}</span>
                         <span className="rental-offer-details">
-                          <small>{offer.code}</small>
-                          <strong>{offer.name}</strong>
-                          <span>{offer.address}</span>
-                          <span>
-                            {offer.walkInSlots} ô bán sẵn · {offer.preorderSlots} ô đặt trước
+                          <strong className="rental-offer-name">{offer.name}</strong>
+                          <span className="rental-offer-address">{offer.address}</span>
+                          <span className="rental-offer-slots">
+                            {offer.totalSlots} ô tủ ({offer.walkInSlots} bán sẵn,{' '}
+                            {offer.preorderSlots} đặt trước)
                           </span>
-                          <strong>{rentalMoney(offer.annualRentalPrice)} / năm</strong>
+                        </span>
+                        <span className="rental-offer-price">
+                          <strong>{rentalMoney(offer.annualRentalPrice)}</strong>
+                          <small>/ năm</small>
                         </span>
                       </label>
                     ))}
@@ -396,18 +402,44 @@ function CustomerKioskContent({
             <KioskApplicationForm
               additional={additional}
               rentalReview={
-                <div className="kiosk-rental-review">
-                  <span className="lease-review-label">KIỂM TRA TRƯỚC KHI GỬI</span>
-                  <p>{selected ? `${selected.code} · ${selected.name}` : 'Chưa chọn kiosk'}</p>
-                  {selected && (
-                    <p>
-                      {selected.walkInSlots} ô bán sẵn · {selected.preorderSlots} ô đặt trước
-                    </p>
-                  )}
-                  <div className="lease-review-price">
+                <div className="lease-review-summary">
+                  <dl className="lease-summary-dl">
+                    {additional && (
+                      <div className="lease-summary-row">
+                        <dt>Cửa hàng</dt>
+                        <dd>{appData?.shopName || sessionData?.name || 'Cửa hàng của bạn'}</dd>
+                      </div>
+                    )}
+                    <div className="lease-summary-row">
+                      <dt>Kiosk đã chọn</dt>
+                      <dd>
+                        {selected ? (
+                          <strong>{selected.name}</strong>
+                        ) : (
+                          <span className="lease-summary-muted">Chưa chọn kiosk</span>
+                        )}
+                      </dd>
+                    </div>
+                    {selected && (
+                      <div className="lease-summary-row">
+                        <dt>Quy mô tủ</dt>
+                        <dd className="lease-summary-stack kiosk-summary-tabular">
+                          <strong>{selected.totalSlots} ô tủ</strong>
+                          <span className="lease-summary-sub">
+                            {selected.walkInSlots} bán sẵn, {selected.preorderSlots} đặt trước
+                          </span>
+                        </dd>
+                      </div>
+                    )}
+                  </dl>
+
+                  <div className="lease-summary-total">
                     <span>Phí thuê 12 tháng</span>
-                    <strong>{selected ? rentalMoney(selected.annualRentalPrice) : '—'}</strong>
+                    <strong className="kiosk-summary-tabular">
+                      {selected ? rentalMoney(selected.annualRentalPrice) : '—'}
+                    </strong>
                   </div>
+
                   {selected && (
                     <label className="rental-consent">
                       <input
@@ -416,11 +448,13 @@ function CustomerKioskContent({
                         disabled={offers.isFetching || actions.applyMutation.isPending}
                         onChange={(e) => setAcceptedOffer(e.target.checked ? offerTerms : null)}
                       />
-                      Tôi đã kiểm tra tủ và phí thuê.
+                      <span>Tôi đã kiểm tra tủ và phí thuê.</span>
                     </label>
                   )}
                   {acceptedOffer && offerTerms && acceptedOffer !== offerTerms && (
-                    <p role="alert">Thông tin tủ đã đổi. Vui lòng kiểm tra và xác nhận lại.</p>
+                    <p role="alert" className="lease-review-alert">
+                      Thông tin tủ đã đổi. Vui lòng kiểm tra và xác nhận lại.
+                    </p>
                   )}
                 </div>
               }

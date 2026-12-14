@@ -241,17 +241,92 @@
 .kiosk-onboarding-container .kiosk-form-field label {
   font-size: 13px;
 }
-.kiosk-onboarding-container .kiosk-form-field input {
+.kiosk-onboarding-container .kiosk-form-field input,
+.kiosk-onboarding-container .kiosk-form-field textarea {
   width: 100%;
   min-width: 0;
-  min-height: 46px;
+  min-height: 44px;
   border-color: #d5dfd6;
   font-size: 14px;
+  line-height: 1.5;
   border-radius: 8px;
+}
+.kiosk-onboarding-container .kiosk-form-field textarea {
+  padding: 10px 12px;
+  resize: vertical;
 }
 .kiosk-onboarding-container .form-fields-grid-2 {
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  align-items: start;
+}
+.kiosk-onboarding-container .form-fields-grid-2 .kiosk-form-field {
+  margin-bottom: 14px;
+}
+.kiosk-onboarding-container .rental-refund-form,
+.rental-refund-form {
   gap: 16px;
+}
+.kiosk-onboarding-container .rental-refund-form .kiosk-form-group,
+.rental-refund-form .kiosk-form-group {
+  padding: 16px 0 0;
+  border: 0;
+  border-top: 1px solid #e5ebe6;
+  border-radius: 0;
+  background: transparent;
+}
+.kiosk-onboarding-container .rental-refund-form .kiosk-group-note,
+.rental-refund-form .kiosk-group-note {
+  margin-bottom: 14px;
+  font-size: 12.5px;
+  color: #566a5e;
+}
+.kiosk-onboarding-container .rental-refund-form .kiosk-form-field input,
+.rental-refund-form .kiosk-form-field input {
+  width: 100%;
+  min-width: 0;
+  height: 44px;
+  min-height: 44px;
+  font-size: 14px;
+  border-radius: 8px;
+  border-color: #d5dfd6;
+}
+.kiosk-onboarding-container .rental-refund-form .kiosk-form-field textarea,
+.rental-refund-form .kiosk-form-field textarea {
+  width: 100%;
+  font-size: 14px;
+  line-height: 1.5;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border-color: #d5dfd6;
+}
+.kiosk-onboarding-container .rental-refund-form .kiosk-modal-actions,
+.rental-refund-form .kiosk-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 4px;
+  padding-top: 16px;
+  border-top: 1px solid #e5ebe6;
+}
+.kiosk-onboarding-container .rental-refund-form .kiosk-modal-actions button,
+.rental-refund-form .kiosk-modal-actions button {
+  font-size: 14px;
+  min-height: 42px;
+  padding: 0 18px;
+}
+.rental-refund-cancel-btn {
+  border-color: var(--color-workspace-line, #c9d9c8);
+  color: var(--color-workspace-ink, #183e2b);
+}
+.rental-refund-danger-btn {
+  background: var(--color-status-danger-action, #922b25);
+  border-color: var(--color-status-danger-action, #922b25);
+  color: #ffffff;
+}
+.rental-refund-danger-btn:hover:not(:disabled) {
+  background: var(--color-status-danger-action-hover, #741f1a);
+  border-color: var(--color-status-danger-action-hover, #741f1a);
 }
 .kiosk-onboarding-container .kiosk-field-hint,
 .kiosk-onboarding-container .kiosk-group-note {
@@ -279,62 +354,6 @@
 }
 .kiosk-onboarding-container .kiosk-form-actions .button {
   font-size: 14px;
-}
-.kiosk-onboarding-container .kiosk-application-status-panel {
-  padding: 28px;
-  border: 1px solid #e0e7e1;
-  border-radius: 18px;
-  box-shadow: none;
-}
-.kiosk-onboarding-container .timeline-steps {
-  gap: 0;
-  padding: 10px 0;
-}
-.kiosk-onboarding-container .timeline-step {
-  flex-direction: column;
-  min-width: 0;
-  padding: 0 12px 0 0;
-  background: transparent;
-  border: 0;
-  box-shadow: none;
-}
-.kiosk-onboarding-container .timeline-step::before {
-  content: '';
-  position: absolute;
-  left: 36px;
-  right: 8px;
-  top: 15px;
-  height: 2px;
-  background: #dce5dd;
-}
-.kiosk-onboarding-container .timeline-step:last-child::before {
-  display: none;
-}
-.kiosk-onboarding-container .timeline-step.is-done::before {
-  background: #4b795c;
-}
-.kiosk-onboarding-container .step-marker {
-  height: 32px;
-  width: 32px;
-  margin-bottom: 8px;
-  background: #edf1ec;
-  color: #617267;
-}
-.kiosk-onboarding-container .is-current .step-marker {
-  background: #234e36;
-  color: white;
-  box-shadow: 0 0 0 4px #e7efe4;
-}
-.kiosk-onboarding-container .is-done .step-marker {
-  background: #4b795c;
-  color: white;
-}
-.kiosk-onboarding-container .step-title {
-  font-size: 13px;
-}
-.kiosk-onboarding-container .step-sub {
-  font-size: 12px;
-  margin-top: 5px;
 }
 @media (max-width: 800px) {
   .kiosk-lease-heading {
@@ -365,26 +384,11 @@
   .kiosk-onboarding-container {
     padding: 24px 16px 48px;
   }
-  .kiosk-onboarding-container .kiosk-form-section,
-  .kiosk-onboarding-container .kiosk-application-status-panel {
+  .kiosk-onboarding-container .kiosk-form-section {
     padding: 20px 16px;
   }
   .kiosk-onboarding-container .form-fields-grid-2 {
     grid-template-columns: 1fr;
-  }
-  .kiosk-onboarding-container .timeline-steps {
-    flex-direction: column;
-    gap: 24px;
-  }
-  .kiosk-onboarding-container .timeline-step {
-    flex-direction: row;
-    gap: 14px;
-  }
-  .kiosk-onboarding-container .timeline-step::before {
-    left: 15px;
-    top: 36px;
-    width: 2px;
-    height: calc(100% - 12px);
   }
   .kiosk-onboarding-container .kiosk-form-actions > * {
     width: 100%;

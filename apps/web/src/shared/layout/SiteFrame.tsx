@@ -365,16 +365,8 @@ function Frame({ children }: { children: ReactNode }) {
           <SiteHeader />
         ))}
       <div className="site-content">{children}</div>
-      {!workspace &&
-        (authSurface ? (
-          <footer className="auth-frame-footer">
-            <Link href="/lien-he">Cần hỗ trợ?</Link>
-            <Link href="/chinh-sach-rieng-tu">Chính sách bảo mật</Link>
-          </footer>
-        ) : (
-          <SiteFooter />
-        ))}
-      <SiteSupport />
+      {!workspace && <SiteFooter />}
+      {!authSurface && <SiteSupport />}
     </div>
   );
 }

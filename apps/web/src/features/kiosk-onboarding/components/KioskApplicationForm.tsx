@@ -1,5 +1,5 @@
 import type { RefObject } from 'react';
-import { Button, CircleAlert, Store } from '@florabot/ui';
+import { Button, CircleAlert } from '@florabot/ui';
 import { PayoutAccountFields } from './PayoutAccountFields';
 
 export interface ShopInfoFieldsProps {
@@ -56,25 +56,6 @@ export function KioskApplicationForm({
       )}
 
       <form noValidate onSubmit={onSubmit} className="kiosk-application-form">
-        {additional && (
-          <div className="lease-seller-card" role="region" aria-label="Cửa hàng đăng ký">
-            <div className="lease-seller-header">
-              <span className="lease-seller-icon" aria-hidden="true">
-                <Store size={22} />
-              </span>
-              <div>
-                <span className="lease-seller-badge">Cửa hàng đăng ký</span>
-                <strong className="lease-seller-name">
-                  {shopInfo.shopName || 'Cửa hàng của bạn'}
-                </strong>
-              </div>
-            </div>
-
-            <p className="kiosk-group-note">
-              Thông tin tài khoản nhận hoàn phí sẽ được yêu cầu nếu hồ sơ phát sinh hoàn tiền.
-            </p>
-          </div>
-        )}
         {!additional && (
           <fieldset className="kiosk-form-group">
             <legend>Thông tin cửa hàng hoa</legend>
@@ -165,18 +146,11 @@ export function KioskApplicationForm({
             type="submit"
             disabled={isPending || disabled}
             className="submit-application-btn"
-            aria-describedby={
-              submitHint && !isPending
-                ? 'lease-submit-hint lease-submit-payment-note'
-                : 'lease-submit-payment-note'
-            }
+            aria-describedby={submitHint && !isPending ? 'lease-submit-hint' : undefined}
           >
             {isPending ? 'Đang gửi hồ sơ...' : 'Nộp hồ sơ thuê kiosk'}
           </Button>
         </div>
-        <p id="lease-submit-payment-note" className="lease-submit-hint">
-          Gửi hồ sơ chưa thu tiền. Bạn thanh toán ở bước tiếp theo.
-        </p>
       </form>
     </section>
   );

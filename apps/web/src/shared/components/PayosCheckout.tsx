@@ -176,6 +176,9 @@ export default function PayosCheckout({
             </p>
           )}
           <div className="payos-checkout-footer-buttons">
+            <Button variant="outline" className="payos-close-btn" onClick={onClose}>
+              Đóng
+            </Button>
             {canCheckStatus && (
               <Button
                 variant="default"
@@ -190,9 +193,6 @@ export default function PayosCheckout({
                     : 'Kiểm tra trạng thái'}
               </Button>
             )}
-            <Button variant="outline" onClick={onClose}>
-              Đóng
-            </Button>
           </div>
         </div>
       </div>

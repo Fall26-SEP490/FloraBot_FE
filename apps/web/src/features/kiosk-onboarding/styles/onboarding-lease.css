@@ -48,17 +48,29 @@
 }
 .kiosk-onboarding-container .kiosk-registration-layout {
   display: grid;
-  grid-template-columns: 320px minmax(0, 1fr);
-  gap: 24px;
+  grid-template-columns: minmax(0, 1fr) minmax(460px, 1.15fr);
+  gap: 20px;
   align-items: start;
 }
+.kiosk-onboarding-container .kiosk-registration-layout--additional {
+  grid-template-columns: minmax(0, 1.55fr) minmax(340px, 1fr);
+}
 .kiosk-lease-sidebar {
-  position: sticky;
-  top: 92px;
+  position: static;
   min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 16px;
+}
+.kiosk-onboarding-container
+  .kiosk-registration-layout:not(.kiosk-registration-layout--additional)
+  .kiosk-lease-sidebar {
+  position: sticky;
+  top: 88px;
+}
+.kiosk-onboarding-container .kiosk-form-section.is-additional {
+  position: sticky;
+  top: 88px;
 }
 .kiosk-onboarding-container .kiosk-packages-section {
   margin: 0;
@@ -436,7 +448,7 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  margin-bottom: 8px;
+  margin-bottom: 0;
 }
 .lease-seller-icon {
   font-size: 24px;
@@ -564,43 +576,455 @@
   }
 }
 .rental-offer-list {
-  display: grid;
-  gap: 0.65rem;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
   border: 0;
-  margin: 0;
+  margin: 14px 0 0;
   padding: 0;
   min-width: 0;
 }
 
 .rental-offer {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: start;
-  gap: 0.75rem;
-  padding: 0.9rem;
-  border: 1px solid #d4e1d7;
-  border-radius: 0.85rem;
-  background: #fff;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border: 1.5px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  position: relative;
   cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.rental-offer + .rental-offer::before {
+  content: '';
+  position: absolute;
+  top: -4px;
+  left: 14px;
+  right: 14px;
+  height: 1px;
+  background: #edf1ed;
+}
+
+.rental-offer:has(input:checked)::before,
+.rental-offer:has(input:checked) + .rental-offer::before {
+  display: none;
+}
+
+.rental-offer:hover {
+  background: #f7faf8;
 }
 
 .rental-offer:has(input:checked) {
-  border-color: #24604a;
-  background: #edf6ef;
+  border-color: #174b35;
+  background: #f3faf5;
 }
 
 .rental-offer:focus-within {
-  outline: 2px solid #24604a;
+  outline: 2px solid #174b35;
   outline-offset: 2px;
 }
 
-.rental-offer-details {
-  display: grid;
-  gap: 0.25rem;
-  overflow-wrap: anywhere;
+.rental-offer input[type='radio'] {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: #174b35;
+  flex-shrink: 0;
 }
 
-.rental-offer-details > small,
-.rental-offer-details > span {
-  color: #456255;
+.rental-offer-details {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.rental-offer-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.rental-offer-name {
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: #111814;
+}
+
+.rental-offer-code {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 7px;
+  border-radius: 6px;
+  background: #eff3ef;
+  color: #465b4d;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.rental-offer-address {
+  font-size: 13px;
+  line-height: 1.45;
+  color: #4a5b50;
+}
+
+.rental-offer-slots {
+  font-size: 12.5px;
+  color: #5f7166;
+  font-variant-numeric: tabular-nums;
+}
+
+.rental-offer-price {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 1px;
+  white-space: nowrap;
+  padding-left: 12px;
+  border-left: 1px solid #ecefec;
+  font-variant-numeric: tabular-nums;
+}
+
+.rental-offer-price strong {
+  font-size: 16px;
+  font-weight: 700;
+  color: #143625;
+}
+
+.rental-offer-price small {
+  font-size: 11.5px;
+  color: #64756a;
+}
+
+/* Horizontal 3-step guide strip below kiosk list */
+.kiosk-onboarding-container .kiosk-registration-guide {
+  padding: 16px 20px;
+  background: #ffffff;
+  border: 1px solid #dce5dd;
+  border-radius: var(--radius-workspace-panel, 12px);
+}
+
+.kiosk-onboarding-container .kiosk-registration-guide h2 {
+  margin: 0 0 12px;
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #556a5d;
+}
+
+.kiosk-onboarding-container .kiosk-registration-guide ol {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: lease-guide;
+}
+
+.kiosk-onboarding-container .kiosk-registration-guide li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0;
+  margin: 0;
+  counter-increment: lease-guide;
+}
+
+.kiosk-onboarding-container .kiosk-registration-guide li::before {
+  position: static;
+  content: '0' counter(lease-guide);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  background: #eef4ee;
+  color: #174b35;
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 0;
+  flex-shrink: 0;
+}
+
+.kiosk-onboarding-container .kiosk-registration-guide li strong {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: #14261c;
+}
+
+/* Flat Right-Column Registration Summary */
+.lease-review-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.lease-summary-dl {
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.lease-summary-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 12px 0;
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+
+.lease-summary-row:first-child {
+  padding-top: 2px;
+}
+
+.lease-summary-row + .lease-summary-row {
+  border-top: 1px solid #eef2ee;
+}
+
+.lease-summary-row dt {
+  margin: 0;
+  color: #525c56;
+  font-weight: 400;
+  flex-shrink: 0;
+}
+
+.lease-summary-row dd {
+  margin: 0;
+  color: #111814;
+  font-weight: 600;
+  text-align: right;
+  min-width: 0;
+}
+
+.lease-summary-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+.lease-summary-stack strong {
+  font-weight: 600;
+  color: #111814;
+}
+
+.lease-summary-sub {
+  font-size: 12px;
+  font-weight: 400;
+  color: #617066;
+}
+
+.lease-summary-muted {
+  font-weight: 400;
+  color: #6b756f;
+}
+
+.lease-summary-total {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 14px;
+  border-top: 1px solid #e4ebe4;
+}
+
+.lease-summary-total span {
+  font-size: 14.5px;
+  font-weight: 600;
+  color: #111814;
+}
+
+.lease-summary-total strong {
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: #143625;
+}
+
+.lease-review-summary .rental-consent {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: var(--radius-workspace-control, 8px);
+  background: #f7faf7;
+  border: 1px solid #e4ece4;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: #183e2b;
+  cursor: pointer;
+}
+
+.lease-review-summary .rental-consent input[type='checkbox'] {
+  width: 17px;
+  height: 17px;
+  margin: 0;
+  accent-color: #174b35;
+  flex-shrink: 0;
+}
+
+.lease-review-alert {
+  margin: 0;
+  font-size: 13px;
+  color: var(--color-status-danger-ink, #842323);
+}
+
+/* Unified Terminal Previous Application Card (No Left Divider) */
+.ue-terminal-card {
+  margin-bottom: 24px;
+  background: #ffffff;
+  border: 1px solid #dce5dc;
+  border-radius: var(--radius-workspace-panel, 12px);
+  overflow: hidden;
+}
+
+.ue-terminal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding: 16px 20px;
+}
+
+.ue-terminal-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1 1 300px;
+  min-width: 0;
+}
+
+.ue-terminal-copy h2 {
+  margin: 0;
+  font-size: 0.975rem;
+  font-weight: 700;
+  color: #111814;
+}
+
+.ue-terminal-status--refunded {
+  color: var(--color-status-success-ink, #1b5e20);
+}
+
+.ue-terminal-status--danger {
+  color: var(--color-status-danger-ink, #842323);
+}
+
+.ue-terminal-status--muted {
+  color: var(--color-workspace-muted, #476451);
+}
+
+.kiosk-onboarding-container .kiosk-onboarding-header--minimal {
+  margin-bottom: 18px;
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.kiosk-onboarding-container .kiosk-onboarding-header--minimal h1 {
+  margin: 0;
+  font-size: clamp(24px, 2.4vw, 30px);
+}
+
+.ue-terminal-meta {
+  margin: 0;
+  font-size: 13px;
+  color: #525c56;
+}
+
+.ue-terminal-meta code,
+.ue-terminal-aside code {
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: #f1f4f1;
+  font-size: 12px;
+  font-weight: 600;
+  color: #183e2b;
+}
+
+.ue-terminal-desc {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: #46574c;
+}
+
+.ue-terminal-aside {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
+  font-size: 12.5px;
+  color: #617066;
+  flex-shrink: 0;
+}
+
+.ue-terminal-action {
+  font-size: 13px;
+  min-height: 38px;
+  padding: 0 14px;
+  flex-shrink: 0;
+}
+
+.ue-terminal-notice {
+  margin: 0 20px 14px;
+}
+
+.ue-terminal-card .kiosk-app-summary-details--terminal {
+  margin-top: 0;
+  border: 0;
+  border-top: 1px solid #ecefec;
+  border-radius: 0;
+}
+
+@media (max-width: 960px) {
+  .kiosk-onboarding-container .kiosk-registration-layout,
+  .kiosk-onboarding-container .kiosk-registration-layout--additional {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .kiosk-onboarding-container
+    .kiosk-registration-layout:not(.kiosk-registration-layout--additional)
+    .kiosk-lease-sidebar,
+  .kiosk-onboarding-container .kiosk-form-section.is-additional {
+    position: static;
+  }
+}
+
+@media (max-width: 600px) {
+  .rental-offer {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .rental-offer-price {
+    grid-column: 2;
+    flex-direction: row;
+    align-items: baseline;
+    gap: 4px;
+    padding-left: 0;
+    padding-top: 6px;
+    border-left: 0;
+    border-top: 1px solid #eef2ee;
+  }
+
+  .kiosk-onboarding-container .kiosk-registration-guide ol {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
