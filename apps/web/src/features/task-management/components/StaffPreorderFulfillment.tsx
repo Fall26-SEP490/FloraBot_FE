@@ -29,7 +29,7 @@ export function staffPreordersQuery(taskId: string, actorId?: string) {
 export function preorderBlocker(options: Options) {
   if (!options.preorders.length) return 'Không có đơn đặt trước đủ điều kiện nạp.';
   if (!options.slots.some((slot) => slot.zone === 'PREORDER'))
-    return 'Không có ô trống phù hợp cho đơn đặt trước.';
+    return 'Chưa có ô trống cho đơn đặt trước. Hãy nhờ chủ shop chuyển loại ô.';
   return null;
 }
 

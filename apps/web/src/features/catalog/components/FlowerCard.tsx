@@ -92,7 +92,11 @@ export function FlowerCard({
             }}
           />
           {illustrative && <span className="flower-card-illustration">Ảnh minh họa</span>}
-          {soldOut && <span className="flower-card-sold-out">Hết hàng</span>}
+          {(soldOut || item.preorderFull) && (
+            <span className="flower-card-sold-out">
+              {soldOut ? 'Hết hàng' : 'Tạm hết chỗ nhận hoa'}
+            </span>
+          )}
           {!preorder && !soldOut && (
             <div className="flower-card-badges">
               <span

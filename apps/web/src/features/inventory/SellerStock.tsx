@@ -1,3 +1,4 @@
+import SlotSwitcher from './SlotSwitcher';
 import SellerPagination from '@/shared/components/SellerPagination';
 import RefreshRegion from '@/shared/components/RefreshRegion';
 import IconActionButton from '@/shared/components/IconActionButton';
@@ -166,52 +167,19 @@ const layoutStatusLabels: Record<string, string> = {
 
 function KioskLayoutAndHistoryPanels({
   kioskId,
-  totalSlots,
-  currentWalkIn,
-  currentPreorder,
   historyOpen,
+  isOwner,
 }: {
+  isOwner: boolean;
   kioskId: string;
-  totalSlots: number;
-  currentWalkIn: number;
-  currentPreorder: number;
   historyOpen: boolean;
 }) {
-  const [walkIn, setWalkIn] = useState(String(currentWalkIn));
-  const [preorder, setPreorder] = useState(String(currentPreorder));
-  const [reason, setReason] = useState('');
-  const [layoutNotice, setLayoutNotice] = useState('');
-  const [layoutError, setLayoutError] = useState('');
   const [historyPage, setHistoryPage] = useState(1);
 
   const layoutRequests = useQuery({
     queryKey: ['kiosk-layout-requests', kioskId],
     queryFn: () => request<SlotLayoutRequestView[]>(`/me/kiosks/${kioskId}/layout-requests`),
     enabled: !historyOpen && !!kioskId,
-  });
-
-  const createLayoutRequest = useMutation({
-    mutationFn: () =>
-      request<SlotLayoutRequestView>(
-        `/me/kiosks/${kioskId}/layout-requests`,
-        {
-          walkInSlots: Number(walkIn),
-          preorderSlots: Number(preorder),
-          reason: reason.trim(),
-        },
-        true,
-        'POST',
-      ),
-    onSuccess: async () => {
-      setReason('');
-      setLayoutError('');
-      setLayoutNotice('Đã gửi yêu cầu.');
-      await queryClient.invalidateQueries({ queryKey: ['kiosk-layout-requests', kioskId] });
-    },
-    onError: (err: unknown) => {
-      setLayoutNotice('');
-      setLayoutError(err instanceof Error ? err.message : 'Chưa gửi được yêu cầu đổi cơ cấu ô.');
-    },
   });
 
   const history = useQuery({
@@ -223,123 +191,29 @@ function KioskLayoutAndHistoryPanels({
     enabled: historyOpen && !!kioskId,
   });
 
-  const numWalk = Number(walkIn);
-  const numPre = Number(preorder);
-  const layoutValid =
-    Number.isInteger(numWalk) &&
-    Number.isInteger(numPre) &&
-    numWalk >= 0 &&
-    numPre >= 0 &&
-    totalSlots > 0 &&
-    numWalk + numPre === totalSlots &&
-    (numWalk !== currentWalkIn || numPre !== currentPreorder) &&
-    reason.trim().length >= 5 &&
-    reason.trim().length <= 500;
-
   return (
     <div className="stock-extra-panels">
       <section className="stock-layout-inline" hidden={historyOpen} aria-label="Đổi ô tủ">
         <h2>Đổi ô tủ</h2>
-        <p>Tổng {totalSlots} ô</p>
-        <form
-          className="stock-layout-form"
-          onSubmit={(event) => {
-            event.preventDefault();
-            if (layoutValid && !createLayoutRequest.isPending) createLayoutRequest.mutate();
-          }}
-        >
-          <div className="stock-layout-columns">
-            <div className="stock-layout-field">
-              <label htmlFor={`layout-walkin-${kioskId}`}>Ô tại chỗ</label>
-              <CustomSelect
-                id={`layout-walkin-${kioskId}`}
-                value={walkIn}
-                disabled={createLayoutRequest.isPending || totalSlots === 0}
-                options={Array.from({ length: totalSlots + 1 }, (_, count) => ({
-                  value: String(count),
-                  label: `${count} ô`,
-                }))}
-                onValueChange={(value) => {
-                  setWalkIn(value);
-                  setPreorder(String(totalSlots - Number(value)));
-                  setLayoutNotice('');
-                }}
-              />
-              <small>Hiện tại: {currentWalkIn} ô</small>
-            </div>
-            <div className="stock-layout-field">
-              <label htmlFor={`layout-preorder-${kioskId}`}>Ô đặt trước</label>
-              <CustomSelect
-                id={`layout-preorder-${kioskId}`}
-                value={preorder}
-                disabled={createLayoutRequest.isPending || totalSlots === 0}
-                options={Array.from({ length: totalSlots + 1 }, (_, count) => ({
-                  value: String(count),
-                  label: `${count} ô`,
-                }))}
-                onValueChange={(value) => {
-                  setPreorder(value);
-                  setWalkIn(String(totalSlots - Number(value)));
-                  setLayoutNotice('');
-                }}
-              />
-              <small>Hiện tại: {currentPreorder} ô</small>
-            </div>
-          </div>
-          <p className="stock-layout-note">
-            Tổng số ô không đổi. Các ô đổi loại cần trống và không có đơn chờ nhận; quản lý sẽ duyệt
-            yêu cầu.
-          </p>
-          <div className="stock-layout-field">
-            <div className="stock-layout-reason-label">
-              <label htmlFor={`layout-reason-${kioskId}`}>Lý do</label>
-              <small id={`layout-reason-help-${kioskId}`}>5–500 ký tự</small>
-            </div>
-            <textarea
-              id={`layout-reason-${kioskId}`}
-              rows={3}
-              required
-              minLength={5}
-              maxLength={500}
-              aria-describedby={`layout-reason-help-${kioskId}`}
-              disabled={createLayoutRequest.isPending}
-              value={reason}
-              onChange={(event) => {
-                setReason(event.target.value);
-                setLayoutNotice('');
-              }}
-              placeholder="Nhập lý do đổi ô"
-            />
-          </div>
-          {(layoutError || layoutNotice) && (
-            <p
-              role={layoutError ? 'alert' : 'status'}
-              className={layoutError ? 'error' : 'stock-layout-notice'}
-            >
-              {layoutError || layoutNotice}
-            </p>
-          )}
-          <div className="stock-layout-footer">
-            <Button type="submit" disabled={!layoutValid || createLayoutRequest.isPending}>
-              {createLayoutRequest.isPending ? 'Đang gửi…' : 'Gửi yêu cầu'}
-            </Button>
-          </div>
-          {!!layoutRequests.data?.length && (
-            <details className="stock-layout-past">
-              <summary>Yêu cầu đã gửi ({layoutRequests.data.length})</summary>
-              <ul>
-                {layoutRequests.data.map((req) => (
-                  <li key={req.id}>
-                    <span>
-                      {req.walkInSlots} tại chỗ / {req.preorderSlots} đặt trước
-                    </span>
-                    <span>{layoutStatusLabels[req.status] || req.status}</span>
-                  </li>
-                ))}
-              </ul>
-            </details>
-          )}
-        </form>
+        {isOwner && !historyOpen && <SlotSwitcher kioskId={kioskId} />}
+        {!!layoutRequests.data?.length && (
+          <details className="stock-layout-past">
+            <summary>Lịch sử đổi ô ({layoutRequests.data.length})</summary>
+            <ul>
+              {layoutRequests.data.map((req) => (
+                <li key={req.id}>
+                  <span>
+                    {req.walkInSlots} tại chỗ / {req.preorderSlots} đặt trước
+                  </span>
+                  <span>
+                    {req.reason} · {new Date(req.createdAt).toLocaleString('vi-VN')}
+                  </span>
+                  <span>{layoutStatusLabels[req.status] || req.status}</span>
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
       </section>
 
       <section className="stock-history-panel" hidden={!historyOpen} aria-label="Lịch sử tồn kho">
@@ -579,7 +453,6 @@ export default function SellerStock({ session }: { session: Session }) {
   const empty = allSlots.filter((slot) => slot.status === 'RENTED_EMPTY' && !slot.bouquetId);
   const walkInSlots = allSlots.filter((slot) => slotZone(slot) === 'WALK_IN');
   const matchingEmpty = empty.filter((slot) => slotZone(slot) === 'WALK_IN');
-  const preorderSlots = allSlots.filter((slot) => slotZone(slot) === 'PREORDER');
 
   const selectedSlot = matchingEmpty.find((slot) => slot.id === selectedSlotId);
   const detailSlot = allSlots.find((slot) => slot.id === detailSlotId);
@@ -1336,9 +1209,7 @@ export default function SellerStock({ session }: { session: Session }) {
             <KioskLayoutAndHistoryPanels
               key={selectedKioskId}
               kioskId={selectedKioskId}
-              totalSlots={allSlots.length}
-              currentWalkIn={walkInSlots.length}
-              currentPreorder={preorderSlots.length}
+              isOwner={session.role === 'SELLER'}
               historyOpen={stockView === 'history'}
             />
           )}

@@ -17910,6 +17910,96 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/me/kiosks/{kioskId}/slot-layout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    kioskId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SellerLayout"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    kioskId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SwitchSlots"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -21300,6 +21390,8 @@ export interface components {
             bouquets: string[];
             preorderAvailable: boolean;
             tags?: null | string[];
+            /** @default false */
+            preorderFull: boolean;
         };
         WebCatalogPage: {
             items: components["schemas"]["WebCatalogItem"][];
@@ -21562,6 +21654,28 @@ export interface components {
             bankHolder: string;
             bankAccountNumber: string;
             contactPhone: string;
+        };
+        SellerLayoutSlot: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            zone: null | string;
+            /** Format: int64 */
+            version: number | string;
+            reason: null | string;
+        };
+        SellerLayout: {
+            revision: string;
+            blocked: null | string;
+            /** Format: int32 */
+            waiting: number | string;
+            otherPreorder: boolean;
+            slots: components["schemas"]["SellerLayoutSlot"][];
+        };
+        SwitchSlots: {
+            slotIds: string[];
+            zone: string;
+            revision: string;
         };
     };
     responses: never;

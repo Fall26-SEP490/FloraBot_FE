@@ -15,6 +15,7 @@ export type CatalogItem = {
   // Older catalog responses may omit zone; current responses identify the sales channel.
   zone?: string | null;
   preorderAvailable?: boolean;
+  preorderFull?: boolean;
   occasion?: string;
   tags?: string[];
   isDemoSample?: boolean;

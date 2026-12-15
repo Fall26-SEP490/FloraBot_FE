@@ -35,19 +35,20 @@ export function uniqueCatalogCards<T extends CatalogCardItem>(items: readonly T[
   return [...cards.values()];
 }
 
-type PreorderStatus = Pick<CatalogItem, 'zone' | 'preorderAvailable'>;
+type PreorderStatus = Pick<CatalogItem, 'zone' | 'preorderAvailable' | 'preorderFull'>;
 
 export function isPreorderSoldOut(item: PreorderStatus): boolean {
   return isPreorder(item) && item.preorderAvailable === false;
 }
 
 export function canOrderOnWeb(item: PreorderStatus): boolean {
-  return isPreorder(item) && !isPreorderSoldOut(item);
+  return isPreorder(item) && !isPreorderSoldOut(item) && !item.preorderFull;
 }
 
 export function purchaseLabel(item: PreorderStatus): string {
   if (isWalkIn(item)) return 'Chỉ mua tại kiosk';
   if (isPreorderSoldOut(item)) return 'Hết hàng';
+  if (item.preorderFull) return 'Tạm hết chỗ nhận hoa';
   return isPreorder(item) ? 'Đặt trước' : 'Chưa xác định hình thức mua';
 }
 

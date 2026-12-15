@@ -254,3 +254,10 @@ describe('Catalog Utilities - Combined filtering and counts', () => {
     expect(formatPrice(350000)).toBe('350.000');
   });
 });
+
+it('keeps full shops visible without offering checkout', () => {
+  const item = sampleItem({ zone: 'PREORDER', preorderAvailable: true, preorderFull: true });
+  expect(canOrderOnWeb(item)).toBe(false);
+  expect(purchaseLabel(item)).toBe('Tạm hết chỗ nhận hoa');
+  expect(canOrderOnWeb({ ...item, preorderFull: false })).toBe(true);
+});

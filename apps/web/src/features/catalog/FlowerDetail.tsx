@@ -164,7 +164,7 @@ export default function FlowerDetail({
       )}
       {!query.isPending && !query.isError && !item && (
         <div className="flower-detail-feedback" role="status">
-          <p>Mẫu hoa không còn trong danh mục tại kiosk này.</p>
+          <p>Tủ này tạm ngừng nhận đặt trước cho mẫu hoa này.</p>
         </div>
       )}
 
@@ -178,7 +178,7 @@ export default function FlowerDetail({
             />
 
             <div className="flower-detail-content">
-              {(!isPreorder(item) || isPreorderSoldOut(item)) && (
+              {(!isPreorder(item) || isPreorderSoldOut(item) || item.preorderFull) && (
                 <div className="flower-detail-header-meta">
                   <span className="flower-detail-badge">{purchaseLabel(item)}</span>
                 </div>
@@ -245,9 +245,11 @@ export default function FlowerDetail({
 
               {isPreorder(item) && (
                 <p className="flower-detail-note">
-                  {isPreorderSoldOut(item)
-                    ? 'Mẫu này tạm hết tại shop. Bạn có thể nhắn shop để hỏi khi nào có lại.'
-                    : 'Shop sẽ báo giá theo yêu cầu và xác nhận lịch nhận trước khi bạn thanh toán.'}
+                  {item.preorderFull
+                    ? 'Các tủ của shop đang hết chỗ nhận hoa. Vui lòng quay lại sau.'
+                    : isPreorderSoldOut(item)
+                      ? 'Mẫu này tạm hết tại shop. Bạn có thể nhắn shop để hỏi khi nào có lại.'
+                      : 'Shop sẽ báo giá theo yêu cầu và xác nhận lịch nhận trước khi bạn thanh toán.'}
                 </p>
               )}
 
@@ -259,7 +261,7 @@ export default function FlowerDetail({
                   >
                     Đặt trước
                   </Button>
-                ) : isPreorderSoldOut(item) ? (
+                ) : isPreorderSoldOut(item) || item.preorderFull ? (
                   <Link
                     className="button button-primary flower-detail-cta-btn"
                     href={`${shopHref ?? '/dat-hoa'}?preorder=1`}

@@ -1,5 +1,7 @@
 'use client';
 
+import SlotSwitcher from '../inventory/SlotSwitcher';
+
 import KioskFilter from '@/shared/components/KioskFilter';
 import { matchesKiosk } from '@/shared/lib/kiosk-filter';
 import { matchesTaskSearch, readAllTaskPages } from '../task-management/task-list.utils';
@@ -1388,7 +1390,18 @@ function OrderActions({
                   ) : slots.isError ? (
                     <p role="alert">Chưa tải được các ô tại tủ nhận.</p>
                   ) : emptyPreorderSlots.length === 0 ? (
-                    <p className="quiet">Tủ nhận của đơn hiện chưa có ô đặt trước trống.</p>
+                    <>
+                      <p className="quiet">
+                        Tủ nhận của đơn hiện chưa có ô đặt trước trống. Hãy thu hồi hoa hoặc chờ
+                        khách lấy hoa nếu cần.
+                      </p>
+                      {role === 'SELLER' && row.kioskId && (
+                        <details>
+                          <summary>Chuyển ô trống sang đặt trước</summary>
+                          <SlotSwitcher kioskId={row.kioskId} />
+                        </details>
+                      )}
+                    </>
                   ) : fulfillSlots.length < emptyPreorderSlots.length ? (
                     <p className="quiet">
                       Ô có cảm biến chưa sẵn sàng cần Admin xác minh cảm biến cửa, cảm biến hoa và

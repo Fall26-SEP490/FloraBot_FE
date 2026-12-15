@@ -28,6 +28,7 @@ const locationSchema = z.object({
 const flowerSchema = z.object({
   zone: z.string().nullish(),
   preorderAvailable: z.boolean().optional(),
+  preorderFull: z.boolean().optional(),
   productId: z.string().regex(GUID_PATTERN),
   sellerId: z.string().regex(GUID_PATTERN),
   kioskId: z.string().regex(GUID_PATTERN),
