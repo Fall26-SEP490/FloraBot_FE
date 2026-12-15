@@ -1,4 +1,4 @@
-import { useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import Link from 'next/link';
 import {
   CalendarDays,
@@ -40,94 +40,176 @@ const groups = [
 ];
 const normalize = (text: string) =>
   text
+    .toLocaleLowerCase('vi-VN')
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
-    .replace(/đ/g, 'd')
-    .toLocaleLowerCase('vi-VN');
-export default function ManagerNavigation({
-  section,
-  closeMenu,
-  onEscape,
-  compact = false,
-}: {
-  compact?: boolean;
-  section: string;
-  closeMenu: () => void;
-  onEscape: (event: KeyboardEvent<HTMLElement>) => void;
-}) {
+    .replace(/đ/g, 'd');
+
+const overview = { key: 'overview', title: 'Tổng quan vận hành', icon: LayoutDashboard };
+const destinations = [
+  { ...overview, keywords: normalize(overview.title) },
+  ...groups.flatMap((group) =>
+    group.items.map((item) => ({
+      ...item,
+      keywords: normalize([item.title, group.title, item.key].join(' ')),
+    })),
+  ),
+];
+const hrefFor = (key: string) => (key === 'overview' ? '/operations' : '/operations/' + key);
+
+export function ManagerSearch() {
   const [search, setSearch] = useState('');
+  const [open, setOpen] = useState(false);
   const searchInput = useRef<HTMLInputElement>(null);
-  const visible = groups.map((group) => ({
-    ...group,
-    items: group.items.filter((item) =>
-      normalize(item.title).includes(normalize(compact ? '' : search.trim())),
-    ),
-  }));
+  const results = useRef<HTMLElement>(null);
+  const terms = normalize(search.trim()).split(/\s+/);
+  const matches = destinations.filter((item) =>
+    terms.every((term) => item.keywords.includes(term)),
+  );
+  useEffect(() => {
+    function focusSearch(event: globalThis.KeyboardEvent) {
+      if (
+        event.target instanceof Node &&
+        searchInput.current?.closest('.manager-search')?.contains(event.target)
+      ) {
+        if (event.key === 'Escape') {
+          event.preventDefault();
+          searchInput.current?.focus();
+          setOpen(false);
+          setSearch('');
+        }
+        if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+          event.preventDefault();
+          setOpen(true);
+          const links = Array.from(results.current?.querySelectorAll('a') ?? []);
+          const index = links.findIndex((link) => link === document.activeElement);
+          const next =
+            event.key === 'ArrowDown' ? index + 1 : index < 0 ? links.length - 1 : index - 1;
+          (links[next] ?? searchInput.current)?.focus();
+        }
+      }
+
+      if (
+        (event.ctrlKey || event.metaKey) &&
+        event.key.toLowerCase() === 'k' &&
+        !document.querySelector('[aria-modal="true"]')
+      ) {
+        event.preventDefault();
+        searchInput.current?.focus();
+        searchInput.current?.select();
+        setOpen(true);
+      }
+    }
+    function blurSearch(event: FocusEvent) {
+      const container = searchInput.current?.closest('.manager-search');
+      if (
+        event.target instanceof Node &&
+        container?.contains(event.target) &&
+        !(event.relatedTarget instanceof Node && container.contains(event.relatedTarget))
+      )
+        setOpen(false);
+    }
+    document.addEventListener('keydown', focusSearch);
+    document.addEventListener('focusout', blurSearch);
+    return () => {
+      document.removeEventListener('keydown', focusSearch);
+      document.removeEventListener('focusout', blurSearch);
+    };
+  }, []);
   return (
-    <>
-      <Link
-        href="/operations"
-        aria-label="Tổng quan vận hành"
-        title="Tổng quan vận hành"
-        onClick={closeMenu}
-        onKeyDown={onEscape}
-        aria-current={section === 'overview' ? 'page' : undefined}
-      >
-        <LayoutDashboard size={19} aria-hidden="true" />
-        Tổng quan vận hành
-      </Link>
-      <label className="manager-nav-search">
-        <Search size={16} aria-hidden="true" />
-        <span className="sr-only">Tìm chức năng vận hành</span>
-        <input
-          ref={searchInput}
-          type="search"
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
-          onKeyDown={onEscape}
-          placeholder="Tìm việc cần làm…"
-        />
-      </label>
-      {search && (
+    <div className="manager-search" role="search">
+      <Search size={17} aria-hidden="true" />
+      <input
+        ref={searchInput}
+        type="text"
+        aria-label="Tìm chức năng vận hành"
+        aria-controls={open ? 'manager-search-results' : undefined}
+        placeholder="Tìm chức năng…"
+        value={search}
+        autoComplete="off"
+        onFocus={() => setOpen(true)}
+        onClick={() => setOpen(true)}
+        onChange={(event) => {
+          setSearch(event.target.value);
+          setOpen(true);
+        }}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter' && open) results.current?.querySelector('a')?.click();
+        }}
+      />
+      {search ? (
         <button
-          className="manager-clear-search"
           type="button"
+          aria-label="Xóa tìm kiếm"
           onClick={() => {
             setSearch('');
             searchInput.current?.focus();
           }}
         >
-          <X size={14} aria-hidden="true" />
-          Xóa tìm kiếm
+          <X size={16} aria-hidden="true" />
         </button>
+      ) : (
+        <kbd aria-hidden="true">Ctrl K</kbd>
       )}
-      {visible.map(
-        (group) =>
-          group.items.length > 0 && (
-            <div className="workspace-nav-group" key={group.title}>
-              <p>{group.title}</p>
-              {group.items.map(({ key, title, icon: Icon }) => (
-                <Link
-                  key={key}
-                  href={`/operations/${key}`}
-                  aria-label={title}
-                  title={title}
-                  onClick={closeMenu}
-                  onKeyDown={onEscape}
-                  aria-current={section === key ? 'page' : undefined}
-                >
-                  <Icon size={19} aria-hidden="true" />
-                  <span>{title}</span>
-                </Link>
-              ))}
-            </div>
-          ),
+      {open && (
+        <nav
+          id="manager-search-results"
+          className="manager-results"
+          ref={results}
+          aria-label="Kết quả tìm chức năng"
+        >
+          {matches.map(({ key, title, icon: Icon }) => (
+            <Link
+              key={key}
+              href={hrefFor(key)}
+              onClick={() => {
+                setOpen(false);
+                setSearch('');
+              }}
+            >
+              <Icon size={17} aria-hidden="true" />
+              {title}
+            </Link>
+          ))}
+          {!matches.length && <p role="status">Không tìm thấy chức năng.</p>}
+        </nav>
       )}
-      {visible.every((group) => group.items.length === 0) && (
-        <p role="status" className="manager-nav-empty">
-          Không tìm thấy chức năng. Thử từ khóa khác.
-        </p>
-      )}
+    </div>
+  );
+}
+
+export default function ManagerNavigation({
+  section,
+  closeMenu,
+  onEscape,
+}: {
+  section: string;
+  closeMenu: () => void;
+  onEscape: (event: KeyboardEvent<HTMLElement>) => void;
+}) {
+  function navLink({ key, title, icon: Icon }: typeof overview) {
+    return (
+      <Link
+        key={key}
+        href={hrefFor(key)}
+        onClick={closeMenu}
+        onKeyDown={onEscape}
+        aria-current={section === key ? 'page' : undefined}
+      >
+        <Icon size={18} aria-hidden="true" />
+        <span>{title}</span>
+      </Link>
+    );
+  }
+  return (
+    <>
+      {navLink(overview)}
+      {groups.map((group) => (
+        <div className="workspace-nav-group" key={group.title}>
+          <p>{group.title}</p>
+          {group.items.map(navLink)}
+        </div>
+      ))}
     </>
   );
 }

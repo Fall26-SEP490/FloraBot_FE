@@ -157,7 +157,10 @@ export default function StaffEvidence({
                         Thử lại
                       </Button>
                     </div>
-                  ) : role === 'SELLER' || role === 'SELLER_STAFF' || role === 'TECHNICIAN' ? (
+                  ) : role === 'SELLER' ||
+                    role === 'SELLER_STAFF' ||
+                    role === 'TECHNICIAN' ||
+                    role === 'OPERATIONS_MANAGER' ? (
                     <button
                       type="button"
                       className="task-evidence-photo"

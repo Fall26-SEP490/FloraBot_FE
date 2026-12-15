@@ -109,11 +109,6 @@ export default function OperationsWorkspace({ section = 'overview' }: { section?
           section={section}
         />
         <main id="main" className="workspace dashboard-content">
-          {session.data.role === 'OPERATIONS_MANAGER' && section !== 'overview' && (
-            <nav className="manager-breadcrumb" aria-label="Vị trí hiện tại">
-              <Link href="/operations">Tổng quan vận hành</Link>
-            </nav>
-          )}
           <div className="dashboard-page-heading">
             <div>
               <h1>
@@ -160,7 +155,7 @@ export default function OperationsWorkspace({ section = 'overview' }: { section?
               title="Danh sách kỹ thuật viên"
               eyebrow="Vận hành kỹ thuật"
               description="Tạo tài khoản và quản lý trạng thái kỹ thuật viên phụ trách xử lý sự cố tủ hoa."
-              createLabel="Thêm Kỹ thuật viên"
+              createLabel="Thêm kỹ thuật viên"
               itemName="kỹ thuật viên"
               apiBase="/operations/technicians"
             />

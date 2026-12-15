@@ -47,7 +47,7 @@ export default function StaffTaskDetails({
     enabled: open,
     refetchInterval: open ? 30_000 : false,
   });
-  const tableHistory = role === 'ADMIN' || role === 'OPERATIONS_MANAGER';
+  const tableHistory = role === 'ADMIN';
   const history = newestFirst(details.data?.history ?? []);
   return (
     <details

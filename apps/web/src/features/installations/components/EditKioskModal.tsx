@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useMutation } from '@tanstack/react-query';
-import { Button, CircleAlert } from '@florabot/ui';
+import { Button } from '@florabot/ui';
 import Select from '@/shared/components/Select';
 import { Modal } from '@/shared/components/Modal';
 import { ApiError, request } from '@/shared/lib/api';
@@ -9,7 +9,7 @@ import type {
   ManagerKioskRentalInventory,
   UpdateManagerKioskRequest,
 } from '../installations.types';
-import { RentalKioskFields } from './RentalKioskFields';
+import { hasRentalLocation, RentalKioskFields } from './RentalKioskFields';
 
 interface EditKioskModalProps {
   kiosk: ManagerKioskRentalInventory;
@@ -50,7 +50,7 @@ export function EditKioskModal({ kiosk, onClose, onSaved, onRefresh }: EditKiosk
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (save.isPending || missing) return;
+    if (save.isPending || missing || !hasRentalLocation(physical)) return;
     const payload = {
       name: name.trim(),
       region: region.trim(),
@@ -79,69 +79,76 @@ export function EditKioskModal({ kiosk, onClose, onSaved, onRefresh }: EditKiosk
       title="Sửa kiosk cho thuê"
       description={`Mã tủ ${kiosk.code}`}
       size="lg"
-      className="installation-modal"
+      className="installation-modal enroll-dialog"
       closeDisabled={save.isPending}
       onClose={onClose}
     >
       <form className="installation-enroll-form" onSubmit={submit} aria-busy={save.isPending}>
-        <div className="status-notice notice-info">
-          <CircleAlert size={16} aria-hidden="true" />
-          <p>
-            Khi thêm ô, hãy cấu hình ESP32 và kiểm tra phần cứng của các ô mới trước khi vận hành.
-          </p>
+        <div className="enroll-scroll">
+          <fieldset disabled={save.isPending || missing} className="inventory-edit-fields">
+            <fieldset className="kiosk-form-group">
+              <legend>Thông tin thiết bị</legend>
+              <div className="form-fields-grid-2">
+                <div className="kiosk-form-field">
+                  <label htmlFor="edit-kiosk-name">Tên tủ</label>
+                  <input
+                    id="edit-kiosk-name"
+                    required
+                    minLength={2}
+                    maxLength={120}
+                    value={name}
+                    onChange={(event) => setName(event.target.value)}
+                    data-autofocus
+                  />
+                </div>
+                <div className="kiosk-form-field">
+                  <label htmlFor="edit-kiosk-region">Khu vực</label>
+                  <Select
+                    id="edit-kiosk-region"
+                    value={region}
+                    required
+                    onChange={(event) => setRegion(event.target.value)}
+                  >
+                    {!KIOSK_REGIONS.some((option) => option.value === region) && (
+                      <option value={region}>{region || 'Chọn khu vực'}</option>
+                    )}
+                    {KIOSK_REGIONS.map((option) => (
+                      <option key={option.value} value={option.value}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </Select>
+                </div>
+              </div>
+            </fieldset>
+            <RentalKioskFields
+              physical={physical}
+              onChange={setPhysical}
+              minimumSlots={kiosk.totalSlots}
+            />
+          </fieldset>
+          {Number(physical.walkInSlots) + Number(physical.preorderSlots) > kiosk.totalSlots && (
+            <p className="quiet">Hãy cấu hình ESP32 và kiểm tra các ô mới trước khi vận hành.</p>
+          )}
         </div>
-        <fieldset disabled={save.isPending || missing} className="inventory-edit-fields">
-          <div className="form-fields-grid-2">
-            <div className="kiosk-form-field">
-              <label htmlFor="edit-kiosk-name">Tên tủ</label>
-              <input
-                id="edit-kiosk-name"
-                required
-                minLength={2}
-                maxLength={120}
-                value={name}
-                onChange={(event) => setName(event.target.value)}
-                data-autofocus
-              />
-            </div>
-            <div className="kiosk-form-field">
-              <label htmlFor="edit-kiosk-region">Khu vực</label>
-              <Select
-                id="edit-kiosk-region"
-                value={region}
-                required
-                onChange={(event) => setRegion(event.target.value)}
-              >
-                {!KIOSK_REGIONS.some((option) => option.value === region) && (
-                  <option value={region}>{region || 'Chọn khu vực'}</option>
-                )}
-                {KIOSK_REGIONS.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </Select>
-            </div>
+        <footer className="enroll-footer">
+          {errorMessage && (
+            <p role="alert" className="kiosk-field-error">
+              {errorMessage}
+            </p>
+          )}
+          <div className="kiosk-modal-actions">
+            <Button type="button" variant="outline" onClick={onClose} disabled={save.isPending}>
+              {missing ? 'Quay lại kho' : 'Hủy'}
+            </Button>
+            <Button
+              type="submit"
+              disabled={save.isPending || missing || !hasRentalLocation(physical)}
+            >
+              {save.isPending ? 'Đang lưu…' : 'Lưu thay đổi'}
+            </Button>
           </div>
-          <RentalKioskFields
-            physical={physical}
-            onChange={setPhysical}
-            minimumSlots={kiosk.totalSlots}
-          />
-        </fieldset>
-        {errorMessage && (
-          <p role="alert" className="inventory-delete-error">
-            {errorMessage}
-          </p>
-        )}
-        <div className="kiosk-modal-actions">
-          <Button type="button" variant="outline" onClick={onClose} disabled={save.isPending}>
-            {missing ? 'Quay lại kho' : 'Hủy'}
-          </Button>
-          <Button type="submit" disabled={save.isPending || missing}>
-            {save.isPending ? 'Đang lưu…' : 'Lưu thay đổi'}
-          </Button>
-        </div>
+        </footer>
       </form>
     </Modal>
   );

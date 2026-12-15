@@ -140,6 +140,7 @@ function SellerDetail({ id, actorId, close }: { id: string; actorId: string; clo
       onClose={close}
       closeDisabled={busy}
       size="md"
+      placement="right"
       className="operations-shop-dialog"
     >
       <div className="platform-management platform-shop-detail">
@@ -401,12 +402,14 @@ export default function OperationsSellers({ session }: { session: Session }) {
             },
           ]}
         />
-        <PageControls
-          page={d.page}
-          hasMore={d.query.data?.hasMore ?? false}
-          busy={d.query.isFetching}
-          onPage={d.setPage}
-        />
+        {(d.page > 1 || d.query.data?.hasMore) && (
+          <PageControls
+            page={d.page}
+            hasMore={d.query.data?.hasMore ?? false}
+            busy={d.query.isFetching}
+            onPage={d.setPage}
+          />
+        )}
       </LoadState>
       {selected && (
         <SellerDetail

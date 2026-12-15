@@ -46,19 +46,6 @@ export default function ManagerTaskReview({
           <summary>Địa điểm & hướng dẫn</summary>
           {location}
         </details>
-        <div className={styles.history}>
-          <StaffTaskDetails
-            taskId={task.id}
-            version={task.version}
-            apiBase={apiBase}
-            admin
-            readOnly={readOnly}
-            actorId={actorId}
-            sellerId={sellerId}
-            role={role}
-            initiallyExpanded
-          />
-        </div>
       </div>
       <div className={styles.decision}>
         <h4 className={styles.decisionTitle}>Quyết định nghiệm thu</h4>
@@ -81,6 +68,18 @@ export default function ManagerTaskReview({
           />
         )}
         {decision}
+      </div>
+      <div className={styles.history}>
+        <StaffTaskDetails
+          taskId={task.id}
+          version={task.version}
+          apiBase={apiBase}
+          admin
+          readOnly={readOnly}
+          actorId={actorId}
+          sellerId={sellerId}
+          role={role}
+        />
       </div>
     </div>
   );

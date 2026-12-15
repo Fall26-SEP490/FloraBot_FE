@@ -1,0 +1,478 @@
+@import './manager-task-panel.css';
+
+/* One scrollable body per drawer, with a persistent title and close button. */
+.workspace-portal-root.platform-workspace .manager-workspace .dashboard-content {
+  & .management-modal-backdrop.management-modal-backdrop--right {
+    display: grid;
+    place-items: stretch end;
+    inset: 0;
+    padding: 0;
+    overflow: hidden;
+    backdrop-filter: none;
+    background: rgb(12 24 20 / 34%);
+  }
+  & .management-modal.management-modal--right {
+    width: min(680px, 100vw);
+    max-width: 100%;
+    height: 100dvh;
+    max-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    margin: 0;
+    padding: 0;
+    border-radius: 0;
+    border: 0;
+    box-shadow: -8px 0 32px #0d20161a;
+    overflow: hidden;
+    &.installation-record-dialog {
+      width: min(760px, 100vw);
+    }
+    & > .management-modal-header {
+      margin: 0;
+      padding: 14px 20px;
+      background: white;
+      border-bottom: 1px solid var(--manager-line);
+      flex: none;
+      align-items: center;
+      & h2 {
+        font-size: 18px;
+        line-height: 1.4;
+      }
+      & .management-modal-close {
+        min-height: 38px;
+        min-width: 38px;
+        width: 38px;
+        height: 38px;
+        border-radius: 8px;
+      }
+    }
+    & > :not(.management-modal-header) {
+      min-height: 0;
+      flex: 1 1 auto;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      padding: 20px;
+      margin: 0;
+      border: 0;
+      box-shadow: none;
+      border-radius: 0;
+    }
+    & > :not(.management-modal-header) {
+      font-size: 14px;
+      line-height: 1.55;
+      overflow-wrap: anywhere;
+      scroll-padding-block: 18px;
+      min-width: 0;
+    }
+    & :is(h3, h4):not(.sr-only) {
+      font-size: 15px;
+      line-height: 1.45;
+    }
+    & :is(.platform-management, .platform-shop-main, .operations-assignment) {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 16px;
+      align-content: start;
+    }
+    & .platform-profile-hero {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin: 0;
+    }
+    & :is(.platform-actions, .installation-schedule-footer, .maintenance-recovery-actions) {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    &
+      :is(
+        .installation-appointment,
+        .operations-action-card,
+        .termination-stepper,
+        .termination-info-box
+      ) {
+      margin-block: 16px;
+      padding: 14px;
+      border-radius: 10px;
+    }
+    & .termination-stepper {
+      padding: 0;
+    }
+    & .operations-action-card > :is(h3, p),
+    & .installation-schedule-header > :is(h3, p) {
+      margin: 0 0 8px;
+    }
+    & .operations-action-card .installation-eyebrow {
+      font-size: 12px;
+    }
+    & :is(.operations-detail-progress, .installation-appointment) {
+      gap: 10px;
+    }
+    & .operations-detail-progress li {
+      padding: 10px;
+      font-size: 13px;
+    }
+    & :is(.kiosk-form-field, .staff-form-group, .platform-field) {
+      min-width: 0;
+      gap: 6px;
+    }
+    &
+      :is(.kiosk-form-field, .staff-form-group, .platform-field)
+      :is(
+        input:not([type='checkbox'], [type='radio'], [type='hidden']),
+        button[aria-haspopup],
+        textarea
+      ) {
+      font-size: 14px;
+      min-height: 40px;
+      border-radius: 7px;
+    }
+    & textarea {
+      resize: vertical;
+      min-height: 88px;
+      max-width: 100%;
+    }
+    &
+      :is(
+        .operations-shop-disclosure,
+        .manager-registration,
+        .manager-device-settings,
+        .kiosk-platform-failure-details
+      )
+      > summary {
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    & .manager-device-body {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    & > .operations-detail-panel {
+      display: block;
+      max-height: none;
+    }
+    & .detail-panel-header {
+      padding: 0;
+      margin: 0 0 16px;
+      background: white;
+      border: 0;
+      & h2 {
+        font-size: 19px;
+        margin-top: 8px;
+      }
+    }
+    & .detail-panel-content {
+      padding: 0;
+      max-height: none;
+      overflow: visible;
+    }
+    & .manager-contact-summary {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin: 18px 0;
+      & dt {
+        font-size: 13px;
+        color: var(--manager-muted);
+      }
+      & dd {
+        margin: 5px 0 0;
+        font-size: 14px;
+        line-height: 1.6;
+        overflow-wrap: anywhere;
+      }
+      & a {
+        display: block;
+        width: fit-content;
+        color: var(--platform-accent);
+      }
+    }
+    & .manager-registration {
+      margin: 14px 0;
+      padding-block: 12px;
+      border-block: 1px solid var(--manager-line);
+    }
+    & .manager-registration summary {
+      font-size: 14px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    & .manager-registration .detail-info-grid {
+      margin-top: 14px;
+    }
+
+    & .management-modal-heading-text {
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+    & .management-modal-heading-text p {
+      font-size: 13px;
+      line-height: 1.5;
+      color: var(--manager-muted);
+      margin: 4px 0 0;
+    }
+    & :is(.manager-device-summary, .account-details, .management-details) {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(156px, 1fr));
+      gap: 14px;
+      margin: 0;
+      padding: 16px;
+      border: 0;
+      background: #f5f7f6;
+      border-radius: 10px;
+      & > div {
+        display: block;
+        min-width: 0;
+        border: 0;
+        padding: 0;
+      }
+      & dt {
+        font-size: 13px;
+        color: var(--manager-muted);
+        font-weight: 500;
+      }
+      & dd {
+        font-size: 14px;
+        font-weight: 600;
+        margin: 5px 0 0;
+        overflow-wrap: anywhere;
+      }
+    }
+    &
+      :is(
+        .flower-presence,
+        .esp32-configuration,
+        .operations-shop-disclosure,
+        .operations-shop-status,
+        .recovery-identifiers
+      ) {
+      flex: none;
+      width: 100%;
+      min-width: 0;
+      padding: 0;
+      margin: 0;
+      background: white;
+      border: 1px solid var(--manager-line);
+      border-radius: 10px;
+      box-shadow: none;
+      & > summary {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        list-style: none;
+        padding: 14px 16px;
+        cursor: pointer;
+        font-size: 15px;
+        line-height: 1.5;
+        font-weight: 600;
+        color: var(--manager-ink);
+      }
+      & > summary::after {
+        content: '';
+        width: 7px;
+        height: 7px;
+        border: solid var(--manager-muted);
+        border-width: 0 1.5px 1.5px 0;
+        transform: rotate(45deg);
+      }
+      &[open] > summary {
+        border-bottom: 1px solid var(--manager-line);
+      }
+      &[open] > summary::after {
+        transform: rotate(225deg);
+      }
+      & > :not(summary) {
+        margin: 0;
+        padding: 14px 16px;
+        min-width: 0;
+      }
+      & p {
+        font-size: 14px;
+        line-height: 1.55;
+        margin: 0;
+        overflow-wrap: anywhere;
+      }
+      & p[role='alert'] {
+        padding: 10px 12px;
+        background: #fff8ec;
+        border-radius: 7px;
+        color: #744610;
+      }
+    }
+    & .manager-device-body {
+      font-size: 14px;
+      gap: 14px;
+    }
+    & .flower-presence-body,
+    & .esp32-content {
+      display: grid;
+      gap: 12px;
+      min-width: 0;
+    }
+    & .flower-presence-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin: 0;
+    }
+    & .flower-presence-toolbar p {
+      font-size: 13px;
+      color: var(--manager-muted);
+    }
+    & .esp32-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: flex-end;
+    }
+    & .esp32-data,
+    & .flower-presence-list {
+      margin: 0;
+      overflow-wrap: anywhere;
+    }
+    & .platform-shop-layout,
+    & .platform-shop-side,
+    & .maintenance-recovery-form {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      align-content: start;
+      gap: 16px;
+    }
+    & .platform-shop-main {
+      padding: 0;
+      border: 0;
+      box-shadow: none;
+    }
+    & .maintenance-recovery-actions,
+    & .platform-form-footer {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 10px;
+      padding-top: 14px;
+      border-top: 1px solid var(--manager-line);
+    }
+    & .termination-card {
+      display: block;
+      max-height: none;
+      overflow-wrap: anywhere;
+    }
+    & .termination-card > * + * {
+      margin-top: 16px;
+    }
+    & .termination-stepper {
+      gap: 8px;
+    }
+    @media (max-width: 540px) {
+      &
+        :is(
+          .operations-detail-progress,
+          .installation-appointment,
+          .installation-schedule-fields,
+          .manager-contact-summary
+        ) {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+      }
+      & .operations-detail-progress {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      & .maintenance-recovery-actions .button {
+        flex: 1 1 auto;
+      }
+      & .management-modal-header {
+        gap: 8px;
+      }
+      & .management-modal-header h2 {
+        font-size: 16px;
+      }
+
+      & .termination-stepper {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+      }
+      & .manager-device-summary {
+        grid-template-columns: 1fr 1fr;
+      }
+      & .manager-device-summary > div:nth-child(2) {
+        grid-row: 2;
+        grid-column: 1/-1;
+      }
+      & .esp32-data,
+      & .management-details {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+  }
+  & #staff-tasks .management-modal--right .staff-task-heading .staff-task-label {
+    display: none;
+  }
+  & .maintenance-recovery-form > [role='alert'] {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    padding: 14px;
+    border-radius: 8px;
+    background: #fff8ec;
+    color: #744610;
+    font-size: 14px;
+    overflow-wrap: anywhere;
+  }
+  & .maintenance-recovery-form > [role='alert'] p {
+    margin: 0;
+  }
+  & .termination-record-dialog .termination-card-head {
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+  }
+  & #staff-tasks .manager-assignment-reason {
+    margin: 0;
+    padding: 10px 12px;
+    background: #f5f7f6;
+    border-radius: 7px;
+    font-size: 14px;
+    line-height: 1.55;
+    overflow-wrap: anywhere;
+  }
+  & #staff-tasks .manager-assignment-modal .operations-assignment {
+    padding: clamp(14px, 3vw, 24px);
+  }
+  & #staff-tasks .manager-assignment-modal .operations-assignment > div[role='status'] {
+    display: grid;
+    gap: 10px;
+  }
+  & #staff-tasks .management-modal--right:has(.staff-task-card) {
+    width: min(880px, 100vw);
+  }
+  & #staff-tasks .management-modal--right > .staff-task-card {
+    margin: 0;
+    border: 0;
+    box-shadow: none;
+  }
+  & .management-modal--right > form {
+    align-content: start;
+  }
+  @media (max-width: 700px) {
+    & .management-modal.management-modal--right > :not(.management-modal-header) {
+      padding: 16px 14px calc(20px + env(safe-area-inset-bottom));
+    }
+    & .management-modal.management-modal--right > .management-modal-header {
+      padding: 10px 14px;
+    }
+    & .management-modal.management-modal--right .manager-contact-summary {
+      grid-template-columns: 1fr;
+    }
+  }
+}

@@ -91,7 +91,7 @@ test('Manager finds navigation without accents and reset restores keyboard focus
   await page.goto('/operations');
   const search = page.getByLabel('Tìm chức năng vận hành', { exact: true });
   await search.fill('ky thuat');
-  const nav = page.getByRole('navigation', { name: 'Điều hướng quản lý' });
+  const nav = page.getByRole('navigation', { name: 'Kết quả tìm chức năng' });
   await expect(nav.getByRole('link', { name: 'Kỹ thuật viên', exact: true })).toBeVisible();
   await expect(nav.getByRole('link', { name: 'Khách hàng', exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: 'Xóa tìm kiếm', exact: true }).click();

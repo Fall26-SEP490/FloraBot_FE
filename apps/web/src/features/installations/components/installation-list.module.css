@@ -142,3 +142,32 @@
     justify-content: center;
   }
 }
+
+:global(.manager-workspace) .toolbar {
+  padding: 16px 18px;
+  align-items: center;
+}
+:global(.manager-workspace) .toolbar .heading h2:global(#queue-heading) {
+  font-size: 16px;
+}
+:global(.manager-workspace) .results {
+  padding: 0;
+}
+:global(.manager-workspace) .pagination {
+  margin: 0;
+  padding: 12px 18px;
+}
+:global(.manager-workspace) .results .table {
+  min-width: 920px;
+}
+@media (max-width: 700px) {
+  :global(.manager-workspace) .filters {
+    flex: 1 1 100%;
+  }
+  :global(.manager-workspace) .toolbar {
+    gap: 8px;
+  }
+  :global(.manager-workspace) .status label {
+    margin: 0;
+  }
+}

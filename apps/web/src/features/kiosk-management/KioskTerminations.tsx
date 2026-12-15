@@ -659,6 +659,22 @@ function ManagerTerminationCard({
         </>
       )}
       <div id={`termination-body-${item.id}`} hidden={!expanded}>
+        {inDialog && (
+          <div className="termination-card-head">
+            <div>
+              <strong>{item.kioskName || item.kioskCode}</strong>
+              <p className="termination-meta-time">
+                Yêu cầu ngày{' '}
+                {new Date(item.requestedAt).toLocaleDateString('vi-VN', {
+                  timeZone: 'Asia/Ho_Chi_Minh',
+                })}
+              </p>
+            </div>
+            <span className="termination-status-pill" data-status={item.status}>
+              {archived ? 'Đã lưu trữ tủ' : statusLabel[item.status] || item.status}
+            </span>
+          </div>
+        )}
         {item.status !== 'REJECTED' && item.status !== 'CANCELLED' && (
           <ol className="termination-stepper" aria-label="Tiến trình chấm dứt thuê">
             <li className="termination-step" data-state={step1State}>
@@ -705,7 +721,7 @@ function ManagerTerminationCard({
 
         <div className="termination-info-box">
           <p>
-            <strong>Lý do của shop:</strong> {item.reason}
+            <strong>Lý do của shop:</strong> {item.reason || 'Chưa có thông tin'}
           </p>
           {item.reviewReason && (
             <p>
@@ -1230,234 +1246,239 @@ export function OperationsTerminations() {
     enabled: layoutOpen,
   });
   return (
-    <section className="business-panel">
-      <div className="business-heading">
-        <div>
-          <h2 className="sr-only">Hồ sơ chấm dứt thuê kiosk</h2>
+    <>
+      <section className="business-panel">
+        <div className="business-heading">
+          <div>
+            <h2 className="sr-only">Hồ sơ chấm dứt thuê kiosk</h2>
+          </div>
+          {records.isError && (
+            <IconActionButton
+              variant="outline"
+              onClick={() => void records.refetch()}
+              action="reload"
+              label="Làm mới"
+            />
+          )}
         </div>
-        {records.isError && (
-          <IconActionButton
-            variant="outline"
-            onClick={() => void records.refetch()}
-            action="reload"
-            label="Làm mới"
-          />
-        )}
-      </div>
-      <div className="termination-list-tools">
-        <div>
-          <label htmlFor="termination-search">Tìm hồ sơ</label>
-          <input
-            id="termination-search"
-            type="search"
-            value={search}
-            placeholder="Mã tủ, tên kiosk hoặc shop…"
-            onChange={(event) => {
-              setSearch(event.target.value);
-              setPage(1);
-            }}
-          />
-        </div>
-        <KioskFilter
-          items={(records.data?.items ?? []).map((item) => ({
-            id: item.kioskId,
-            name: item.kioskName,
-            code: item.kioskCode,
-          }))}
-          value={kioskFilter}
-          onChange={(value) => {
-            setKioskFilter(value);
-            setPage(1);
-          }}
-        />
-        <div>
-          <label htmlFor="termination-filter">Trạng thái </label>
-          <Select
-            id="termination-filter"
-            value={status}
-            onChange={(event) => {
-              setStatus(event.target.value);
-              setPage(1);
-              setExpandedId(null);
-              setSearch('');
-            }}
-          >
-            <option value="">Tất cả</option>
-            <option value="REQUESTED">Chờ xem xét</option>
-            <option value="ACCEPTED">Chờ bàn giao</option>
-            <option value="REJECTED">Đã từ chối</option>
-            <option value="CANCELLED">Đã rút yêu cầu</option>
-            <option value="COMPLETED">Đã bàn giao</option>
-          </Select>
-        </div>
-      </div>
-      {records.isPending ? (
-        <p role="status">Đang tải hồ sơ…</p>
-      ) : records.isError ? (
-        <p role="alert">{textError(records.error)}</p>
-      ) : visibleRecords.length ? (
-        <WorkspaceTable label="Hồ sơ chấm dứt thuê kiosk">
-          <table className="operations-termination-table">
-            <thead>
-              <tr>
-                <th scope="col">Kiosk / Shop</th>
-                <th scope="col">Ngày yêu cầu</th>
-                <th scope="col">Trạng thái</th>
-                <th scope="col">Tháo dỡ</th>
-                <th scope="col">Thao tác</th>
-              </tr>
-            </thead>
-            <tbody>
-              {visibleRecords.map((item) => (
-                <tr key={item.id}>
-                  <td>
-                    <strong>{item.kioskName || item.kioskCode}</strong>
-                    <span className="table-secondary">
-                      {item.kioskCode} · {item.shopName}
-                    </span>
-                  </td>
-                  <td>
-                    <time dateTime={item.requestedAt}>
-                      {new Date(item.requestedAt).toLocaleDateString('vi-VN', {
-                        timeZone: 'Asia/Ho_Chi_Minh',
-                      })}
-                    </time>
-                  </td>
-                  <td>
-                    <span className="table-badge" data-state={item.status}>
-                      {statusLabel[item.status] || item.status}
-                    </span>
-                  </td>
-                  <td>
-                    {item.removalTaskStatus
-                      ? removalTaskLabel[item.removalTaskStatus] || item.removalTaskStatus
-                      : '—'}
-                  </td>
-                  <td>
-                    <Button
-                      variant="outline"
-                      aria-label={`Mở hồ sơ ${item.kioskCode || item.kioskName}`}
-                      onClick={() => setExpandedId(item.id)}
-                    >
-                      Xem
-                    </Button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </WorkspaceTable>
-      ) : (
-        <p>Không có hồ sơ phù hợp.</p>
-      )}
-      <Modal
-        open={!!expandedId}
-        onClose={() => setExpandedId(null)}
-        title={
-          records.data?.items.find((item) => item.id === expandedId)?.kioskCode ||
-          'Hồ sơ chấm dứt thuê'
-        }
-        size="lg"
-        description={
-          records.data?.items.find((item) => item.id === expandedId)?.shopName ?? undefined
-        }
-        className="termination-record-dialog"
-      >
-        {records.data?.items
-          .filter((item) => item.id === expandedId)
-          .map((item) => (
-            <ManagerTerminationCard
-              key={item.id}
-              item={item}
-              expanded
-              inDialog
-              onToggle={() => setExpandedId(null)}
-              technicians={technicians.data ?? []}
-              onReviewed={() => {
-                setStatus('');
+        <div className="termination-list-tools">
+          <div>
+            <label htmlFor="termination-search">Tìm hồ sơ</label>
+            <input
+              id="termination-search"
+              type="search"
+              value={search}
+              placeholder="Mã tủ, tên kiosk hoặc shop…"
+              onChange={(event) => {
+                setSearch(event.target.value);
                 setPage(1);
               }}
             />
-          ))}
-      </Modal>
-      {records.data && (
-        <div
-          className="business-pagination termination-pagination"
-          aria-label="Phân trang hồ sơ chấm dứt"
-        >
-          <Button
-            variant="outline"
-            disabled={currentPage <= 1 || records.isFetching}
-            onClick={() => setPage(currentPage - 1)}
-          >
-            Trước
-          </Button>
-          <span>Trang {currentPage}</span>
-          <Button
-            variant="outline"
-            disabled={currentPage * 20 >= matchingRecords.length || records.isFetching}
-            onClick={() => setPage(currentPage + 1)}
-          >
-            Sau
-          </Button>
+          </div>
+          <KioskFilter
+            items={(records.data?.items ?? []).map((item) => ({
+              id: item.kioskId,
+              name: item.kioskName,
+              code: item.kioskCode,
+            }))}
+            value={kioskFilter}
+            onChange={(value) => {
+              setKioskFilter(value);
+              setPage(1);
+            }}
+          />
+          <div>
+            <label htmlFor="termination-filter">Trạng thái </label>
+            <Select
+              id="termination-filter"
+              value={status}
+              onChange={(event) => {
+                setStatus(event.target.value);
+                setPage(1);
+                setExpandedId(null);
+                setSearch('');
+              }}
+            >
+              <option value="">Tất cả</option>
+              <option value="REQUESTED">Chờ xem xét</option>
+              <option value="ACCEPTED">Chờ bàn giao</option>
+              <option value="REJECTED">Đã từ chối</option>
+              <option value="CANCELLED">Đã rút yêu cầu</option>
+              <option value="COMPLETED">Đã bàn giao</option>
+            </Select>
+          </div>
         </div>
-      )}
-
-      <details
-        className="business-card"
-        style={{ marginTop: '1rem' }}
-        open={locationOpen}
-        onToggle={(e) => setLocationOpen(e.currentTarget.open)}
-      >
-        <summary>
-          <strong>Đổi vị trí kiosk</strong>
-        </summary>
-        {locationOpen && (
-          <div style={{ marginTop: '0.75rem' }}>
-            {locationRequests.isPending ? (
-              <p role="status">Đang tải yêu cầu đổi vị trí…</p>
-            ) : locationRequests.isError ? (
-              <p role="alert">{textError(locationRequests.error)}</p>
-            ) : locationRequests.data?.length ? (
-              <div className="business-card-list">
-                {locationRequests.data.map((item) => (
-                  <ManagerLocationRequestCard key={item.id} item={item} />
+        {records.isPending ? (
+          <p role="status">Đang tải hồ sơ…</p>
+        ) : records.isError ? (
+          <p role="alert">{textError(records.error)}</p>
+        ) : visibleRecords.length ? (
+          <WorkspaceTable label="Hồ sơ chấm dứt thuê kiosk">
+            <table className="operations-termination-table">
+              <thead>
+                <tr>
+                  <th scope="col">Kiosk / Shop</th>
+                  <th scope="col">Ngày yêu cầu</th>
+                  <th scope="col">Trạng thái</th>
+                  <th scope="col">Tháo dỡ</th>
+                  <th scope="col">Thao tác</th>
+                </tr>
+              </thead>
+              <tbody>
+                {visibleRecords.map((item) => (
+                  <tr key={item.id}>
+                    <td data-label="Kiosk / Shop">
+                      <strong>{item.kioskName || item.kioskCode}</strong>
+                      <span className="table-secondary">
+                        {item.kioskCode} · {item.shopName}
+                      </span>
+                    </td>
+                    <td data-label="Ngày yêu cầu">
+                      <time dateTime={item.requestedAt}>
+                        {new Date(item.requestedAt).toLocaleDateString('vi-VN', {
+                          day: '2-digit',
+                          month: '2-digit',
+                          year: 'numeric',
+                          timeZone: 'Asia/Ho_Chi_Minh',
+                        })}
+                      </time>
+                    </td>
+                    <td data-label="Trạng thái">
+                      <span className="table-badge" data-state={item.status}>
+                        {statusLabel[item.status] || item.status}
+                      </span>
+                    </td>
+                    <td data-label="Tháo dỡ">
+                      {item.removalTaskStatus
+                        ? removalTaskLabel[item.removalTaskStatus] || item.removalTaskStatus
+                        : '—'}
+                    </td>
+                    <td data-label="Thao tác">
+                      <Button
+                        variant="outline"
+                        aria-label={`Mở hồ sơ ${item.kioskCode || item.kioskName}`}
+                        onClick={() => setExpandedId(item.id)}
+                      >
+                        Xem
+                      </Button>
+                    </td>
+                  </tr>
                 ))}
-              </div>
-            ) : (
-              <p>Không có yêu cầu đổi vị trí kiosk đang chờ duyệt.</p>
-            )}
+              </tbody>
+            </table>
+          </WorkspaceTable>
+        ) : (
+          <p>Không có hồ sơ phù hợp.</p>
+        )}
+        <Modal
+          open={!!expandedId}
+          onClose={() => setExpandedId(null)}
+          title={
+            records.data?.items.find((item) => item.id === expandedId)?.kioskCode ||
+            'Hồ sơ chấm dứt thuê'
+          }
+          size="lg"
+          description={
+            records.data?.items.find((item) => item.id === expandedId)?.shopName ?? undefined
+          }
+          placement="right"
+          className="termination-record-dialog"
+        >
+          {records.data?.items
+            .filter((item) => item.id === expandedId)
+            .map((item) => (
+              <ManagerTerminationCard
+                key={item.id}
+                item={item}
+                expanded
+                inDialog
+                onToggle={() => setExpandedId(null)}
+                technicians={technicians.data ?? []}
+                onReviewed={() => {
+                  setStatus('');
+                  setPage(1);
+                }}
+              />
+            ))}
+        </Modal>
+        {matchingRecords.length > 20 && (
+          <div
+            className="business-pagination termination-pagination"
+            aria-label="Phân trang hồ sơ chấm dứt"
+          >
+            <Button
+              variant="outline"
+              disabled={currentPage <= 1 || records.isFetching}
+              onClick={() => setPage(currentPage - 1)}
+            >
+              Trước
+            </Button>
+            <span>Trang {currentPage}</span>
+            <Button
+              variant="outline"
+              disabled={currentPage * 20 >= matchingRecords.length || records.isFetching}
+              onClick={() => setPage(currentPage + 1)}
+            >
+              Sau
+            </Button>
           </div>
         )}
-      </details>
+      </section>
+      <div role="group" className="manager-kiosk-changes" aria-label="Yêu cầu thay đổi kiosk">
+        <details
+          className="business-card"
+          open={locationOpen}
+          onToggle={(e) => setLocationOpen(e.currentTarget.open)}
+        >
+          <summary>
+            <strong>Đổi vị trí kiosk</strong>
+          </summary>
+          {locationOpen && (
+            <div style={{ marginTop: '0.75rem' }}>
+              {locationRequests.isPending ? (
+                <p role="status">Đang tải yêu cầu đổi vị trí…</p>
+              ) : locationRequests.isError ? (
+                <p role="alert">{textError(locationRequests.error)}</p>
+              ) : locationRequests.data?.length ? (
+                <div className="business-card-list">
+                  {locationRequests.data.map((item) => (
+                    <ManagerLocationRequestCard key={item.id} item={item} />
+                  ))}
+                </div>
+              ) : (
+                <p>Không có yêu cầu đổi vị trí kiosk đang chờ duyệt.</p>
+              )}
+            </div>
+          )}
+        </details>
 
-      <details
-        className="business-card"
-        style={{ marginTop: '0.75rem' }}
-        open={layoutOpen}
-        onToggle={(e) => setLayoutOpen(e.currentTarget.open)}
-      >
-        <summary>
-          <strong>Đổi cơ cấu ô</strong>
-        </summary>
-        {layoutOpen && (
-          <div style={{ marginTop: '0.75rem' }}>
-            {layoutRequests.isPending ? (
-              <p role="status">Đang tải yêu cầu đổi cơ cấu ô…</p>
-            ) : layoutRequests.isError ? (
-              <p role="alert">{textError(layoutRequests.error)}</p>
-            ) : layoutRequests.data?.length ? (
-              <div className="business-card-list">
-                {layoutRequests.data.map((item) => (
-                  <ManagerLayoutRequestCard key={item.id} item={item} />
-                ))}
-              </div>
-            ) : (
-              <p>Không có yêu cầu đổi cơ cấu ô đang chờ duyệt.</p>
-            )}
-          </div>
-        )}
-      </details>
-    </section>
+        <details
+          className="business-card"
+          open={layoutOpen}
+          onToggle={(e) => setLayoutOpen(e.currentTarget.open)}
+        >
+          <summary>
+            <strong>Đổi cơ cấu ô</strong>
+          </summary>
+          {layoutOpen && (
+            <div style={{ marginTop: '0.75rem' }}>
+              {layoutRequests.isPending ? (
+                <p role="status">Đang tải yêu cầu đổi cơ cấu ô…</p>
+              ) : layoutRequests.isError ? (
+                <p role="alert">{textError(layoutRequests.error)}</p>
+              ) : layoutRequests.data?.length ? (
+                <div className="business-card-list">
+                  {layoutRequests.data.map((item) => (
+                    <ManagerLayoutRequestCard key={item.id} item={item} />
+                  ))}
+                </div>
+              ) : (
+                <p>Không có yêu cầu đổi cơ cấu ô đang chờ duyệt.</p>
+              )}
+            </div>
+          )}
+        </details>
+      </div>
+    </>
   );
 }

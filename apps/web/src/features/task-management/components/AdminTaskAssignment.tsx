@@ -6,7 +6,7 @@ import Select from '@/shared/components/Select';
 import { useState } from 'react';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { Button, RefreshCw, Search, ArrowRight } from '@florabot/ui';
 import { Modal } from '@/shared/components/Modal';
 import { ApiError, queryClient, request } from '@/shared/lib/api';
@@ -108,6 +108,11 @@ export default function AdminTaskAssignment({
   const currentPage = Math.min(page, Math.max(1, Math.ceil(matchingIncidents.length / 10)));
   const pageIncidents = matchingIncidents.slice((currentPage - 1) * 10, currentPage * 10);
   const hasMoreIncidents = currentPage * 10 < matchingIncidents.length;
+  const selectedTarget = useWatch({ control: form.control, name: 'target' });
+  const selectedIncident =
+    effectiveRole === 'OPERATIONS_MANAGER' && kind === 'INCIDENT'
+      ? incidents.data?.items.find((item) => item.id === selectedTarget)
+      : undefined;
   const targetQuery = kind === 'INCIDENT' ? incidents : scopes;
   async function send(payload: TaskAssignmentPayload) {
     if (busy) return;
@@ -258,7 +263,14 @@ export default function AdminTaskAssignment({
             </>
           ) : !Array.isArray(staff.data) || staff.data.length === 0 ? (
             <div role="status">
-              <p>Chưa có tài khoản nhân viên đang hoạt động để phân công.</p>
+              <p>
+                {effectiveRole === 'OPERATIONS_MANAGER'
+                  ? 'Chưa có kỹ thuật viên đang hoạt động.'
+                  : 'Chưa có tài khoản nhân viên đang hoạt động để phân công.'}
+              </p>
+              {effectiveRole === 'OPERATIONS_MANAGER' && (
+                <Link href="/operations/technicians">Quản lý kỹ thuật viên</Link>
+              )}
               {effectiveRole === 'SELLER' && (
                 <Link href="/seller/staff">Thêm hoặc mở lại nhân viên shop</Link>
               )}
@@ -288,7 +300,9 @@ export default function AdminTaskAssignment({
               )}
               <div className="assignment-field">
                 <label htmlFor="assignment-staff">
-                  Nhân viên phụ trách{' '}
+                  {effectiveRole === 'OPERATIONS_MANAGER'
+                    ? 'Kỹ thuật viên phụ trách'
+                    : 'Nhân viên phụ trách'}{' '}
                   {effectiveRole === 'SELLER' && (
                     <span className="assignment-required" aria-hidden="true">
                       *
@@ -303,7 +317,11 @@ export default function AdminTaskAssignment({
                     form.formState.errors.assigneeId ? 'assignment-staff-error' : undefined
                   }
                 >
-                  <option value="">Chọn nhân viên</option>
+                  <option value="">
+                    {effectiveRole === 'OPERATIONS_MANAGER'
+                      ? 'Chọn kỹ thuật viên'
+                      : 'Chọn nhân viên'}
+                  </option>
                   {staff.data.map((item) => (
                     <option key={item.id} value={item.id}>
                       {item.name}
@@ -348,8 +366,19 @@ export default function AdminTaskAssignment({
                           value={item.id}
                           disabled={Boolean(assignedTask(item.id))}
                         >
-                          {item.location?.kioskName || 'Tủ hoa'} · {item.reason} ·{' '}
-                          {item.id.slice(0, 8)}
+                          {effectiveRole === 'OPERATIONS_MANAGER'
+                            ? [
+                                item.location?.kioskName || 'Tủ hoa',
+                                item.slot?.slotCode,
+                                'SC-' + item.id.slice(-6).toUpperCase(),
+                              ]
+                                .filter(Boolean)
+                                .join(' · ')
+                            : [
+                                item.location?.kioskName || 'Tủ hoa',
+                                item.reason,
+                                item.id.slice(0, 8),
+                              ].join(' · ')}
                         </option>
                       ))
                     : scopes.data?.map((item) => (
@@ -363,6 +392,11 @@ export default function AdminTaskAssignment({
                         </option>
                       ))}
                 </Select>
+                {selectedIncident?.reason && (
+                  <p className="manager-assignment-reason" aria-live="polite">
+                    {selectedIncident.reason}
+                  </p>
+                )}
                 {form.formState.errors.target?.message && (
                   <p id="assignment-target-error" className="error">
                     {form.formState.errors.target.message}
@@ -546,7 +580,7 @@ export default function AdminTaskAssignment({
                   <tbody>
                     {pageIncidents.map((incident) => (
                       <tr key={incident.id}>
-                        <td>
+                        <td data-label="Kiosk / Ô tủ">
                           <div className="operations-incident-content">
                             <div className="operations-incident-meta">
                               <span className="operations-incident-reference">
@@ -574,7 +608,7 @@ export default function AdminTaskAssignment({
                             </details>
                           </div>
                         </td>
-                        <td>
+                        <td data-label="Sự cố / Tiến độ">
                           <div className="manager-incident-reason">
                             <p>{incident.reason}</p>
                             <span
@@ -590,7 +624,7 @@ export default function AdminTaskAssignment({
                             </span>
                           </div>
                         </td>
-                        <td>
+                        <td data-label="Thao tác">
                           <Button
                             type="button"
                             variant="outline"
@@ -657,35 +691,35 @@ export default function AdminTaskAssignment({
       {linkedIncident?.task && (
         <Modal
           open
+          placement={effectiveRole === 'OPERATIONS_MANAGER' ? 'right' : 'center'}
           title="Công việc đã được phân công"
           description={`${linkedIncident.location?.kioskName || 'Kiosk'} · ${linkedIncident.task.assigneeName}`}
           onClose={() => setLinkedIncident(null)}
         >
-          <p>
-            {TASK_STATUS_LABELS[linkedIncident.task.status] || linkedIncident.task.status} ·{' '}
-            {linkedIncident.reason}
-          </p>
-          <p>
-            Phiếu đã có người phụ trách. Xem tiến độ tại Công việc đã giao; báo cáo nộp xong nằm ở
-            Chờ duyệt báo cáo.
-          </p>
-          <StaffTaskDetails
-            taskId={linkedIncident.task.id}
-            version={0}
-            apiBase={apiBase}
-            actorId={actorId}
-            role={effectiveRole}
-          />
-          <StaffEvidence
-            taskId={linkedIncident.task.id}
-            version={0}
-            apiBase={apiBase}
-            actorId={actorId}
-            role={effectiveRole}
-            mode="oversight"
-            active={false}
-            taskStatus={linkedIncident.task.status}
-          />
+          <div>
+            <p>
+              {TASK_STATUS_LABELS[linkedIncident.task.status] || linkedIncident.task.status} ·{' '}
+              {linkedIncident.reason}
+            </p>
+            <p>Theo dõi tiến độ ở mục Đã phân công và xem báo cáo ở mục Chờ nghiệm thu.</p>
+            <StaffTaskDetails
+              taskId={linkedIncident.task.id}
+              version={0}
+              apiBase={apiBase}
+              actorId={actorId}
+              role={effectiveRole}
+            />
+            <StaffEvidence
+              taskId={linkedIncident.task.id}
+              version={0}
+              apiBase={apiBase}
+              actorId={actorId}
+              role={effectiveRole}
+              mode="oversight"
+              active={false}
+              taskStatus={linkedIncident.task.status}
+            />
+          </div>
         </Modal>
       )}
       {effectiveRole === 'OPERATIONS_MANAGER' ? (
@@ -695,6 +729,7 @@ export default function AdminTaskAssignment({
           description="Chọn người phụ trách và hướng dẫn kiểm tra tại kiosk."
           onClose={() => setAssignmentOpen(false)}
           closeDisabled={busy}
+          placement="right"
           className="manager-assignment-modal"
         >
           {assignmentContent}
