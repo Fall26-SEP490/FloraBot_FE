@@ -10,11 +10,12 @@ type AddressSearch =
 
 interface KioskAddressFieldProps {
   value: string;
+  located: boolean;
   onChange: (address: string) => void;
   onSelect: (address: string, latitude: number, longitude: number) => void;
 }
 
-export function KioskAddressField({ value, onChange, onSelect }: KioskAddressFieldProps) {
+export function KioskAddressField({ value, located, onChange, onSelect }: KioskAddressFieldProps) {
   const id = useId();
   const listId = `${id}-suggestions`;
   const hintId = `${id}-hint`;
@@ -174,15 +175,21 @@ export function KioskAddressField({ value, onChange, onSelect }: KioskAddressFie
           )
         )}
       </div>
-      <small id={hintId}>Chọn địa chỉ gợi ý để tự điền vĩ độ và kinh độ.</small>
+      <small id={hintId} role="status">
+        {located
+          ? 'Đã xác định vị trí kiosk.'
+          : detail === 'idle' && !open
+            ? 'Chọn địa chỉ trong danh sách gợi ý hoặc ghim trên bản đồ.'
+            : null}
+      </small>
       {detail === 'loading' && (
         <p role="status" className="kiosk-address-detail-status">
-          Đang xác định tọa độ…
+          Đang xác định vị trí…
         </p>
       )}
       {detail === 'error' && (
         <p role="alert" className="kiosk-field-error">
-          Chưa xác định được tọa độ. Hãy chọn lại địa chỉ hoặc ghim trên bản đồ.
+          Chưa xác định được vị trí. Hãy chọn lại địa chỉ hoặc ghim trên bản đồ.
         </p>
       )}
     </div>

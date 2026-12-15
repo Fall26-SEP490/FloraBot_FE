@@ -76,37 +76,27 @@ export default function OperationsInstallations({ session }: OperationsInstallat
         onRefresh={handleRefresh}
       />
 
-      {selectedAppId &&
-        (isManager ? (
+      {selectedAppId && (
+        <Modal
+          open
+          placement={isManager ? 'right' : 'center'}
+          onClose={handleCloseDetail}
+          title="Hồ sơ thuê kiosk"
+          size="lg"
+          className="installation-record-dialog"
+        >
           <InstallationDetails
-            key={`${session.id}-${selectedAppId}`}
+            key={session.id + ':' + selectedAppId}
             appId={selectedAppId}
             session={session}
             isManager={isManager}
+            inDialog
             onClose={handleCloseDetail}
             onShowProvisionedKey={setProvisionedKeyInfo}
             onInvalidateQueue={invalidateQueue}
           />
-        ) : (
-          <Modal
-            open
-            onClose={handleCloseDetail}
-            title="Hồ sơ thuê kiosk"
-            size="lg"
-            className="installation-record-dialog"
-          >
-            <InstallationDetails
-              key={`${session.id}-${selectedAppId}`}
-              appId={selectedAppId}
-              session={session}
-              isManager={false}
-              inDialog
-              onClose={handleCloseDetail}
-              onShowProvisionedKey={setProvisionedKeyInfo}
-              onInvalidateQueue={invalidateQueue}
-            />
-          </Modal>
-        ))}
+        </Modal>
+      )}
 
       {provisionedKeyInfo && (
         <ProvisionedKeyModal

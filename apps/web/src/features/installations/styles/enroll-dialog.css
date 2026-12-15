@@ -1,0 +1,177 @@
+.management-modal-backdrop > .management-modal.installation-modal.enroll-dialog {
+  --inset: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  width: min(100%, 760px);
+  max-width: 760px;
+  max-height: min(920px, 94dvh);
+  border-radius: 14px;
+  overflow: hidden;
+  padding: 0;
+  background: white;
+  & > .management-modal-header {
+    flex: none;
+    padding: 8px var(--inset);
+    align-items: center;
+    margin: 0;
+    background: white;
+    & h2 {
+      font-size: 18px;
+    }
+  }
+  & .installation-enroll-form {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    gap: 0;
+    margin: 0;
+    padding: 0;
+  }
+  & .management-modal-heading-text p {
+    margin: 2px 0 0;
+    font-size: 13px;
+  }
+  & .kiosk-modal-actions {
+    justify-content: flex-end;
+  }
+  & .kiosk-form-group:last-child {
+    padding-bottom: 0;
+  }
+  & .kiosk-address-dropdown {
+    max-height: min(210px, 32dvh);
+  }
+  & .button.rental-map-toggle {
+    min-height: 32px;
+    padding: 4px 8px;
+    font-size: 13px;
+  }
+  & .enroll-scroll {
+    overflow: auto;
+    overscroll-behavior: contain;
+    padding: 18px var(--inset);
+    scroll-padding-block: 16px;
+  }
+  & .kiosk-form-group {
+    display: grid;
+    gap: 12px;
+    min-width: 0;
+    margin: 0;
+    padding: 0 0 16px;
+    border: 0;
+    & + fieldset {
+      border-top: 1px solid #e1e6e3;
+      padding-top: 16px;
+    }
+    & legend {
+      float: left;
+      width: 100%;
+      font-size: 15px;
+      font-weight: 700;
+      margin: 0;
+      padding: 0;
+    }
+    & > .button {
+      justify-self: start;
+    }
+  }
+  & .form-fields-grid-2 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    margin: 0;
+    &.enroll-identity {
+      grid-template-columns: 0.8fr 1fr 1.2fr;
+    }
+  }
+  & .kiosk-form-field {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 0;
+    margin: 0;
+    & label {
+      font-size: 13px;
+      line-height: 19px;
+      margin: 0;
+    }
+    & :is(input, button[aria-haspopup]) {
+      height: 40px;
+      min-height: 40px;
+      font-size: 14px;
+      border-radius: 7px;
+      padding-block: 0;
+    }
+  }
+  & :is(p.quiet, small, .kiosk-modal-actions p) {
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--manager-muted, #596660);
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+  & .button {
+    font-size: 14px;
+    min-height: 38px;
+    padding: 8px 14px;
+    border-radius: 7px;
+  }
+  & .enroll-footer {
+    flex: none;
+    border-top: 1px solid #dfe4e1;
+    padding: 12px var(--inset);
+    & .kiosk-field-error {
+      margin: 0 0 8px;
+      max-height: 15dvh;
+      overflow: auto;
+      overflow-wrap: anywhere;
+    }
+  }
+  & .kiosk-modal-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0;
+    margin: 0;
+    border: 0;
+    & p {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      margin-right: auto;
+    }
+    & svg {
+      flex: none;
+    }
+  }
+  @media (max-width: 680px) {
+    --inset: 16px;
+    & .form-fields-grid-2.enroll-identity {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    & .enroll-identity > :last-child {
+      grid-column: 1/-1;
+    }
+    & .kiosk-modal-actions {
+      display: grid;
+      grid-template-columns: 1fr 2fr;
+    }
+    & .kiosk-modal-actions p {
+      grid-column: 1/-1;
+    }
+    & .kiosk-form-field input {
+      font-size: 16px;
+    }
+  }
+  @media (max-width: 380px) {
+    & .form-fields-grid-2.enroll-identity {
+      grid-template-columns: 1fr;
+    }
+  }
+  @media (max-width: 520px) {
+    & .inventory-edit-fields > :first-child .form-fields-grid-2,
+    & .enroll-identity + .form-fields-grid-2 {
+      grid-template-columns: 1fr;
+    }
+  }
+}

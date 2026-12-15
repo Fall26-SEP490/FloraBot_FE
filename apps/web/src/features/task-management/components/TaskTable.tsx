@@ -120,9 +120,9 @@ export default function TaskTable({
                       )}
                     </td>
                   ) : (
-                    <td>{task.assigneeName || '—'}</td>
+                    <td data-label="Người phụ trách">{task.assigneeName || '—'}</td>
                   )}
-                  <td>
+                  <td data-label="Trạng thái">
                     <span className="table-badge" data-state={task.status}>
                       {TASK_STATUS_LABELS[task.status] || task.status}
                     </span>
@@ -145,7 +145,7 @@ export default function TaskTable({
                       </span>
                     </td>
                   ) : (
-                    <td>
+                    <td data-label="Báo cáo gần nhất">
                       <span className="table-truncate" title={task.report || ''}>
                         {task.report || '—'}
                       </span>

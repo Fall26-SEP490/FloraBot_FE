@@ -12,7 +12,7 @@ import type {
   KioskApplicationResponse,
 } from '../installations.types';
 import { validateEnrollKioskForm } from '../installations.utils';
-import { RentalKioskFields } from './RentalKioskFields';
+import { hasRentalLocation, RentalKioskFields } from './RentalKioskFields';
 
 interface EnrollKioskModalProps {
   open: boolean;
@@ -90,13 +90,7 @@ function EnrollKioskForm({ session, onClose, application, onSuccess }: EnrollKio
     const annualRentalPrice = Number(physical.annualRentalPrice);
     if (
       !application &&
-      (!physical.address.trim() ||
-        !physical.latitude.trim() ||
-        !physical.longitude.trim() ||
-        !Number.isFinite(latitude) ||
-        Math.abs(latitude) > 90 ||
-        !Number.isFinite(longitude) ||
-        Math.abs(longitude) > 180 ||
+      (!hasRentalLocation(physical) ||
         !Number.isInteger(walkInSlots) ||
         walkInSlots < 0 ||
         !Number.isInteger(preorderSlots) ||
@@ -104,7 +98,7 @@ function EnrollKioskForm({ session, onClose, application, onSuccess }: EnrollKio
         !Number.isSafeInteger(annualRentalPrice) ||
         annualRentalPrice <= 0)
     ) {
-      setEnrollError('Kiểm tra địa chỉ, tọa độ, số ô và giá thuê năm.');
+      setEnrollError('Kiểm tra vị trí, số ô và giá thuê năm.');
       return;
     }
     setEnrollError('');
@@ -129,118 +123,124 @@ function EnrollKioskForm({ session, onClose, application, onSuccess }: EnrollKio
 
   return (
     <form className="installation-enroll-form" onSubmit={handleSubmit}>
-      <div className="status-notice notice-info">
-        <CircleAlert size={16} aria-hidden="true" />
-        <p>
-          Tủ mới ở trạng thái <strong>OFFLINE</strong>. Sau khi đăng ký, mở Cấu hình ESP32 để theo
-          dõi tiến độ. Khóa API cho màn hình kiosk chỉ hiển thị một lần sau khi lưu.
-        </p>
-      </div>
+      <div className="enroll-scroll">
+        <fieldset className="kiosk-form-group">
+          <legend>Thông tin thiết bị</legend>
+          <div className="form-fields-grid-2 enroll-identity">
+            <div className="kiosk-form-field">
+              <label htmlFor="new-kiosk-code">Mã tủ (Code) *</label>
+              <input
+                id="new-kiosk-code"
+                type="text"
+                value={newKioskCode}
+                onChange={(e) => setNewKioskCode(e.target.value)}
+                placeholder="K-HCM-03"
+                required
+              />
+            </div>
+            <div className="kiosk-form-field">
+              <label htmlFor="new-kiosk-name">Tên tủ *</label>
+              <input
+                id="new-kiosk-name"
+                type="text"
+                value={newKioskName}
+                onChange={(e) => setNewKioskName(e.target.value)}
+                placeholder="Kiosk Bình Thạnh"
+                required
+              />
+            </div>
+            <div className="kiosk-form-field">
+              <label htmlFor="new-region-select">Khu vực</label>
+              <Select
+                id="new-region-select"
+                value={newRegion}
+                onChange={(e) => setNewRegion(e.target.value)}
+              >
+                {KIOSK_REGIONS.map((r) => (
+                  <option key={r.value} value={r.value}>
+                    {r.label}
+                  </option>
+                ))}
+              </Select>
+            </div>
+          </div>
 
-      {enrollError && (
-        <p role="alert" className="kiosk-field-error">
-          {enrollError}
-        </p>
-      )}
-
-      <div className="form-fields-grid-2">
-        <div className="kiosk-form-field">
-          <label htmlFor="new-kiosk-code">Mã tủ (Code) *</label>
-          <input
-            id="new-kiosk-code"
-            type="text"
-            value={newKioskCode}
-            onChange={(e) => setNewKioskCode(e.target.value)}
-            placeholder="K-HCM-03"
-            required
-          />
-        </div>
-        <div className="kiosk-form-field">
-          <label htmlFor="new-kiosk-name">Tên tủ *</label>
-          <input
-            id="new-kiosk-name"
-            type="text"
-            value={newKioskName}
-            onChange={(e) => setNewKioskName(e.target.value)}
-            placeholder="Kiosk Bình Thạnh"
-            required
-          />
-        </div>
-      </div>
-
-      <div className="form-fields-grid-2">
-        <div className="kiosk-form-field">
-          <label htmlFor="new-hardware-id">Hardware ID *</label>
-          <input
-            id="new-hardware-id"
-            type="text"
-            value={newHardwareId}
-            onChange={(e) => setNewHardwareId(e.target.value)}
-            placeholder="ESP32-SN-998811"
-            required
-          />
-          <p className="quiet">
-            Lấy đúng giá trị <code>hardwareId</code> trong cấu hình firmware <code>config.h</code>{' '}
-            của thiết bị; không dùng mã tủ K-HCM.
-          </p>
-        </div>
-        <div className="kiosk-form-field">
-          <label htmlFor="new-region-select">Khu vực (Region)</label>
-          <Select
-            id="new-region-select"
-            value={newRegion}
-            onChange={(e) => setNewRegion(e.target.value)}
-          >
-            {KIOSK_REGIONS.map((r) => (
-              <option key={r.value} value={r.value}>
-                {r.label}
-              </option>
-            ))}
-          </Select>
-        </div>
-      </div>
-
-      <div className="kiosk-form-field">
-        <label htmlFor="new-mqtt-client-id">MQTT Client ID (nếu có)</label>
-        <input
-          id="new-mqtt-client-id"
-          type="text"
-          value={newMqttClientId}
-          onChange={(e) => setNewMqttClientId(e.target.value)}
-          placeholder="Để trống để hệ thống tự điền nếu đã bật tự cấp"
-        />
+          <div className="form-fields-grid-2">
+            <div className="kiosk-form-field">
+              <label htmlFor="new-hardware-id">Hardware ID *</label>
+              <input
+                id="new-hardware-id"
+                aria-describedby="hardware-help"
+                type="text"
+                value={newHardwareId}
+                onChange={(e) => setNewHardwareId(e.target.value)}
+                placeholder="ESP32-SN-998811"
+                required
+              />
+              <p className="quiet" id="hardware-help">
+                Lấy <code>hardwareId</code> trong <code>config.h</code> của ESP32.
+              </p>
+            </div>
+            <div className="kiosk-form-field">
+              <label htmlFor="new-mqtt-client-id">MQTT Client ID (nếu có)</label>
+              <input
+                id="new-mqtt-client-id"
+                aria-describedby="mqtt-help"
+                type="text"
+                value={newMqttClientId}
+                onChange={(e) => setNewMqttClientId(e.target.value)}
+                placeholder="Để trống nếu đã bật tự cấp"
+              />
+              <p className="quiet" id="mqtt-help">
+                Mã tự cấp: <code>esp32-{newHardwareId.trim() || 'HardwareId'}</code>
+              </p>
+            </div>
+          </div>
+        </fieldset>
+        {application ? (
+          <ApplicationRentalSummary application={application} />
+        ) : (
+          <RentalKioskFields physical={physical} onChange={setPhysical} />
+        )}
         <p className="quiet">
-          Khi VPS bật tự cấp, Client ID là <code>esp32-{newHardwareId.trim() || 'HardwareId'}</code>
-          .
+          Tủ mới ở trạng thái ngoại tuyến. Mở Cấu hình ESP32 để tải tệp, nạp qua USB và kiểm tra kết
+          nối.
         </p>
       </div>
+      <footer className="enroll-footer">
+        {enrollError && (
+          <p role="alert" className="kiosk-field-error">
+            {enrollError}
+          </p>
+        )}
 
-      {application ? (
-        <ApplicationRentalSummary application={application} />
-      ) : (
-        <RentalKioskFields physical={physical} onChange={setPhysical} />
-      )}
-      <p className="quiet">
-        Sau khi tạo tủ, mở Cấu hình ESP32 để tải file, nạp qua USB và kiểm tra kết nối.
-      </p>
-
-      <div className="kiosk-modal-actions">
-        <Button
-          type="button"
-          variant="outline"
-          onClick={onClose}
-          disabled={enrollKioskMutation.isPending}
-        >
-          Hủy
-        </Button>
-        <Button type="submit" disabled={enrollKioskMutation.isPending}>
-          {enrollKioskMutation.isPending
-            ? 'Đang thêm...'
-            : application
-              ? 'Đăng ký thiết bị (OFFLINE)'
-              : 'Tạo tủ trong kho'}
-        </Button>
-      </div>
+        <div className="kiosk-modal-actions">
+          <p>
+            <CircleAlert size={16} aria-hidden="true" />
+            Khóa API chỉ hiện một lần sau khi lưu.
+          </p>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={onClose}
+            disabled={enrollKioskMutation.isPending}
+          >
+            Hủy
+          </Button>
+          <Button
+            type="submit"
+            disabled={
+              enrollKioskMutation.isPending || (!application && !hasRentalLocation(physical))
+            }
+          >
+            {enrollKioskMutation.isPending
+              ? 'Đang thêm...'
+              : application
+                ? 'Đăng ký thiết bị (OFFLINE)'
+                : 'Tạo tủ trong kho'}
+          </Button>
+        </div>
+      </footer>
     </form>
   );
 }
@@ -257,12 +257,7 @@ export function EnrollKioskModal({
       open={open}
       title={application ? 'Đăng ký thiết bị kiosk mới' : 'Tạo kiosk cho thuê'}
       onClose={onClose}
-      description={
-        application
-          ? 'Tạo thiết bị theo số ô đã chốt trong hồ sơ thuê.'
-          : 'Khai báo vị trí, bố trí ô và giá thuê năm của tủ.'
-      }
-      className="installation-modal"
+      className="installation-modal enroll-dialog"
       size="lg"
     >
       {open && (

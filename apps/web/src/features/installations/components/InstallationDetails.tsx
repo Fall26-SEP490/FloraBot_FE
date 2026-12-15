@@ -92,6 +92,14 @@ export function InstallationDetails({
     }
   }
 
+  const deviceConfiguration = appDetail && appDetail.assignedKioskId && (
+    <Esp32ConfigurationPanel
+      key={appDetail.assignedKioskId}
+      actorId={session.id}
+      scope={isManager ? 'manager' : 'admin'}
+      resourceId={appDetail.assignedKioskId}
+    />
+  );
   const activeStep = appDetail ? getOperationsActiveStep(appDetail.status, needsSchedule) : -1;
 
   useEffect(() => {
@@ -183,14 +191,7 @@ export function InstallationDetails({
 
       {appDetail && (
         <div className="detail-panel-content">
-          {appDetail.assignedKioskId && (
-            <Esp32ConfigurationPanel
-              key={appDetail.assignedKioskId}
-              actorId={session.id}
-              scope={isManager ? 'manager' : 'admin'}
-              resourceId={appDetail.assignedKioskId}
-            />
-          )}
+          {!isManager && deviceConfiguration}
           <ol
             className="installation-progress operations-detail-progress"
             aria-label="Tiến độ hồ sơ"
@@ -222,7 +223,7 @@ export function InstallationDetails({
                   <dt>Liên hệ chủ shop</dt>
                   <dd>
                     <a href={`tel:${appDetail.phone}`}>{appDetail.phone}</a>
-                    <small>{appDetail.contactEmail}</small>
+                    <a href={`mailto:${appDetail.contactEmail}`}>{appDetail.contactEmail}</a>
                   </dd>
                 </div>
                 <div>
@@ -238,18 +239,6 @@ export function InstallationDetails({
                     <dt>Nhu cầu thuê</dt>
                     <dd>
                       <ApplicationRentalSummary application={appDetail} />
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>Thông tin liên hệ</dt>
-                    <dd>
-                      <a className="detail-contact-link" href={`tel:${appDetail.phone}`}>
-                        {appDetail.phone}
-                      </a>
-                      <br />
-                      <a className="detail-contact-link" href={`mailto:${appDetail.contactEmail}`}>
-                        {appDetail.contactEmail}
-                      </a>
                     </dd>
                   </div>
                   <div>
@@ -363,6 +352,7 @@ export function InstallationDetails({
             provisionKeyPending={provisionKeyMutation.isPending}
             platformFailurePending={platformFailureMutation.isPending}
           />
+          {isManager && deviceConfiguration}
         </div>
       )}
     </section>

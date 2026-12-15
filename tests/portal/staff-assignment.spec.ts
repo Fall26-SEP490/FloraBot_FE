@@ -52,7 +52,9 @@ test('Operations Manager assigns INCIDENT and recovers the same request after re
   });
 
   await page.goto('/operations/tasks');
-  await page.getByRole('button', { name: 'Phân công mới', exact: true }).click();
+  await page
+    .getByRole('button', { name: 'Chọn sự cố incident-1 để phân công', exact: true })
+    .click();
 
   // Verify wrong-kind action absent: DELIVERY is not allowed for Operations Manager
   await expect(page.locator('#assignment-kind option[value="DELIVERY"]')).toHaveCount(0);
@@ -64,15 +66,14 @@ test('Operations Manager assigns INCIDENT and recovers the same request after re
       '#assignment-staff-error, #assignment-target-error, #assignment-instructions-error',
     ),
   ).toHaveCount(0);
-  await expect(page.getByLabel('Sự cố cần kiểm tra')).toContainText('Chọn sự cố cần kiểm tra');
+  await expect(page.getByLabel('Sự cố cần kiểm tra')).toContainText('Tủ FPT');
   await expect(page.getByRole('button', { name: 'Sự cố trang trước' })).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Giao công việc', exact: true }).click();
   await expect(page.getByText('Chọn nhân viên phụ trách.', { exact: true })).toBeVisible();
   expect(writes).toBe(0);
 
-  await chooseOption(page.getByLabel('Nhân viên phụ trách'), 'tech-1');
-  await chooseOption(page.getByLabel('Sự cố cần kiểm tra'), 'incident-1');
+  await chooseOption(page.getByLabel('Kỹ thuật viên phụ trách'), 'tech-1');
   await page.getByLabel('Hướng dẫn công việc').fill('Kiểm tra sửa chữa sự cố chốt cửa tại tủ FPT');
 
   expect(

@@ -146,7 +146,7 @@ export default function OperationsKioskInventory({ session }: { session: Session
       (slotFilter === 'ALL' || String(k.totalSlots) === slotFilter) &&
       (rentalFilter === 'ALL' || k.rentalStatus === rentalFilter) &&
       (!searchTerm.trim() ||
-        `${k.code} ${k.name} ${k.address ?? ''}`
+        `${k.code} ${k.name} ${k.shopName ?? ''} ${k.address ?? ''}`
           .toLocaleLowerCase('vi')
           .includes(searchTerm.trim().toLocaleLowerCase('vi'))),
   );
@@ -194,7 +194,7 @@ export default function OperationsKioskInventory({ session }: { session: Session
               <input
                 id="inventory-search"
                 type="search"
-                placeholder="Mã tủ, tên hoặc địa chỉ"
+                placeholder="Mã tủ, tên kiosk, shop hoặc địa chỉ"
                 value={searchTerm}
                 onChange={(event) => {
                   setSearchTerm(event.target.value);
@@ -285,9 +285,9 @@ export default function OperationsKioskInventory({ session }: { session: Session
                   <tr>
                     <th scope="col">Thiết bị</th>
                     <th scope="col">Số ô</th>
-                    <th scope="col">Giá và tình trạng cho thuê</th>
+                    <th scope="col">Cho thuê</th>
                     <th scope="col">Shop đang thuê</th>
-                    <th scope="col">Trạng thái thiết bị</th>
+                    <th scope="col">Kết nối</th>
                     <th scope="col">Thao tác</th>
                   </tr>
                 </thead>
@@ -297,7 +297,7 @@ export default function OperationsKioskInventory({ session }: { session: Session
                       <td data-label="Thiết bị">
                         <strong>{kiosk.name}</strong>
                         <code>{kiosk.code}</code>
-                        {kiosk.address && <small>{kiosk.address}</small>}
+                        {kiosk.address && <small title={kiosk.address}>{kiosk.address}</small>}
                       </td>
                       <td data-label="Quy mô">
                         <span className="inventory-slot-count">{kiosk.totalSlots} ô</span>
@@ -376,7 +376,9 @@ export default function OperationsKioskInventory({ session }: { session: Session
                           aria-describedby="inventory-delete-policy"
                           disabled={kiosk.status !== 'OFFLINE'}
                           title={
-                            kiosk.status !== 'OFFLINE' ? 'Chỉ lưu trữ được tủ OFFLINE.' : undefined
+                            kiosk.status !== 'OFFLINE'
+                              ? 'Chỉ có thể lưu trữ tủ ngoại tuyến.'
+                              : undefined
                           }
                           onClick={() => {
                             setInventoryNotice('');
@@ -434,17 +436,42 @@ export default function OperationsKioskInventory({ session }: { session: Session
         <Modal
           open
           title={selectedKiosk.name}
-          description={selectedKiosk.code}
+          description={[selectedKiosk.code, selectedKiosk.address].filter(Boolean).join(' · ')}
           size="lg"
+          placement="right"
           className="installation-modal inventory-device-dialog"
           onClose={() => setSelectedKiosk(null)}
         >
-          <FlowerPresencePanel kioskId={selectedKiosk.id} />
-          <Esp32ConfigurationPanel
-            actorId={session.id}
-            scope="manager"
-            resourceId={selectedKiosk.id}
-          />
+          <div className="manager-device-body">
+            <dl className="manager-device-summary">
+              <div>
+                <dt>Kết nối</dt>
+                <dd>
+                  <span
+                    className="inventory-connection"
+                    data-online={selectedKiosk.status === 'ONLINE'}
+                  >
+                    <span aria-hidden="true" />
+                    {deviceStatusLabels[selectedKiosk.status] ?? selectedKiosk.status}
+                  </span>
+                </dd>
+              </div>
+              <div>
+                <dt>Shop đang thuê</dt>
+                <dd>{selectedKiosk.shopName?.trim() || '—'}</dd>
+              </div>
+              <div>
+                <dt>Số ô tủ</dt>
+                <dd>{selectedKiosk.totalSlots} ô</dd>
+              </div>
+            </dl>
+            <FlowerPresencePanel kioskId={selectedKiosk.id} />
+            <Esp32ConfigurationPanel
+              actorId={session.id}
+              scope="manager"
+              resourceId={selectedKiosk.id}
+            />
+          </div>
         </Modal>
       )}
       {deleteTarget && (

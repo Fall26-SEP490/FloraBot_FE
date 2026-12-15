@@ -629,13 +629,13 @@ export default function AccountManagement({
       data-seller-directory={actorRole === 'SELLER' ? '' : undefined}
       aria-labelledby="account-management-title"
     >
-      {actorRole === 'SELLER' && (
+      {(actorRole === 'SELLER' || isTechnicianDirectory) && (
         <h2 id="account-management-title" className="sr-only">
           {title}
         </h2>
       )}
       {/* Summary stats strip at top */}
-      {actorRole !== 'SELLER' && (
+      {actorRole !== 'SELLER' && !isTechnicianDirectory && (
         <div
           role="region"
           className="management-stats order-summary-strip"
@@ -675,7 +675,7 @@ export default function AccountManagement({
       )}
 
       <div className="account-directory-card">
-        {actorRole !== 'SELLER' && (
+        {actorRole !== 'SELLER' && !isTechnicianDirectory && (
           <div className="management-heading">
             <div>
               <h2 id="account-management-title">Danh sách</h2>
@@ -702,7 +702,7 @@ export default function AccountManagement({
         )}
 
         {/* Quick Status Filter Tabs */}
-        {actorRole !== 'SELLER' && (
+        {actorRole !== 'SELLER' && !isTechnicianDirectory && (
           <div
             className="account-status-tabs"
             role="group"
@@ -790,7 +790,7 @@ export default function AccountManagement({
               }}
             />
           )}
-          {actorRole === 'SELLER' && directoryActions}
+          {(actorRole === 'SELLER' || isTechnicianDirectory) && directoryActions}
         </div>
 
         {/* Loading & Error States */}

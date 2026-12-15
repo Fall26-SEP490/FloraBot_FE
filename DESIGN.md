@@ -67,6 +67,11 @@ See docs/site-shell-verification.md for test coverage and limits.
 
 ## Operations dashboards
 
+The operations manager workspace uses a dark green header with keyboard search
+(Ctrl or Cmd + K), a grouped sidebar and white registers on a light grey canvas.
+Below 1024px the sidebar becomes a menu. Narrow screens show labelled rows with
+the action below each record. Detail drawers retain the list and its filters.
+
 Admin, seller and staff share a white account header, forest-green grouped sidebar
 and pale green work canvas. Desktop navigation stays available while scrolling;
 at 900px and below it becomes an explicit disclosure with Escape focus recovery.

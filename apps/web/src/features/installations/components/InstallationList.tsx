@@ -37,7 +37,11 @@ function InstallationListItem({
         <span className="table-truncate" title={item.packageName}>
           {item.packageName}
         </span>
-        <span className="table-secondary">{rentalAllocation(item)}</span>
+        <span className="table-secondary">
+          {isManager && item.pricingMode !== 'KIOSK_FIXED' && item.pricingMode !== 'SLOT_PRICING'
+            ? item.totalSlots + ' ô'
+            : rentalAllocation(item)}
+        </span>
       </td>
       <td data-label="Ngày tiếp nhận">
         <time dateTime={item.createdAt}>
@@ -198,24 +202,25 @@ export function InstallationList({
               </tbody>
             </table>
           </WorkspaceTable>
-          {/* Pagination */}
-          <div className={styles.pagination} aria-label="Phân trang hồ sơ" aria-busy={isFetching}>
-            <Button
-              variant="outline"
-              disabled={page <= 1 || isFetching}
-              onClick={() => onPageChange((p) => p - 1)}
-            >
-              Trang trước
-            </Button>
-            <span aria-live="polite">Trang {page}</span>
-            <Button
-              variant="outline"
-              disabled={!applicationsPage.hasMore || isFetching}
-              onClick={() => onPageChange((p) => p + 1)}
-            >
-              Trang sau
-            </Button>
-          </div>
+          {(!isManager || page > 1 || applicationsPage.hasMore) && (
+            <div className={styles.pagination} aria-label="Phân trang hồ sơ" aria-busy={isFetching}>
+              <Button
+                variant="outline"
+                disabled={page <= 1 || isFetching}
+                onClick={() => onPageChange((p) => p - 1)}
+              >
+                Trang trước
+              </Button>
+              <span aria-live="polite">Trang {page}</span>
+              <Button
+                variant="outline"
+                disabled={!applicationsPage.hasMore || isFetching}
+                onClick={() => onPageChange((p) => p + 1)}
+              >
+                Trang sau
+              </Button>
+            </div>
+          )}
         </div>
       )}
     </section>

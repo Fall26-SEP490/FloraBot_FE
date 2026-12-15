@@ -466,7 +466,7 @@ function FilteredTaskList(props: StaffTasksProps) {
                 Xóa tìm kiếm
               </Button>
             )}
-            {tasks.isSuccess && (
+            {tasks.isSuccess && (!managerTable || taskSearch || kioskFilter || status) && (
               <p role="status">
                 {matchedCount} / {tasks.data.items.length} công việc (trang {currentPage}
                 {!isPlatform && tasks.data.hasMore ? '+' : ''})
@@ -653,14 +653,18 @@ function FilteredTaskList(props: StaffTasksProps) {
                           : `${managerReview ? 'Nghiệm thu' : 'Công việc'} · ${task.kioskName}`
                       }
                       headerActions={
-                        role === 'TECHNICIAN' || managerReview ? (
+                        role === 'TECHNICIAN' || managerTable ? (
                           <span className="staff-task-label" data-status={task.status}>
                             {TASK_STATUS_LABELS[task.status] || task.status}
                           </span>
                         ) : undefined
                       }
                       size="lg"
-                      placement={role === 'SELLER' || role === 'TECHNICIAN' ? 'right' : 'center'}
+                      placement={
+                        managerTable || role === 'SELLER' || role === 'TECHNICIAN'
+                          ? 'right'
+                          : 'center'
+                      }
                       className={
                         managerTable
                           ? reviewStyles.dialog
@@ -726,7 +730,7 @@ function FilteredTaskList(props: StaffTasksProps) {
             {(page > 1 ||
               (role === 'SELLER_STAFF' || role === 'SELLER'
                 ? tasks.data.hasMore
-                : role === 'TECHNICIAN'
+                : role === 'TECHNICIAN' || managerTable
                   ? hasMore
                   : tasks.data.items.length > 0)) &&
               (role === 'SELLER' || role === 'TECHNICIAN' ? (

@@ -59,6 +59,7 @@ export default function AccountProfileDialog({
       onClose={close}
       closeDisabled={busy}
       size="md"
+      placement={endpoint.startsWith('/operations/') ? 'right' : 'center'}
       className="operations-profile-dialog"
     >
       <div className="platform-management">

@@ -1,3 +1,4 @@
+@import './enroll-dialog.css';
 /* Shared installation controls: the same surface for Manager, Admin and Technician. */
 :is(.operations-installations-view, .technician-installations-view, .installation-modal) {
   --install-ink: #1d4034;

@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import '../styles/role-compact.css';
 import AdminNavigation from './AdminNavigation';
 import SellerNavigation from './SellerNavigation';
-import ManagerNavigation from './ManagerNavigation';
+import ManagerNavigation, { ManagerSearch } from './ManagerNavigation';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
@@ -70,7 +70,17 @@ export function WorkspaceHeader({
 
   return (
     <header ref={headerRef} className="dashboard-header">
-      <SiteBrand className="dashboard-brand" href="/" />
+      {role === 'OPERATIONS_MANAGER' ? (
+        <>
+          <div className="manager-brand">
+            <SiteBrand className="dashboard-brand" href="/" />
+            <span>FloraBot</span>
+          </div>
+          <ManagerSearch />
+        </>
+      ) : (
+        <SiteBrand className="dashboard-brand" href="/" />
+      )}
       <WorkspaceUserMenu role={role} name={name} busy={busy} onLogout={onLogout} />
     </header>
   );
@@ -130,7 +140,7 @@ export default function WorkspaceNavigation({
   const [hovered, setHovered] = useState(false);
   const [focusWithin, setFocusWithin] = useState(false);
   const collapsed = !hovered && !focusWithin && !expanded;
-  const compactRole = ['ADMIN', 'OPERATIONS_MANAGER', 'TECHNICIAN'].includes(role);
+  const compactRole = ['ADMIN', 'TECHNICIAN'].includes(role);
   const toggle = useRef<HTMLButtonElement>(null);
   const base = workspaceBase(role);
   const platformName =
@@ -301,12 +311,7 @@ export default function WorkspaceNavigation({
             </Link>
           </>
         ) : role === 'OPERATIONS_MANAGER' ? (
-          <ManagerNavigation
-            section={section}
-            closeMenu={closeMenu}
-            onEscape={handleEscape}
-            compact={collapsed}
-          />
+          <ManagerNavigation section={section} closeMenu={closeMenu} onEscape={handleEscape} />
         ) : (
           <Link
             onKeyDown={handleEscape}

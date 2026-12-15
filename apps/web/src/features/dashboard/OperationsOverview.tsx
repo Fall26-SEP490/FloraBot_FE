@@ -118,6 +118,58 @@ export default function OperationsOverview({ session }: { session: Session }) {
         </p>
       )}
       <div className="manager-overview-layout">
+        <section className="manager-workbench" aria-labelledby="manager-work-title">
+          <div className="manager-section-heading">
+            <h2 id="manager-work-title">Việc cần xử lý</h2>
+            {queries.some((query) => query.isError) && (
+              <Button
+                variant="outline"
+                aria-label="Làm mới"
+                disabled={queries.some((query) => query.isFetching)}
+                onClick={() => queries.forEach((query) => void query.refetch())}
+              >
+                <RefreshCw size={16} aria-hidden="true" />
+                <span className="sr-only">Làm mới</span>
+              </Button>
+            )}
+          </div>
+          {queueClear && (
+            <p className="manager-queue-clear" role="status">
+              <CheckCircle2 size={17} aria-hidden="true" />
+              Không có việc đang chờ
+            </p>
+          )}
+          <nav className="manager-work-links" aria-label="Chọn việc cần xử lý">
+            {jobs.map(({ status, label, href, query }) => (
+              <Link
+                key={status}
+                href={href}
+                data-has-work={query.isSuccess && query.data.count > 0}
+              >
+                <span>{label}</span>
+                <strong>
+                  {query.isError
+                    ? '—'
+                    : query.isPending
+                      ? '…'
+                      : `${query.data.hasMore ? '≥ ' : ''}${query.data.count}`}
+                </strong>
+                <ArrowRight size={15} aria-hidden="true" />
+              </Link>
+            ))}
+          </nav>
+          {queueQueries.some(
+            (query) => query.isPending || query.isError || query.data?.hasMore,
+          ) && (
+            <p className="manager-count-note" role="status">
+              {queueQueries.some((query) => query.isPending)
+                ? 'Đang kiểm tra công việc…'
+                : queueQueries.some((query) => query.isError)
+                  ? 'Có nhóm chưa tải được. Mở nhóm hoặc làm mới để thử lại.'
+                  : 'Còn thêm hồ sơ ở các trang sau.'}
+            </p>
+          )}
+        </section>
         <section className="manager-recent" aria-labelledby="operations-recent-title">
           <div className="manager-section-heading">
             <h2 id="operations-recent-title">Hồ sơ mới nhất</h2>
@@ -188,58 +240,6 @@ export default function OperationsOverview({ session }: { session: Session }) {
           )}
         </section>
         <aside className="manager-overview-side" aria-label="Hàng đợi và nguồn lực">
-          <section className="manager-workbench" aria-labelledby="manager-work-title">
-            <div className="manager-section-heading">
-              <h2 id="manager-work-title">Việc cần xử lý</h2>
-              {queries.some((query) => query.isError) && (
-                <Button
-                  variant="outline"
-                  aria-label="Làm mới"
-                  disabled={queries.some((query) => query.isFetching)}
-                  onClick={() => queries.forEach((query) => void query.refetch())}
-                >
-                  <RefreshCw size={16} aria-hidden="true" />
-                  <span className="sr-only">Làm mới</span>
-                </Button>
-              )}
-            </div>
-            {queueClear && (
-              <p className="manager-queue-clear" role="status">
-                <CheckCircle2 size={17} aria-hidden="true" />
-                Không có việc đang chờ
-              </p>
-            )}
-            <nav className="manager-work-links" aria-label="Chọn việc cần xử lý">
-              {jobs.map(({ status, label, href, query }) => (
-                <Link
-                  key={status}
-                  href={href}
-                  data-has-work={query.isSuccess && query.data.count > 0}
-                >
-                  <span>{label}</span>
-                  <strong>
-                    {query.isError
-                      ? '—'
-                      : query.isPending
-                        ? '…'
-                        : `${query.data.hasMore ? '≥ ' : ''}${query.data.count}`}
-                  </strong>
-                  <ArrowRight size={15} aria-hidden="true" />
-                </Link>
-              ))}
-            </nav>
-            {queueQueries.some(
-              (query) => query.isPending || query.isError || query.data?.hasMore,
-            ) && (
-              <p className="manager-count-note" role="status">
-                {queueQueries.some((query) => query.isPending)
-                  ? 'Đang kiểm tra công việc…'
-                  : queueQueries.some((query) => query.isError)
-                    ? 'Có nhóm chưa tải được. Mở nhóm hoặc làm mới để thử lại.'
-                    : 'Còn thêm hồ sơ ở các trang sau.'}
-              </p>
-            )}
-          </section>
           <section className="manager-resources" aria-labelledby="manager-resources-title">
             <h2 id="manager-resources-title">Nguồn lực</h2>
             <Link href="/operations/technicians">

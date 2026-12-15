@@ -35,8 +35,11 @@ const slotStatuses: Record<string, string> = {
   RENTED_EMPTY: 'Ô trống',
 };
 const dateFormat = new Intl.DateTimeFormat('vi-VN', {
-  dateStyle: 'short',
-  timeStyle: 'short',
+  day: '2-digit',
+  month: '2-digit',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
   timeZone: 'Asia/Ho_Chi_Minh',
 });
 
@@ -113,6 +116,7 @@ function RecoveryForm({
       open
       title={`Kiểm tra ô ${row.slotCode}`}
       size="md"
+      placement="right"
       className="maintenance-recovery-dialog"
       description={`${row.kioskName} · ${row.kioskCode}`}
       onClose={onClose}
@@ -168,46 +172,50 @@ function RecoveryForm({
             <p>Lệnh mở chưa xác nhận cửa đã mở. Kiểm tra cửa và hoa tại tủ trước khi lưu.</p>
           </>
         )}
-        <fieldset
-          disabled={!matchesSession || candidate.isFetching || recovery.isPending || uncertain}
-        >
-          <legend>Kết quả kiểm tra tại tủ</legend>
-          <label className="maintenance-recovery-confirm">
-            <input
-              type="checkbox"
-              checked={doorClosed}
-              disabled={recovery.isPending}
-              onChange={(event) => setDoorClosed(event.target.checked)}
-              required
-            />
-            Đã kiểm tra tại tủ và xác nhận cửa ô đang đóng.
-          </label>
-          <label>
-            Tình trạng thực tế trong ô
-            <Select
-              value={contents}
-              onChange={(event) => setContents(event.target.value)}
-              required
-              disabled={recovery.isPending}
-            >
-              <option value="">Chọn tình trạng hoa</option>
-              {row.bouquetId && <option value="ORIGINAL_BOUQUET">Bó hoa cũ vẫn còn trong ô</option>}
-              <option value="EMPTY">Ô đã trống</option>
-            </Select>
-          </label>
-          <label>
-            Ghi chú kiểm tra
-            <textarea
-              value={reason}
-              onChange={(event) => setReason(event.target.value)}
-              rows={3}
-              required
-              minLength={5}
-              maxLength={500}
-              disabled={recovery.isPending}
-            />
-          </label>
-        </fieldset>
+        {matchesSession && !candidate.isError && (
+          <fieldset
+            disabled={!matchesSession || candidate.isFetching || recovery.isPending || uncertain}
+          >
+            <legend>Kết quả kiểm tra tại tủ</legend>
+            <label className="maintenance-recovery-confirm">
+              <input
+                type="checkbox"
+                checked={doorClosed}
+                disabled={recovery.isPending}
+                onChange={(event) => setDoorClosed(event.target.checked)}
+                required
+              />
+              Đã kiểm tra tại tủ và xác nhận cửa ô đang đóng.
+            </label>
+            <label>
+              Tình trạng thực tế trong ô
+              <Select
+                value={contents}
+                onChange={(event) => setContents(event.target.value)}
+                required
+                disabled={recovery.isPending}
+              >
+                <option value="">Chọn tình trạng hoa</option>
+                {row.bouquetId && (
+                  <option value="ORIGINAL_BOUQUET">Bó hoa cũ vẫn còn trong ô</option>
+                )}
+                <option value="EMPTY">Ô đã trống</option>
+              </Select>
+            </label>
+            <label>
+              Ghi chú kiểm tra
+              <textarea
+                value={reason}
+                onChange={(event) => setReason(event.target.value)}
+                rows={3}
+                required
+                minLength={5}
+                maxLength={500}
+                disabled={recovery.isPending}
+              />
+            </label>
+          </fieldset>
+        )}
         {recovery.isError && (
           <div role="alert">
             <p className="error">
@@ -224,9 +232,11 @@ function RecoveryForm({
           <Button type="button" variant="outline" onClick={onClose} disabled={recovery.isPending}>
             Quay lại
           </Button>
-          <Button type="submit" disabled={!ready}>
-            {recovery.isPending ? 'Đang cập nhật…' : 'Xác nhận kết thúc phiên'}
-          </Button>
+          {matchesSession && !candidate.isError && (
+            <Button type="submit" disabled={!ready}>
+              {recovery.isPending ? 'Đang cập nhật…' : 'Xác nhận kết thúc phiên'}
+            </Button>
+          )}
         </div>
       </form>
     </Modal>
@@ -331,18 +341,18 @@ export default function OperationsMaintenanceRecovery({ managerId }: { managerId
             <tbody>
               {visibleRows.map((row) => (
                 <tr key={row.sessionId}>
-                  <td>
+                  <td data-label="Kiosk">
                     <strong>{row.kioskName}</strong>
                     <span className="table-secondary">{row.kioskCode}</span>
                   </td>
-                  <td>{row.slotCode}</td>
-                  <td>{actions[row.action] ?? row.action}</td>
-                  <td>
+                  <td data-label="Ô tủ">{row.slotCode}</td>
+                  <td data-label="Thao tác">{actions[row.action] ?? row.action}</td>
+                  <td data-label="Hết hạn">
                     <time dateTime={row.expiresAt}>
                       {dateFormat.format(new Date(row.expiresAt))}
                     </time>
                   </td>
-                  <td>
+                  <td data-label="Xử lý">
                     <Button
                       variant="outline"
                       aria-label={`Kiểm tra ô ${row.slotCode} tại ${row.kioskCode}`}

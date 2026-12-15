@@ -17,6 +17,14 @@ const KioskPickerMap = dynamic(() => import('../../kiosk-location/components/Kio
   loading: () => <p role="status">Đang tải bản đồ…</p>,
 });
 
+export function hasRentalLocation({ address, latitude, longitude }: RentalKioskDraft) {
+  return (
+    Boolean(address.trim() && latitude.trim() && longitude.trim()) &&
+    Math.abs(Number(latitude)) <= 90 &&
+    Math.abs(Number(longitude)) <= 180
+  );
+}
+
 export function RentalKioskFields({
   physical,
   onChange,
@@ -27,9 +35,6 @@ export function RentalKioskFields({
   minimumSlots?: number;
 }) {
   const [mapOpen, setMapOpen] = useState(false);
-  const [pairedAddress, setPairedAddress] = useState(
-    physical.latitude && physical.longitude ? physical.address.trim() || null : null,
-  );
   const slotCount = Number(physical.walkInSlots) + Number(physical.preorderSlots);
   return (
     <>
@@ -37,17 +42,11 @@ export function RentalKioskFields({
         <legend>Vị trí kiosk</legend>
         <KioskAddressField
           value={physical.address}
-          onChange={(address) => {
-            const resetPin = pairedAddress !== null && address.trim() !== pairedAddress;
-            if (resetPin) setPairedAddress(null);
-            onChange((current) => ({
-              ...current,
-              address,
-              ...(resetPin ? { latitude: '', longitude: '' } : {}),
-            }));
-          }}
+          located={hasRentalLocation(physical)}
+          onChange={(address) =>
+            onChange((current) => ({ ...current, address, latitude: '', longitude: '' }))
+          }
           onSelect={(address, latitude, longitude) => {
-            setPairedAddress(address.trim());
             onChange((current) =>
               current.address === physical.address &&
               current.latitude === physical.latitude &&
@@ -57,39 +56,14 @@ export function RentalKioskFields({
             );
           }}
         />
-        <div className="form-fields-grid-2">
-          {(
-            [
-              ['latitude', 'Vĩ độ', 90],
-              ['longitude', 'Kinh độ', 180],
-            ] as const
-          ).map(([key, label, limit]) => (
-            <div className="kiosk-form-field" key={key}>
-              <label htmlFor={`rental-inventory-${key}`}>{label}</label>
-              <input
-                id={`rental-inventory-${key}`}
-                type="number"
-                step="any"
-                min={-limit}
-                max={limit}
-                required
-                value={physical[key]}
-                onChange={(event) => {
-                  setPairedAddress(physical.address.trim() || null);
-                  const value = event.target.value;
-                  onChange((current) => ({ ...current, [key]: value }));
-                }}
-              />
-            </div>
-          ))}
-        </div>
         <Button
           type="button"
           variant="outline"
+          className="rental-map-toggle"
           aria-expanded={mapOpen}
           onClick={() => setMapOpen((current) => !current)}
         >
-          {mapOpen ? 'Ẩn bản đồ' : 'Chọn tọa độ trên bản đồ'}
+          {mapOpen ? 'Ẩn bản đồ' : 'Chọn trên bản đồ'}
         </Button>
         {mapOpen && (
           <KioskPickerMap
@@ -98,7 +72,6 @@ export function RentalKioskFields({
             ariaLabel="Bản đồ chọn vị trí tủ cho thuê"
             scrollZoom={false}
             onLocationSelect={(lat, lon) => {
-              setPairedAddress(physical.address.trim() || null);
               onChange((current) => ({
                 ...current,
                 latitude: lat.toFixed(6),
@@ -135,7 +108,7 @@ export function RentalKioskFields({
         <p className="quiet">
           Tổng {slotCount} ô.{' '}
           {minimumSlots
-            ? `Tủ hiện có ${minimumSlots} ô. Bạn có thể giữ nguyên hoặc tăng tổng số ô.`
+            ? `Tủ hiện có ${minimumSlots} ô. Chỉ được giữ nguyên hoặc tăng số ô.`
             : 'Nhập đúng số cửa vật lý trên thiết bị.'}
         </p>
         <div className="kiosk-form-field">
