@@ -1,5 +1,6 @@
 'use client';
 
+import RentalBoard from '@/features/RentalBoard';
 import { TablePagination } from '@/shared/components/DataTable';
 import { pageRange } from '@/shared/pagination';
 import IconActionButton from '@/shared/components/IconActionButton';
@@ -159,6 +160,7 @@ export default function OperationsKioskInventory({ session }: { session: Session
 
   return (
     <>
+      <RentalBoard actor={session.id} role={session.role} />
       <section
         className="installation-modal installation-inventory-modal inventory-page"
         aria-label="Tra cứu kiosk"

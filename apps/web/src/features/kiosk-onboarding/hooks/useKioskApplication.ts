@@ -17,7 +17,7 @@ export function useKioskApplication(sessionData: Session | undefined) {
       }
     },
     enabled: !!sessionData,
-    refetchInterval: (query) => (query.state.data?.status === 'AWAITING_PAYMENT' ? 5000 : false),
+    refetchInterval: (query) => (query.state.data?.status === 'AWAITING_PAYMENT' ? 5000 : 30000),
   });
 
   const appData = applicationQuery.data;
@@ -26,6 +26,7 @@ export function useKioskApplication(sessionData: Session | undefined) {
     appData &&
     (appData.status === 'CANCELLED' ||
       appData.status === 'REJECTED' ||
+      String(appData.status) === 'RETURNED' ||
       appData.status === 'REFUNDED'),
   );
 

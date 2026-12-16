@@ -1,5 +1,6 @@
 'use client';
 
+import RentalBoard from '@/features/RentalBoard';
 import Link from 'next/link';
 import PayosCheckout from '@/shared/components/PayosCheckout';
 import { useQuery } from '@tanstack/react-query';
@@ -314,198 +315,202 @@ function CustomerKioskContent({
       {!applicationId &&
         !hasActiveApplication &&
         (sessionData.role === 'CUSTOMER' || additional) && (
-          <div
-            className={
-              additional
-                ? 'kiosk-registration-layout kiosk-registration-layout--additional'
-                : 'kiosk-registration-layout'
-            }
-          >
-            <div className="kiosk-lease-sidebar">
-              <section className="kiosk-packages-section" aria-labelledby="slot-demand-heading">
-                <div className="lease-section-heading">
-                  <div>
-                    <h2 id="slot-demand-heading">Chọn kiosk cho thuê</h2>
-                    <p>Giá và loại ô được cấu hình riêng cho từng tủ.</p>
-                  </div>
-                </div>
-                {offers.isPending && <p role="status">Đang tải kho tủ…</p>}
-                {offers.isError && (
-                  <div role="alert">
-                    <p>Chưa tải được kho tủ.</p>
-                    <Button type="button" variant="outline" onClick={() => void offers.refetch()}>
-                      Thử lại
-                    </Button>
-                  </div>
-                )}
-                {offers.isSuccess && !offers.data.length && (
-                  <p role="status">Hiện chưa có tủ mở cho thuê.</p>
-                )}
-                {offers.isSuccess && offers.data.length > 0 && (
-                  <fieldset className="rental-offer-list">
-                    <legend className="sr-only">Tủ đang mở cho thuê</legend>
-                    {offers.data.map((offer) => (
-                      <label
-                        className="rental-offer"
-                        key={offer.id}
-                        htmlFor={`rental-offer-${offer.id}`}
-                      >
-                        <input
-                          id={`rental-offer-${offer.id}`}
-                          type="radio"
-                          name="rental-kiosk"
-                          value={offer.id}
-                          checked={offer.id === selectedKioskId}
-                          disabled={actions.applyMutation.isPending}
-                          onChange={() => {
-                            setSelectedKioskId(offer.id);
-                            setAcceptedOffer(null);
-                          }}
-                        />
-                        <span className="sr-only">Chọn kiosk {offer.code}</span>
-                        <span className="rental-offer-details">
-                          <strong className="rental-offer-name">{offer.name}</strong>
-                          <span className="rental-offer-address">{offer.address}</span>
-                          <span className="rental-offer-slots">
-                            {offer.totalSlots} ô tủ ({offer.walkInSlots} bán sẵn,{' '}
-                            {offer.preorderSlots} đặt trước)
-                          </span>
-                        </span>
-                        <span className="rental-offer-price">
-                          <strong>{rentalMoney(offer.annualRentalPrice)}</strong>
-                          <small>/ năm</small>
-                        </span>
-                      </label>
-                    ))}
-                  </fieldset>
-                )}
-                {selectedKioskId && !selected && offers.isSuccess && (
-                  <p role="alert">Tủ đã chọn không còn khả dụng. Vui lòng chọn tủ khác.</p>
-                )}
-              </section>
-
-              <aside className="kiosk-registration-guide" aria-label="Hướng dẫn đăng ký">
-                <h2>Sau khi gửi hồ sơ</h2>
-                <ol>
-                  <li>
-                    <strong>Thanh toán phí thuê</strong>
-                  </li>
-                  <li>
-                    <strong>Xác nhận & lắp đặt</strong>
-                  </li>
-                  <li>
-                    <strong>Bàn giao kiosk</strong>
-                  </li>
-                </ol>
-              </aside>
-            </div>
-            <KioskApplicationForm
-              additional={additional}
-              rentalReview={
-                <div className="lease-review-summary">
-                  <dl className="lease-summary-dl">
-                    {additional && (
-                      <div className="lease-summary-row">
-                        <dt>Cửa hàng</dt>
-                        <dd>{appData?.shopName || sessionData?.name || 'Cửa hàng của bạn'}</dd>
-                      </div>
-                    )}
-                    <div className="lease-summary-row">
-                      <dt>Kiosk đã chọn</dt>
-                      <dd>
-                        {selected ? (
-                          <strong>{selected.name}</strong>
-                        ) : (
-                          <span className="lease-summary-muted">Chưa chọn kiosk</span>
-                        )}
-                      </dd>
+          <RentalBoard actor={sessionData.id} role={sessionData.role}>
+            <div
+              className={
+                additional
+                  ? 'kiosk-registration-layout kiosk-registration-layout--additional'
+                  : 'kiosk-registration-layout'
+              }
+            >
+              <div className="kiosk-lease-sidebar">
+                <section className="kiosk-packages-section" aria-labelledby="slot-demand-heading">
+                  <div className="lease-section-heading">
+                    <div>
+                      <h2 id="slot-demand-heading">Chọn kiosk cho thuê</h2>
+                      <p>Giá và loại ô được cấu hình riêng cho từng tủ.</p>
                     </div>
-                    {selected && (
-                      <div className="lease-summary-row">
-                        <dt>Quy mô tủ</dt>
-                        <dd className="lease-summary-stack kiosk-summary-tabular">
-                          <strong>{selected.totalSlots} ô tủ</strong>
-                          <span className="lease-summary-sub">
-                            {selected.walkInSlots} bán sẵn, {selected.preorderSlots} đặt trước
+                  </div>
+                  {offers.isPending && <p role="status">Đang tải kho tủ…</p>}
+                  {offers.isError && (
+                    <div role="alert">
+                      <p>Chưa tải được kho tủ.</p>
+                      <Button type="button" variant="outline" onClick={() => void offers.refetch()}>
+                        Thử lại
+                      </Button>
+                    </div>
+                  )}
+                  {offers.isSuccess && !offers.data.length && (
+                    <p role="status">Hiện chưa có tủ mở cho thuê.</p>
+                  )}
+                  {offers.isSuccess && offers.data.length > 0 && (
+                    <fieldset className="rental-offer-list">
+                      <legend className="sr-only">Tủ đang mở cho thuê</legend>
+                      {offers.data.map((offer) => (
+                        <label
+                          className="rental-offer"
+                          key={offer.id}
+                          htmlFor={`rental-offer-${offer.id}`}
+                        >
+                          <input
+                            id={`rental-offer-${offer.id}`}
+                            type="radio"
+                            name="rental-kiosk"
+                            value={offer.id}
+                            checked={offer.id === selectedKioskId}
+                            disabled={actions.applyMutation.isPending}
+                            onChange={() => {
+                              setSelectedKioskId(offer.id);
+                              setAcceptedOffer(null);
+                            }}
+                          />
+                          <span className="sr-only">Chọn kiosk {offer.code}</span>
+                          <span className="rental-offer-details">
+                            <strong className="rental-offer-name">{offer.name}</strong>
+                            <span className="rental-offer-address">{offer.address}</span>
+                            <span className="rental-offer-slots">
+                              {offer.totalSlots} ô tủ ({offer.walkInSlots} bán sẵn,{' '}
+                              {offer.preorderSlots} đặt trước)
+                            </span>
                           </span>
+                          <span className="rental-offer-price">
+                            <strong>{rentalMoney(offer.annualRentalPrice)}</strong>
+                            <small>/ năm</small>
+                          </span>
+                        </label>
+                      ))}
+                    </fieldset>
+                  )}
+                  {selectedKioskId && !selected && offers.isSuccess && (
+                    <p role="alert">Tủ đã chọn không còn khả dụng. Vui lòng chọn tủ khác.</p>
+                  )}
+                </section>
+
+                <aside className="kiosk-registration-guide" aria-label="Hướng dẫn đăng ký">
+                  <h2>Sau khi gửi hồ sơ</h2>
+                  <ol>
+                    <li>
+                      <strong>Thanh toán phí thuê</strong>
+                    </li>
+                    <li>
+                      <strong>Xác nhận & lắp đặt</strong>
+                    </li>
+                    <li>
+                      <strong>Bàn giao kiosk</strong>
+                    </li>
+                  </ol>
+                </aside>
+              </div>
+              <KioskApplicationForm
+                additional={additional}
+                rentalReview={
+                  <div className="lease-review-summary">
+                    <dl className="lease-summary-dl">
+                      {additional && (
+                        <div className="lease-summary-row">
+                          <dt>Cửa hàng</dt>
+                          <dd>{appData?.shopName || sessionData?.name || 'Cửa hàng của bạn'}</dd>
+                        </div>
+                      )}
+                      <div className="lease-summary-row">
+                        <dt>Kiosk đã chọn</dt>
+                        <dd>
+                          {selected ? (
+                            <strong>{selected.name}</strong>
+                          ) : (
+                            <span className="lease-summary-muted">Chưa chọn kiosk</span>
+                          )}
                         </dd>
                       </div>
+                      {selected && (
+                        <div className="lease-summary-row">
+                          <dt>Quy mô tủ</dt>
+                          <dd className="lease-summary-stack kiosk-summary-tabular">
+                            <strong>{selected.totalSlots} ô tủ</strong>
+                            <span className="lease-summary-sub">
+                              {selected.walkInSlots} bán sẵn, {selected.preorderSlots} đặt trước
+                            </span>
+                          </dd>
+                        </div>
+                      )}
+                    </dl>
+
+                    <div className="lease-summary-total">
+                      <span>Phí thuê 12 tháng</span>
+                      <strong className="kiosk-summary-tabular">
+                        {selected ? rentalMoney(selected.annualRentalPrice) : '—'}
+                      </strong>
+                    </div>
+
+                    {selected && (
+                      <label className="rental-consent">
+                        <input
+                          type="checkbox"
+                          checked={acceptedOffer === offerTerms}
+                          disabled={offers.isFetching || actions.applyMutation.isPending}
+                          onChange={(e) => setAcceptedOffer(e.target.checked ? offerTerms : null)}
+                        />
+                        <span>Tôi đã kiểm tra tủ và phí thuê.</span>
+                      </label>
                     )}
-                  </dl>
-
-                  <div className="lease-summary-total">
-                    <span>Phí thuê 12 tháng</span>
-                    <strong className="kiosk-summary-tabular">
-                      {selected ? rentalMoney(selected.annualRentalPrice) : '—'}
-                    </strong>
+                    {acceptedOffer && offerTerms && acceptedOffer !== offerTerms && (
+                      <p role="alert" className="lease-review-alert">
+                        Thông tin tủ đã đổi. Vui lòng kiểm tra và xác nhận lại.
+                      </p>
+                    )}
                   </div>
-
-                  {selected && (
-                    <label className="rental-consent">
-                      <input
-                        type="checkbox"
-                        checked={acceptedOffer === offerTerms}
-                        disabled={offers.isFetching || actions.applyMutation.isPending}
-                        onChange={(e) => setAcceptedOffer(e.target.checked ? offerTerms : null)}
-                      />
-                      <span>Tôi đã kiểm tra tủ và phí thuê.</span>
-                    </label>
-                  )}
-                  {acceptedOffer && offerTerms && acceptedOffer !== offerTerms && (
-                    <p role="alert" className="lease-review-alert">
-                      Thông tin tủ đã đổi. Vui lòng kiểm tra và xác nhận lại.
-                    </p>
-                  )}
-                </div>
-              }
-              shopInfo={{
-                shopName: additional ? appData?.shopName || sessionData?.name || '' : form.shopName,
-                onShopNameChange: (val) => {
-                  form.setShopName(val);
-                  form.clearFieldError('shopName');
-                },
-                shopNameError: form.formErrors.shopName,
-                phone: form.phone,
-                onPhoneChange: (val) => {
-                  form.setPhone(val);
-                  form.clearFieldError('phone');
-                },
-                phoneError: form.formErrors.phone,
-                contactEmail: form.contactEmail,
-                onContactEmailChange: (val) => {
-                  form.setContactEmail(val);
-                  form.clearFieldError('contactEmail');
-                },
-                contactEmailError: form.formErrors.contactEmail,
-              }}
-              payout={{
-                bankName: form.bankName,
-                onBankNameChange: (val) => {
-                  form.setBankName(val);
-                  form.clearFieldError('bankName');
-                },
-                bankNameError: form.formErrors.bankName,
-                bankHolder: form.bankHolder,
-                onBankHolderChange: (val) => {
-                  form.setBankHolder(val);
-                  form.clearFieldError('bankHolder');
-                },
-                bankHolderError: form.formErrors.bankHolder,
-                bankAccountNumber: form.bankAccountNumber,
-                onBankAccountNumberChange: (val) => {
-                  form.setBankAccountNumber(val);
-                  form.clearFieldError('bankAccountNumber');
-                },
-                bankAccountNumberError: form.formErrors.bankAccountNumber,
-              }}
-              submitError={actions.submitError}
-              errorBannerRef={actions.errorBannerRef}
-              isPending={actions.applyMutation.isPending}
-              disabled={!canSubmit}
-              submitHint={submitHint}
-              onSubmit={handleFormSubmit}
-            />
-          </div>
+                }
+                shopInfo={{
+                  shopName: additional
+                    ? appData?.shopName || sessionData?.name || ''
+                    : form.shopName,
+                  onShopNameChange: (val) => {
+                    form.setShopName(val);
+                    form.clearFieldError('shopName');
+                  },
+                  shopNameError: form.formErrors.shopName,
+                  phone: form.phone,
+                  onPhoneChange: (val) => {
+                    form.setPhone(val);
+                    form.clearFieldError('phone');
+                  },
+                  phoneError: form.formErrors.phone,
+                  contactEmail: form.contactEmail,
+                  onContactEmailChange: (val) => {
+                    form.setContactEmail(val);
+                    form.clearFieldError('contactEmail');
+                  },
+                  contactEmailError: form.formErrors.contactEmail,
+                }}
+                payout={{
+                  bankName: form.bankName,
+                  onBankNameChange: (val) => {
+                    form.setBankName(val);
+                    form.clearFieldError('bankName');
+                  },
+                  bankNameError: form.formErrors.bankName,
+                  bankHolder: form.bankHolder,
+                  onBankHolderChange: (val) => {
+                    form.setBankHolder(val);
+                    form.clearFieldError('bankHolder');
+                  },
+                  bankHolderError: form.formErrors.bankHolder,
+                  bankAccountNumber: form.bankAccountNumber,
+                  onBankAccountNumberChange: (val) => {
+                    form.setBankAccountNumber(val);
+                    form.clearFieldError('bankAccountNumber');
+                  },
+                  bankAccountNumberError: form.formErrors.bankAccountNumber,
+                }}
+                submitError={actions.submitError}
+                errorBannerRef={actions.errorBannerRef}
+                isPending={actions.applyMutation.isPending}
+                disabled={!canSubmit}
+                submitHint={submitHint}
+                onSubmit={handleFormSubmit}
+              />
+            </div>
+          </RentalBoard>
         )}
 
       {refundDialog && appData && (

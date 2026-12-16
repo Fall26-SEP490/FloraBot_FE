@@ -58,6 +58,11 @@ function KioskRenewalCard({
   returnedRenewalId: string | null;
   onRefresh: () => Promise<SubscriptionResponse[]>;
 }) {
+  const quotes = useQuery({
+    queryKey: ['rental-board', userId],
+    queryFn: () => request<{ units: { id: string; nextFee?: number }[] }>('/kiosk-rentals'),
+  });
+  const nextFee = quotes.data?.units?.find((k) => k.id === kiosk.id)?.nextFee;
   const [payment, setPayment] = useState<{
     subscriptionId: string;
     data: RenewalPaymentLinkResponse;
@@ -290,6 +295,12 @@ function KioskRenewalCard({
                     label="Tải lại kỳ thuê trong chi tiết"
                     onClick={onRefresh}
                   />
+                )}
+                {!renewal && nextFee && (
+                  <p>
+                    Kỳ tiếp theo · {rentalMoney(nextFee)} / 12 tháng. Kiểm tra lại giá trước khi
+                    thanh toán.
+                  </p>
                 )}
                 {!renewal ? (
                   <Button

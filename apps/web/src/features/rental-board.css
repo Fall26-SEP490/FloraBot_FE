@@ -1,0 +1,101 @@
+.rent-board {
+  padding: clamp(12px, 2vw, 24px);
+  margin: 16px auto;
+  background: #f3f8f5;
+  color: #193e33;
+  border: 1px solid #d6e6df;
+  border-radius: 20px;
+  width: 100%;
+  max-width: 1200px;
+  overflow-wrap: anywhere;
+}
+.rent-board header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.rent-board fieldset {
+  border: none;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.rent-board summary {
+  padding: 12px 0;
+  font-weight: 600;
+  color: #176448;
+  cursor: pointer;
+}
+.rent-board details {
+  margin-top: 8px;
+  border-top: 1px solid #d6e6df;
+}
+.rent-board article {
+  padding: 18px;
+  border: 1px solid #d6e6df;
+  border-radius: 16px;
+  background: white;
+  min-width: 0;
+}
+.rent-board article strong {
+  font-size: 18px;
+}
+.rent-board p {
+  margin: 10px 0;
+  line-height: 1.5;
+}
+.rent-board form,
+.rent-plans {
+  display: grid;
+  gap: 14px;
+  margin: 12px 0;
+}
+.rent-plans {
+  grid-template-columns: repeat(auto-fit, minmax(min(265px, 100%), 1fr));
+  align-items: start;
+}
+.rent-board label {
+  display: grid;
+  gap: 6px;
+  font-size: 14px;
+}
+.rent-board input,
+.rent-board select,
+.rent-board button {
+  font: inherit;
+  min-width: 0;
+  width: 100%;
+  padding: 10px;
+  border-radius: 10px;
+  min-height: 44px;
+  background: white;
+  border: 1px solid #bfd6c9;
+  color: inherit;
+}
+.rent-board button {
+  width: auto;
+  background: #17563e;
+  color: white;
+  cursor: pointer;
+}
+.rent-board button:disabled {
+  background: #e7ecea;
+  color: #47584f;
+  cursor: default;
+}
+.rent-photo {
+  height: 150px;
+  background: center/cover;
+  border-radius: 10px;
+  margin-bottom: 12px;
+}
+.rent-board .rent-none {
+  color: #92470a;
+}
+.rent-board [role='status'] {
+  padding: 12px;
+  background: #fff6db;
+  color: #67410b;
+}

@@ -1,4 +1,5 @@
 'use client';
+import RentalBoard from '@/features/RentalBoard';
 import { WorkspaceSectionSkeleton } from '@/shared/components/PageSkeleton';
 
 import React, { useEffect } from 'react';
@@ -179,6 +180,9 @@ export default function AdminWorkspace({ section = 'overview' }: { section?: str
             />
           )}
           {section === 'accounts' && <AdminAccounts key={session.data.id} session={session.data} />}
+          {section === 'installations' && (
+            <RentalBoard actor={session.data.id} role={session.data.role} />
+          )}
           {section === 'installations' && <OperationsInstallations session={session.data} />}
           {section === 'shops' && <AdminSellers />}
           {section === 'tasks' && (
