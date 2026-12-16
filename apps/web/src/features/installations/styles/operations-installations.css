@@ -286,6 +286,33 @@
   margin: 0;
   line-height: 1.8;
 }
+.workspace-portal-root .operations-installations-view .detail-info-grid .ue-receipt-summary {
+  & .ue-receipt-heading {
+    display: none;
+  }
+  & .ue-receipt-row,
+  & .ue-receipt-total {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.125rem 0.75rem;
+  }
+  & .ue-receipt-row dd {
+    margin: 0;
+    text-align: right;
+  }
+  & .ue-receipt-sub {
+    display: block;
+    font-size: 0.8rem;
+    color: var(--install-muted);
+  }
+  & .ue-receipt-total {
+    margin-top: 0.5rem;
+    padding-top: 0.5rem;
+    border-top: 1px solid #e7eee6;
+  }
+}
 .workspace-portal-root .operations-installations-view .detail-contact-link {
   display: inline-block;
   min-height: 28px;
