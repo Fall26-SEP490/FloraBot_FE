@@ -92,6 +92,12 @@ export function InstallationDetails({
     }
   }
 
+  const installationLocation = (
+    <div>
+      <dt>Địa chỉ lắp đặt</dt>
+      <dd>{appDetail?.installationAddress?.trim() || 'Chưa cập nhật địa chỉ'}</dd>
+    </div>
+  );
   const deviceConfiguration = appDetail && appDetail.assignedKioskId && (
     <Esp32ConfigurationPanel
       key={appDetail.assignedKioskId}
@@ -226,30 +232,15 @@ export function InstallationDetails({
                     <a href={`mailto:${appDetail.contactEmail}`}>{appDetail.contactEmail}</a>
                   </dd>
                 </div>
-                <div>
-                  <dt>Địa điểm lắp đặt</dt>
-                  <dd>{appDetail.installationAddress}</dd>
-                </div>
+                {installationLocation}
               </dl>
               <details className="manager-registration">
-                {' '}
-                <summary>Phân bổ ô, phí thuê và thông tin đăng ký</summary>
+                <summary>Thông tin thuê tủ</summary>
                 <dl className="detail-info-grid">
                   <div>
                     <dt>Nhu cầu thuê</dt>
                     <dd>
                       <ApplicationRentalSummary application={appDetail} />
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>Địa chỉ đề xuất</dt>
-                    <dd>
-                      {appDetail.installationAddress}
-                      <br />
-                      <small>
-                        Tọa độ: {Number(appDetail.latitude).toFixed(6)},{' '}
-                        {Number(appDetail.longitude).toFixed(6)}
-                      </small>
                     </dd>
                   </div>
                   <div>
@@ -264,8 +255,7 @@ export function InstallationDetails({
             </>
           ) : (
             <>
-              {' '}
-              <h3 className="installation-section-title">Thông tin đăng ký</h3>
+              <h3 className="installation-section-title">Thông tin thuê tủ</h3>
               <dl className="detail-info-grid">
                 <div>
                   <dt>Nhu cầu thuê</dt>
@@ -285,17 +275,7 @@ export function InstallationDetails({
                     </a>
                   </dd>
                 </div>
-                <div>
-                  <dt>Địa chỉ đề xuất</dt>
-                  <dd>
-                    {appDetail.installationAddress}
-                    <br />
-                    <small>
-                      Tọa độ: {Number(appDetail.latitude).toFixed(6)},{' '}
-                      {Number(appDetail.longitude).toFixed(6)}
-                    </small>
-                  </dd>
-                </div>
+                {installationLocation}
                 <div>
                   <dt>Tài khoản nhận tiền</dt>
                   <dd>

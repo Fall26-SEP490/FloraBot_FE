@@ -169,6 +169,27 @@ test('Rental queue keeps the contact action inside its cell at supported widths'
   expect(writes).toEqual([]);
 });
 
+for (const role of ['OPERATIONS_MANAGER', 'ADMIN']) {
+  test(`Rental details show one installation address without coordinates for ${role}`, async ({
+    page,
+  }) => {
+    const writes = await setup(page, { role });
+    await page.goto(`/operations/installations?application=${application.id}`);
+    const detail = page.locator('#installation-detail');
+    const address = detail.getByText(application.installationAddress, { exact: true });
+    await expect(address).toBeVisible();
+    const title = detail.getByText('Thông tin thuê tủ', { exact: true });
+    await expect(title).toBeVisible();
+    if (role === 'OPERATIONS_MANAGER') await title.click();
+    await expect(detail.getByText('Tổng phí thuê')).toBeVisible();
+    await expect(address).toHaveCount(1);
+    await expect(detail).not.toContainText('Tọa độ');
+    await expect(detail).not.toContainText(String(application.latitude));
+    await expect(detail).not.toContainText(String(application.longitude));
+    expect(writes).toEqual([]);
+  });
+}
+
 test('Rescheduling preserves the reserved kiosk and validates the time window before POST', async ({
   page,
 }) => {
