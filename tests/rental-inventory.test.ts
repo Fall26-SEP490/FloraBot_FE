@@ -1,0 +1,85 @@
+import { describe, it, expect } from 'vitest';
+import { rentalInventory } from '../apps/web/src/features/installations/rental-inventory';
+import type { ManagerKioskRentalInventory } from '../apps/web/src/features/installations/installations.types';
+import type { Board } from '../apps/web/src/features/kiosk-rentals/rental-board.api';
+const kiosk = {
+  id: 'k1',
+  name: 'Kiosk',
+  code: 'K1',
+  status: 'OFFLINE',
+  totalSlots: 4,
+  walkInSlots: 4,
+  preorderSlots: 0,
+  rentalStatus: 'UNRENTED',
+  annualRentalPrice: null,
+  canEdit: false,
+  availableForRent: false,
+} as ManagerKioskRentalInventory;
+function board(state = 'STOCK', enabled = true): Board {
+  return {
+    types: [{ id: 'type1', name: 'Tủ 4 ô', slots: 4, fee: 20000, enabled, available: 1 }],
+    units: [{ id: 'k1', typeId: 'type1', name: 'Kiosk', code: 'K1', state, nextFee: 20000 }],
+    requests: [],
+    configured: true,
+  };
+}
+describe('Manager rental inventory uses the type stock board', () => {
+  it('joins by unit ID and shows current type fee even when legacy offer fields are empty', () => {
+    expect(rentalInventory([kiosk], board())[0]).toMatchObject({
+      rentalTypeId: 'type1',
+      rentalTypeName: 'Tủ 4 ô',
+      typeAnnualFee: 20000,
+      rentalStatus: 'STOCK',
+      typeAvailable: true,
+      canEdit: false,
+    });
+  });
+  it.each(['RESERVED', 'RENTED', 'INSPECTION', 'REPAIR', 'RETIRED'])(
+    'uses warehouse state %s',
+    (state) => {
+      expect(rentalInventory([kiosk], board(state))[0]).toMatchObject({
+        rentalStatus: state,
+        typeAvailable: false,
+      });
+    },
+  );
+  it('does not offer disabled types despite available physical stock', () => {
+    expect(rentalInventory([kiosk], board('STOCK', false))[0].typeAvailable).toBe(false);
+  });
+  it('preserves a real assigned lease or reservation over a stale stock snapshot', () => {
+    for (const status of ['RENTED', 'RESERVED'])
+      expect(rentalInventory([{ ...kiosk, rentalStatus: status }], board())[0]).toMatchObject({
+        rentalStatus: status,
+        typeAvailable: false,
+      });
+  });
+  it('does not assign types to legacy kiosks by slot count', () => {
+    expect(rentalInventory([{ ...kiosk, id: 'old' }], board())[0]).toMatchObject({
+      rentalTypeId: null,
+      typeAnnualFee: null,
+      rentalStatus: 'UNRENTED',
+    });
+  });
+  it('does not overwrite original contract or physical prices', () => {
+    const [value] = rentalInventory(
+      [{ ...kiosk, rentalStatus: 'RENTED', annualRentalPrice: 15000 }],
+      board('RENTED'),
+    );
+    expect(value.annualRentalPrice).toBe(15000);
+    expect(value.typeAnnualFee).toBe(20000);
+  });
+  it('marks a disabled typed kiosk as retired even with a stale stock board', () => {
+    expect(rentalInventory([{ ...kiosk, status: 'DISABLED' }], board())[0]).toMatchObject({
+      rentalStatus: 'RETIRED',
+      typeAvailable: false,
+    });
+  });
+  it('retains legacy values without inventing a current type quote', () => {
+    expect(rentalInventory([{ ...kiosk, annualRentalPrice: 50000 }], undefined)[0]).toMatchObject({
+      rentalTypeId: null,
+      typeAnnualFee: null,
+      annualRentalPrice: 50000,
+      typeAvailable: false,
+    });
+  });
+});

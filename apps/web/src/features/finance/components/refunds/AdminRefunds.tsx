@@ -1,3 +1,4 @@
+import '../../styles/operations-refunds.css';
 import IconActionButton from '@/shared/components/IconActionButton';
 import Select from '@/shared/components/Select';
 import { AdminFilterBar } from '@/features/portal/components/AdminUi';
@@ -18,6 +19,7 @@ import type {
   RefundBankResponse,
 } from '../../finance.types';
 import { formatFinanceDate, formatMoney } from '../../finance.utils';
+import ManualOrderRefund from './ManualOrderRefund';
 import FinancialProofs from '../FinancialProofs';
 
 type Item = AdminRefundResponse & { payerRole?: string };
@@ -55,15 +57,15 @@ const schema = z.object({
 
 function RefundDetails({ id, onNotice }: { id: string; onNotice: (message: string) => void }) {
   const query = useQuery({
-    queryKey: ['admin-refund', id],
-    queryFn: () => request<Detail>(`/admin/refunds/${id}`),
+    queryKey: ['operations-refund', id],
+    queryFn: () => request<Detail>(`/operations/refunds/${id}`),
   });
   const sellerSubmission = useQuery({
-    queryKey: ['admin-refund-seller-submission', id],
+    queryKey: ['operations-refund-seller-submission', id],
     queryFn: async () => {
       try {
         const submission = await request<SellerSubmission>(
-          `/admin/refunds/${id}/seller-submission`,
+          `/operations/refunds/${id}/seller-submission`,
         );
         if (
           !submission?.id ||
@@ -95,7 +97,7 @@ function RefundDetails({ id, onNotice }: { id: string; onNotice: (message: strin
     setError('');
     try {
       await request(
-        `/admin/refunds/${id}/seller-submission/reject`,
+        `/operations/refunds/${id}/seller-submission/reject`,
         { reason: rejectReason.trim() },
         true,
         'POST',
@@ -104,9 +106,9 @@ function RefundDetails({ id, onNotice }: { id: string; onNotice: (message: strin
       setRejectOpen(false);
       onNotice('Đã từ chối chứng từ hoàn tiền của shop để shop bổ sung lại.');
       await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ['admin-refund-seller-submission', id] }),
-        queryClient.invalidateQueries({ queryKey: ['admin-refund', id] }),
-        queryClient.invalidateQueries({ queryKey: ['admin-refunds'] }),
+        queryClient.invalidateQueries({ queryKey: ['operations-refund-seller-submission', id] }),
+        queryClient.invalidateQueries({ queryKey: ['operations-refund', id] }),
+        queryClient.invalidateQueries({ queryKey: ['operations-refunds'] }),
       ]);
     } catch (cause) {
       setError(cause instanceof ApiError ? cause.message : 'Chưa từ chối được chứng từ hoàn tiền.');
@@ -164,7 +166,7 @@ function RefundDetails({ id, onNotice }: { id: string; onNotice: (message: strin
     setError('');
     const generation = ++epoch.current;
     try {
-      const value = await request<Bank>(`/admin/refunds/${id}/bank-details`, {});
+      const value = await request<Bank>(`/operations/refunds/${id}/bank-details`, {});
       if (mounted.current && generation === epoch.current && !document.hidden) setBank(value);
     } catch (cause) {
       if (mounted.current && generation === epoch.current)
@@ -202,21 +204,21 @@ function RefundDetails({ id, onNotice }: { id: string; onNotice: (message: strin
     setError('');
     try {
       if (action === 'approve')
-        await request('/admin/flows/approve_refund', {
+        await request('/operations/flows/approve_refund', {
           p_refund: id,
         } satisfies ApproveRefundRequest);
       else
-        await request('/admin/flows/confirm_refund', {
+        await request('/operations/flows/confirm_refund', {
           p_refund: id,
           p_proof_url: sellerSubmission.data ? '' : form.getValues('proof'),
         } satisfies ConfirmRefundRequest);
       onNotice(
         action === 'approve'
           ? query.data.refund.payerRole === 'SELLER'
-            ? 'Đã duyệt khoản hoàn. Shop chuyển khoản cho khách và gửi chứng từ; admin sẽ đối chiếu.'
+            ? 'Đã duyệt khoản hoàn. Shop chuyển khoản cho khách và gửi chứng từ; quản lý sẽ đối chiếu.'
             : query.data.refund.payerRole === 'ADMIN'
-              ? 'Đã duyệt khoản hoàn giao dịch cũ. Một admin khác thực hiện chi và ghi nhận chứng từ.'
-              : 'Đã duyệt khoản hoàn. Với đơn thanh toán trực tiếp cho shop, chờ shop chuyển khoản và gửi chứng từ để admin đối chiếu.'
+              ? 'Đã duyệt khoản hoàn giao dịch cũ. Một quản lý khác thực hiện chi và ghi nhận chứng từ.'
+              : 'Đã duyệt khoản hoàn. Với đơn thanh toán trực tiếp cho shop, chờ shop chuyển khoản và gửi chứng từ để quản lý đối chiếu.'
           : sellerSubmission.data
             ? 'Đã xác nhận khoản hoàn do shop chuyển khoản.'
             : 'Đã ghi nhận chi hoàn và cập nhật sổ cái.',
@@ -237,8 +239,8 @@ function RefundDetails({ id, onNotice }: { id: string; onNotice: (message: strin
       setBank(null);
       setReview(false);
       await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ['admin-refunds'] }),
-        queryClient.invalidateQueries({ queryKey: ['admin-refund', id] }),
+        queryClient.invalidateQueries({ queryKey: ['operations-refunds'] }),
+        queryClient.invalidateQueries({ queryKey: ['operations-refund', id] }),
         queryClient.invalidateQueries({ queryKey: ['admin-complaints'] }),
       ]);
       sending.current = false;
@@ -290,13 +292,13 @@ function RefundDetails({ id, onNotice }: { id: string; onNotice: (message: strin
               </p>
               {sellerSubmission.data.evidenceAttachmentId && (
                 <a
-                  href={`/api/admin/evidence/${sellerSubmission.data.evidenceAttachmentId}`}
+                  href={`/api/operations/refunds/evidence/${sellerSubmission.data.evidenceAttachmentId}`}
                   target="_blank"
                   rel="noopener noreferrer"
                 >
                   {/* The authenticated endpoint streams the verified original image. */}
                   <img
-                    src={`/api/admin/evidence/${sellerSubmission.data.evidenceAttachmentId}`}
+                    src={`/api/operations/refunds/evidence/${sellerSubmission.data.evidenceAttachmentId}`}
                     alt="Ảnh chứng từ chuyển khoản do shop gửi"
                     style={{
                       display: 'block',
@@ -326,9 +328,9 @@ function RefundDetails({ id, onNotice }: { id: string; onNotice: (message: strin
                   <strong>Shop chuyển khoản hoàn tiền cho khách</strong>
                   <p>
                     {data.canApprove
-                      ? 'Admin duyệt yêu cầu, shop chuyển khoản và gửi chứng từ, sau đó admin đối chiếu để hoàn tất.'
+                      ? 'Quản lý vận hành duyệt yêu cầu, shop chuyển khoản và gửi chứng từ, sau đó quản lý đối chiếu để hoàn tất.'
                       : sellerSubmission.data?.status === 'PENDING_REVIEW'
-                        ? 'Shop đã gửi chứng từ. Admin cần đối chiếu giao dịch để hoàn tất.'
+                        ? 'Shop đã gửi chứng từ. Quản lý cần đối chiếu giao dịch để hoàn tất.'
                         : sellerSubmission.data?.status === 'REJECTED'
                           ? 'Chứng từ đã bị từ chối. Shop cần kiểm tra lý do và gửi bổ sung tại mục Hoàn tiền trực tiếp.'
                           : 'Đã duyệt yêu cầu. Chờ shop mở Hoàn tiền trực tiếp, chuyển khoản cho khách và gửi chứng từ.'}
@@ -338,7 +340,7 @@ function RefundDetails({ id, onNotice }: { id: string; onNotice: (message: strin
               {!sellerFunded && !adminFunded && (
                 <p className="status-notice notice-info">
                   Với đơn thanh toán trực tiếp cho shop, shop chuyển khoản cho khách tại mục Hoàn
-                  tiền trực tiếp và gửi chứng từ. Admin đối chiếu sau khi shop gửi chứng từ.
+                  tiền trực tiếp và gửi chứng từ. Quản lý đối chiếu sau khi shop gửi chứng từ.
                 </p>
               )}
               {adminFunded &&
@@ -346,13 +348,13 @@ function RefundDetails({ id, onNotice }: { id: string; onNotice: (message: strin
                 !data.canAccessBank &&
                 data.bankStatus === 'READY' && (
                   <p>
-                    Khoản hoàn đã được duyệt. Cần admin khác người duyệt thực hiện bước tiếp theo.
+                    Khoản hoàn đã được duyệt. Cần quản lý khác người duyệt thực hiện bước tiếp theo.
                   </p>
                 )}
               {adminFunded && (
                 <p>
-                  Giao dịch cũ do nền tảng nhận tiền. Một admin khác người duyệt chuyển khoản và ghi
-                  nhận chứng từ.
+                  Giao dịch cũ do nền tảng nhận tiền. Một quản lý khác người duyệt chuyển khoản và
+                  ghi nhận chứng từ.
                 </p>
               )}
               {!uncertain && (
@@ -471,7 +473,7 @@ function RefundDetails({ id, onNotice }: { id: string; onNotice: (message: strin
                             render={({ field, fieldState }) => (
                               <EvidenceUpload
                                 id={`refund-proof-${id}`}
-                                endpoint={`/api/admin/evidence/confirm_refund/${id}`}
+                                endpoint={`/api/operations/refunds/${id}/evidence/upload`}
                                 inputRef={field.ref}
                                 onReference={field.onChange}
                                 error={fieldState.error?.message}
@@ -508,10 +510,10 @@ function RefundDetails({ id, onNotice }: { id: string; onNotice: (message: strin
                           <p>
                             {action === 'approve'
                               ? sellerFunded
-                                ? 'Sau khi duyệt, shop chuyển khoản cho khách và gửi chứng từ. Admin đối chiếu để hoàn tất.'
+                                ? 'Sau khi duyệt, shop chuyển khoản cho khách và gửi chứng từ. Quản lý đối chiếu để hoàn tất.'
                                 : adminFunded
-                                  ? 'Sau khi duyệt, một admin khác chuyển khoản và ghi nhận chứng từ cho giao dịch cũ.'
-                                  : 'Duyệt yêu cầu để shop tiếp tục hoàn tiền trực tiếp. Chứng từ shop gửi sẽ được admin đối chiếu.'
+                                  ? 'Sau khi duyệt, một quản lý khác chuyển khoản và ghi nhận chứng từ cho giao dịch cũ.'
+                                  : 'Duyệt yêu cầu để shop tiếp tục hoàn tiền trực tiếp. Chứng từ shop gửi sẽ được quản lý đối chiếu.'
                               : sellerSubmission.data
                                 ? 'Chỉ xác nhận sau khi đã đối chiếu giao dịch và chứng từ shop gửi. Thao tác này không chi tiền từ FloraBot.'
                                 : 'Chỉ xác nhận khi giao dịch ngân hàng đã hoàn tất. Thao tác này cập nhật sổ cái và trạng thái khoản hoàn.'}
@@ -629,7 +631,7 @@ function RefundItem({ item, onNotice }: { item: Item; onNotice: (message: string
           </span>
           <span className="status-pill">
             {item.status === 'PENDING' && item.requiresApproval
-              ? 'Cần Admin duyệt'
+              ? 'Cần Quản lý vận hành duyệt'
               : item.status === 'PENDING' && item.payerRole === 'SELLER'
                 ? 'Đã duyệt · shop phụ trách hoàn'
                 : REFUND_STATUS_NAMES[item.status] || item.status}
@@ -654,16 +656,17 @@ export default function AdminRefunds() {
     if (notice) noticeRef.current?.focus();
   }, [notice]);
   const queue = useQuery({
-    queryKey: ['admin-refunds', status, page],
-    queryFn: () => request<Queue>(`/admin/refunds?status=${status}&page=${page}`),
+    queryKey: ['operations-refunds', status, page],
+    queryFn: () => request<Queue>(`/operations/refunds?status=${status}&page=${page}`),
   });
   return (
     <section className="admin-refunds" aria-labelledby="refunds-title">
       <h2 id="refunds-title">Hoàn tiền cho khách</h2>
       <p>
-        Admin duyệt yêu cầu và đối chiếu chứng từ. Shop chuyển khoản cho đơn nhận tiền trực tiếp qua
-        PayOS.
+        Quản lý vận hành duyệt yêu cầu và đối chiếu chứng từ. Shop chuyển khoản cho đơn nhận tiền
+        trực tiếp qua PayOS.
       </p>
+      <ManualOrderRefund />
       <AdminFilterBar
         actions={
           <>
@@ -672,7 +675,7 @@ export default function AdminRefunds() {
               disabled={queue.isFetching}
               onClick={() => {
                 setPage(1);
-                void queryClient.invalidateQueries({ queryKey: ['admin-refunds'] });
+                void queryClient.invalidateQueries({ queryKey: ['operations-refunds'] });
               }}
             >
               Cập nhật khoản hoàn

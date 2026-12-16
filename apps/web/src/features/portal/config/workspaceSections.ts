@@ -30,16 +30,6 @@ export const workspaceSections = {
       'Theo dõi từng kiosk, gán shop và phân công người phụ trách vận hành.',
     ],
     ['complaints', 'Phản ánh', 'Xem bằng chứng và xử lý phản ánh của khách.'],
-    [
-      'refunds',
-      'Hoàn tiền cho khách',
-      'Duyệt khoản hoàn và đối chiếu chứng từ chuyển khoản của shop.',
-    ],
-    [
-      'kiosk-refunds',
-      'Hoàn tiền thuê kiosk',
-      'Kiểm tra và xử lý hoàn tiền đơn đăng ký thuê kiosk hàng năm.',
-    ],
     ['reconciliation', 'Đối soát', 'Kiểm tra giao dịch và kết quả đối soát.'],
     [
       'payment-channels',
@@ -94,6 +84,8 @@ export const workspaceSections = {
     ['terminations', 'Chấm dứt thuê kiosk', 'Gửi yêu cầu chấm dứt và theo dõi tiến độ bàn giao.'],
   ],
   OPERATIONS_MANAGER: [
+    ['refunds', 'Hoàn tiền đơn hàng', 'Duyệt khoản hoàn và xác nhận chứng từ chuyển khoản.'],
+    ['kiosk-refunds', 'Hoàn phí thuê kiosk', 'Xử lý hoàn phí thuê tủ và chứng từ chi trả.'],
     ['kiosks', 'Danh sách tủ', 'Tra cứu tình trạng cho thuê và kết nối của từng kiosk.'],
     ['sellers', 'Quản lý shop hoa', 'Thông tin shop, tài khoản chủ shop và lịch sử trạng thái.'],
     [

@@ -4,6 +4,7 @@ import {
   CalendarDays,
   Boxes,
   Archive,
+  Banknote,
   Wrench,
   RotateCcw,
   UserRoundCog,
@@ -27,6 +28,13 @@ const groups = [
     items: [
       { key: 'tasks', title: 'Sự cố & công việc', icon: Wrench },
       { key: 'maintenance-recovery', title: 'Khôi phục phiên thao tác', icon: RotateCcw },
+    ],
+  },
+  {
+    title: 'Hoàn tiền',
+    items: [
+      { key: 'refunds', title: 'Hoàn tiền đơn hàng', icon: Banknote },
+      { key: 'kiosk-refunds', title: 'Hoàn phí thuê kiosk', icon: Banknote },
     ],
   },
   {

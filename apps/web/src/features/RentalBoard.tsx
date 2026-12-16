@@ -1,62 +1,31 @@
 'use client';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
+import { rentalBoardQuery, rentalStateLabels, type Plan } from './kiosk-rentals/rental-board.api';
 import { request, queryClient } from '@/shared/lib/api';
 import './rental-board.css';
+import { RentalApprovalLocation } from './kiosk-onboarding/components/RentalApprovalLocation';
 
-type Plan = {
-  id: string;
-  name: string;
-  slots: number;
-  fee: number;
-  available: number;
-  enabled: boolean;
-  image?: string;
-  description?: string;
-};
-type Unit = { id: string; name: string; code: string; typeId: string; state: string };
-type Booking = {
-  id: string;
-  shop: string;
-  typeId: string;
-  typeName: string;
-  name: string;
-  phone: string;
-  address: string;
-  note: string;
-  walk: number;
-  state: string;
-  reason: string;
-  status: string;
-  deadline: string;
-};
-type Board = { types: Plan[]; units: Unit[]; requests: Booking[]; configured: boolean };
-const labels: Record<string, string> = {
-  STOCK: 'Trong kho',
-  RESERVED: 'Đã giữ',
-  RENTED: 'Đang thuê',
-  REPAIR: 'Bảo trì',
-  INSPECTION: 'Chờ kiểm tra',
-  RETIRED: 'Ngừng dùng',
-};
+const labels = rentalStateLabels;
 const price = (n: number) => n.toLocaleString('vi-VN') + ' đ';
 const path = '/kiosk-rentals';
 export default function RentalBoard({
   role,
   actor,
-  children,
+  onCreate,
+  view = 'all',
 }: {
+  view?: 'all' | 'types' | 'requests';
   role: string;
   actor: string;
   children?: ReactNode;
+  onCreate?: (typeId?: string) => void;
 }) {
   const manage = role === 'OPERATIONS_MANAGER',
     office = manage || role === 'ADMIN';
   const key = ['rental-board', actor];
   const data = useQuery({
-    queryKey: key,
-    queryFn: () => request<Board>(path),
-    refetchInterval: 30000,
+    ...rentalBoardQuery(actor),
   });
   const [notice, setNotice] = useState('');
   const save = useMutation({
@@ -66,9 +35,15 @@ export default function RentalBoard({
         body.action === 'request' ? 'Đã gửi hồ sơ. Chỉ thanh toán khi được duyệt.' : 'Đã cập nhật.',
       );
       await Promise.all(
-        [key, ['current-kiosk-application'], ['seller-kiosks'], ['kiosk-rental-offers']].map(
-          (queryKey) => queryClient.invalidateQueries({ queryKey }),
-        ),
+        [
+          key,
+          ['current-kiosk-application'],
+          ['seller-kiosks'],
+          ['kiosk-rental-offers'],
+          ['operations-kiosk-applications'],
+          ['available-kiosks-inventory'],
+          ['rental-deadline'],
+        ].map((queryKey) => queryClient.invalidateQueries({ queryKey })),
       );
     },
     onError: (error) => {
@@ -82,6 +57,8 @@ export default function RentalBoard({
       e.preventDefault();
       if (save.isPending) return;
       const fields = Object.fromEntries(new FormData(e.currentTarget));
+      const selectedAction = action || String(fields.action || '');
+      if (selectedAction === 'approve' && (!fields.lat || !fields.lng)) return;
       if (
         ['approve', 'RETIRED', 'cancel', 'STOCK', 'add', 'REPAIR', 'reject', 'type'].includes(
           action,
@@ -100,16 +77,20 @@ export default function RentalBoard({
       const form = e.currentTarget;
       setNotice('');
       save.mutate(
-        { ...fields, ...extra, id, action },
+        { ...fields, ...extra, id, action: selectedAction },
         {
           onSuccess: () => {
-            if (action === 'add' || (action === 'type' && !id)) form.reset();
+            if (action === 'add' || (action === 'type' && !id)) {
+              form.reset();
+              const details = form.closest('details');
+              if (details) details.open = false;
+            }
           },
         },
       );
     };
   if (data.isPending) return <p>Đang kiểm tra kho tủ…</p>;
-  if (!data.data?.types && children && !data.isError) return <>{children}</>;
+
   if (!data.data?.types)
     return (
       <div>
@@ -158,7 +139,7 @@ export default function RentalBoard({
     </>
   );
   return (
-    <section className="rent-board">
+    <section className="rent-board" aria-label={office ? 'Kho và giá thuê' : 'Chọn loại tủ thuê'}>
       <header>
         <h2>{office ? 'Kho và giá thuê' : 'Thuê theo loại tủ'}</h2>
         <button
@@ -172,12 +153,21 @@ export default function RentalBoard({
         </button>
       </header>
       {notice && <p role="status">{notice}</p>}
-      <fieldset disabled={save.isPending}>
-        {office && (
+      {manage && view === 'all' && (
+        <p className="rental-stock-guide">
+          Dùng Tạo kiosk mới để chọn loại tủ và nhập số lượng vào kho. Địa chỉ và cách chia ô được
+          chốt khi duyệt thuê.
+        </p>
+      )}
+      <fieldset disabled={save.isPending || data.isFetching}>
+        {office && !onCreate && (
           <details>
             <summary>＋ Thêm loại tủ</summary>
             <form onSubmit={submit('type')}>{planFields()}</form>
           </details>
+        )}
+        {manage && view !== 'requests' && types.length === 0 && (
+          <p>Chưa có loại tủ. Bấm Tạo kiosk mới để khai báo loại và nhập kho.</p>
         )}
         {!office && requests[0]?.state === 'REJECTED' && (
           <p>Hồ sơ trước bị từ chối. {requests[0].reason}</p>
@@ -185,7 +175,7 @@ export default function RentalBoard({
         {!office && requests[0]?.state === 'EXPIRED' && (
           <p>Đã hết thời gian giữ tủ. Bạn có thể đăng ký lại.</p>
         )}
-        {waiting.map((r) => {
+        {(view === 'types' ? [] : waiting).map((r) => {
           const t = types.find((p) => p.id === r.typeId);
           const stock = units.filter((k) => k.typeId === r.typeId && k.state === 'STOCK');
           return (
@@ -217,30 +207,7 @@ export default function RentalBoard({
                             ))}
                           </select>
                         </label>
-                        <label>
-                          Địa chỉ lắp đặt
-                          <input name="address" defaultValue={r.address} required />
-                        </label>
-                        <label>
-                          Khu vực
-                          <input name="region" required />
-                        </label>
-                        <label>
-                          Vĩ độ
-                          <input type="number" name="lat" step="any" min="-90" max="90" required />
-                        </label>
-                        <label>
-                          Kinh độ
-                          <input
-                            type="number"
-                            name="lng"
-                            step="any"
-                            min="-180"
-                            max="180"
-                            required
-                          />
-                        </label>
-                        <button>Duyệt · {price(t.fee)} / năm</button>
+                        <RentalApprovalLocation address={r.address} fee={t.fee} />
                       </form>
                     ) : (
                       <p>Chưa có tủ có thể cấp.</p>
@@ -266,18 +233,30 @@ export default function RentalBoard({
             </article>
           );
         })}
+        {view === 'requests' && !waiting.length && <p>Không có yêu cầu thuê đang chờ duyệt.</p>}
         {!office && configured && !waiting.length && (
           <p>
             Chọn loại tủ và gửi địa chỉ mong muốn. Khi được duyệt, bạn có 24 giờ để thanh toán theo
             giá đã chốt.
           </p>
         )}
-        {(office || !waiting.length) && (
+        {!office &&
+          requests
+            .filter((r) => r.state === 'APPROVED' && r.status === 'AWAITING_PAYMENT')
+            .map((r) => (
+              <p key={r.id}>
+                Đã duyệt thuê {r.typeName}. <a href="/thue-kiosk">Mở hồ sơ để thanh toán</a>
+                {r.deadline && (
+                  <> · Hạn thanh toán {new Date(r.deadline).toLocaleString('vi-VN')}</>
+                )}
+              </p>
+            ))}
+        {view !== 'requests' && (office || !waiting.length) && (
           <div className="rent-plans">
             {types.map((p) => {
               const list = units.filter((k) => k.typeId === p.id);
               return (
-                <article key={p.id}>
+                <article key={p.id} id={`rental-type-${p.id}`}>
                   {p.image?.startsWith('https://') && (
                     <div
                       className="rent-photo"
@@ -304,68 +283,76 @@ export default function RentalBoard({
                           {planFields(p)}
                         </form>
                       </details>
-                      {manage && (
+                      {manage &&
+                        view === 'all' &&
+                        (onCreate ? (
+                          <button type="button" onClick={() => onCreate(p.id)}>
+                            Nhập kho
+                          </button>
+                        ) : (
+                          <details>
+                            <summary>＋ Nhập kho</summary>
+                            <form onSubmit={submit('add', p.id)}>
+                              <label>
+                                Số tủ mới
+                                <input type="number" min="1" max="50" name="count" required />
+                              </label>
+                              <button>Nhập kho</button>
+                            </form>
+                          </details>
+                        ))}
+                      {view === 'all' && (
                         <details>
-                          <summary>＋ Nhập kho</summary>
-                          <form onSubmit={submit('add', p.id)}>
-                            <label>
-                              Số tủ mới
-                              <input type="number" min="1" max="50" name="count" required />
-                            </label>
-                            <button>Nhập kho</button>
-                          </form>
+                          <summary>Danh sách tủ ({list.length})</summary>
+                          {Object.entries(labels).map(([state, title]) => {
+                            const group = list.filter((k) => k.state === state);
+                            return group.length ? (
+                              <details key={state}>
+                                <summary>
+                                  {title} ({group.length})
+                                </summary>
+                                {group.map((k) => (
+                                  <div key={k.id}>
+                                    {k.code} · {k.name}
+                                    {manage &&
+                                      ['STOCK', 'INSPECTION', 'REPAIR'].includes(k.state) && (
+                                        <form
+                                          onSubmit={(e) => {
+                                            const action = new FormData(e.currentTarget).get(
+                                              'action',
+                                            );
+                                            submit(String(action), k.id)(e);
+                                          }}
+                                        >
+                                          <select
+                                            aria-label="Thao tác"
+                                            name="action"
+                                            required
+                                            defaultValue=""
+                                          >
+                                            <option value="">Chọn thao tác</option>
+                                            {['STOCK', 'REPAIR', 'RETIRED']
+                                              .filter((v) => v !== k.state)
+                                              .map((v) => (
+                                                <option key={v} value={v}>
+                                                  {v === 'STOCK'
+                                                    ? 'Kiểm tra đạt, nhập kho'
+                                                    : labels[v]}
+                                                </option>
+                                              ))}
+                                          </select>
+                                          <button>Lưu</button>
+                                        </form>
+                                      )}
+                                  </div>
+                                ))}
+                              </details>
+                            ) : null;
+                          })}
                         </details>
                       )}
-                      <details>
-                        <summary>Danh sách tủ ({list.length})</summary>
-                        {Object.entries(labels).map(([state, title]) => {
-                          const group = list.filter((k) => k.state === state);
-                          return group.length ? (
-                            <details key={state}>
-                              <summary>
-                                {title} ({group.length})
-                              </summary>
-                              {group.map((k) => (
-                                <div key={k.id}>
-                                  {k.code} · {k.name}
-                                  {manage &&
-                                    ['STOCK', 'INSPECTION', 'REPAIR'].includes(k.state) && (
-                                      <form
-                                        onSubmit={(e) => {
-                                          const action = new FormData(e.currentTarget).get(
-                                            'action',
-                                          );
-                                          submit(String(action), k.id)(e);
-                                        }}
-                                      >
-                                        <select
-                                          aria-label="Thao tác"
-                                          name="action"
-                                          required
-                                          defaultValue=""
-                                        >
-                                          <option value="">Chọn thao tác</option>
-                                          {['STOCK', 'REPAIR', 'RETIRED']
-                                            .filter((v) => v !== k.state)
-                                            .map((v) => (
-                                              <option key={v} value={v}>
-                                                {v === 'STOCK'
-                                                  ? 'Kiểm tra đạt, nhập kho'
-                                                  : labels[v]}
-                                              </option>
-                                            ))}
-                                        </select>
-                                        <button>Lưu</button>
-                                      </form>
-                                    )}
-                                </div>
-                              ))}
-                            </details>
-                          ) : null;
-                        })}
-                      </details>
                     </>
-                  ) : p.available ? (
+                  ) : p.enabled && p.available > 0 ? (
                     <details>
                       <summary>Đăng ký thuê</summary>
                       <form onSubmit={submit('request', p.id)}>
@@ -419,22 +406,8 @@ export default function RentalBoard({
             })}
           </div>
         )}
-        {role === 'SELLER' && units.length > 0 && (
-          <details>
-            <summary>Đổi tên tủ đang thuê</summary>
-            {units.map((k) => (
-              <form key={k.id} onSubmit={submit('rename', k.id)}>
-                <label>
-                  {k.code}
-                  <input name="name" defaultValue={k.name} required maxLength={100} />
-                </label>
-                <button>Lưu tên</button>
-              </form>
-            ))}
-          </details>
-        )}
       </fieldset>
-      {!office && !configured && !waiting.length && children}
+      {!office && !configured && <p>Chưa có loại tủ cho thuê. Vui lòng quay lại sau.</p>}
     </section>
   );
 }

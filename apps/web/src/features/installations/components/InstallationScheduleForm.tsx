@@ -57,11 +57,8 @@ export function InstallationScheduleForm({
       <div className="installation-schedule-header">
         <h3>Xếp lịch lắp đặt</h3>
         {appDetail.status === 'CONFIRMED' && !reservedKioskId && (
-          <Link
-            className="button button-outline"
-            href={`/operations/kiosks?application=${encodeURIComponent(appDetail.id)}`}
-          >
-            Chuẩn bị tủ trong Danh sách tủ
+          <Link className="button button-outline" href="/operations/kiosks">
+            Xem tủ trong kho
           </Link>
         )}
       </div>

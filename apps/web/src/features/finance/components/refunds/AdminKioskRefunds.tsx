@@ -55,7 +55,7 @@ function RefundDetailCard({
   const transferRefInputId = useId();
 
   const approveMutation = useMutation({
-    mutationFn: (id: string) => request(`/admin/kiosk-applications/${id}/refund/approve`, {}),
+    mutationFn: (id: string) => request(`/operations/kiosk-applications/${id}/refund/approve`, {}),
     onSuccess: () => {
       setActionSuccess(
         'Đã phê duyệt hoàn tiền (Bước 1). Bạn có thể chuyển khoản và xác nhận chi trả (Bước 2).',
@@ -73,7 +73,7 @@ function RefundDetailCard({
     setActionError(null);
     try {
       const res = await request<KioskRefundBankResponse>(
-        `/admin/kiosk-applications/${selectedRefund.id}/refund/bank-details`,
+        `/operations/kiosk-applications/${selectedRefund.id}/refund/bank-details`,
         {},
       );
       setRevealedBank(res);
@@ -112,7 +112,7 @@ function RefundDetailCard({
 
     try {
       const res = await fetch(
-        `/api/admin/kiosk-applications/${selectedRefund.id}/refund/evidence/upload`,
+        `/api/operations/kiosk-applications/${selectedRefund.id}/refund/evidence/upload`,
         {
           method: 'POST',
           credentials: 'include',
@@ -160,7 +160,10 @@ function RefundDetailCard({
       reference,
       evidenceReference,
     }: { id: string } & ConfirmKioskRefundRequest) =>
-      request(`/admin/kiosk-applications/${id}/refund/confirm`, { reference, evidenceReference }),
+      request(`/operations/kiosk-applications/${id}/refund/confirm`, {
+        reference,
+        evidenceReference,
+      }),
     onSuccess: () => {
       setActionError(null);
       setTransferRef('');
@@ -178,7 +181,7 @@ function RefundDetailCard({
           msg.includes('trách nhiệm')
         ) {
           setActionError(
-            'Quy định đối soát hai bước: Người duyệt lệnh không được đồng thời là người xác nhận chi trả.',
+            'Quyền hoặc trạng thái khoản hoàn đã thay đổi. Tải lại hồ sơ để kiểm tra.',
           );
         } else {
           setActionError(err.message);
@@ -261,7 +264,7 @@ function RefundDetailCard({
             <h3>Bước 1: Phê duyệt hoàn tiền</h3>
             {isApproved ? (
               <p>
-                Đã phê duyệt bởi Quản trị viên{' '}
+                Đã phê duyệt bởi Quản lý vận hành{' '}
                 <code>{selectedRefund.refundApprovedBy?.slice(0, 8)}</code>
               </p>
             ) : missingDestination ? (
@@ -504,15 +507,15 @@ export default function AdminKioskRefunds({ session }: AdminKioskRefundsProps) {
 
   const refundsQuery = useQuery({
     ...liveListOptions(!selectedRefundId),
-    queryKey: ['admin-kiosk-refunds', session.id],
-    queryFn: () => request<AdminKioskRefundSummary[]>('/admin/kiosk-applications/refunds'),
+    queryKey: ['operations-kiosk-refunds', session.id],
+    queryFn: () => request<AdminKioskRefundSummary[]>('/operations/kiosk-applications/refunds'),
   });
 
   const refunds = refundsQuery.data || [];
   const selectedRefund = refunds.find((r) => r.id === selectedRefundId) || null;
 
   const invalidate = () => {
-    void queryClient.invalidateQueries({ queryKey: ['admin-kiosk-refunds', session.id] });
+    void queryClient.invalidateQueries({ queryKey: ['operations-kiosk-refunds', session.id] });
   };
 
   return (

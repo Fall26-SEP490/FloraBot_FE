@@ -1,5 +1,7 @@
 'use client';
 
+import { rentalBoardQuery, rentalStateLabels } from '../../kiosk-rentals/rental-board.api';
+import { rentalInventory } from '../rental-inventory';
 import RentalBoard from '@/features/RentalBoard';
 import { TablePagination } from '@/shared/components/DataTable';
 import { pageRange } from '@/shared/pagination';
@@ -9,23 +11,15 @@ import WorkspaceTable from '@/features/portal/components/WorkspaceTable';
 import { liveListOptions } from '@/shared/lib/live-list';
 import Select from '@/shared/components/Select';
 import { useCallback, useMemo, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import Link from 'next/link';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { Boxes, Button, Search } from '@florabot/ui';
 import { queryClient, request, type Session } from '@/shared/lib/api';
 import { Modal } from '../../../shared/components/Modal';
 import { rentalMoney } from '../../kiosk-pricing/kiosk-pricing';
-import type {
-  EnrollKioskResponse,
-  KioskApplicationDetailResponse,
-  ManagerKioskRentalInventory,
-  ProvisionedKeyInfo,
-} from '../installations.types';
+import type { ManagerKioskRentalInventory } from '../installations.types';
+import { CreateKioskStockModal } from './CreateKioskStockModal';
 import { DeleteKioskModal } from './DeleteKioskModal';
 import { EditKioskModal } from './EditKioskModal';
-import { EnrollKioskModal } from './EnrollKioskModal';
-import { ProvisionedKeyModal } from './ProvisionedKeyModal';
 import { FlowerPresencePanel } from '../../kiosk-management/FlowerPresencePanel';
 import { Esp32ConfigurationPanel } from '../../kiosk-management/Esp32ConfigurationPanel';
 import '../styles/installation-ui.css';
@@ -34,12 +28,10 @@ import '../../../shared/styles/kiosk-shared.css';
 const pageSize = 10;
 
 const rentalStatusLabels: Record<string, string> = {
+  ...rentalStateLabels,
   UNRENTED: 'Chưa cho thuê',
-  RESERVED: 'Đang giữ chỗ',
-  RENTED: 'Đã cho thuê',
   ARCHIVED: 'Đã lưu trữ',
 };
-
 const deviceStatusLabels: Record<string, string> = {
   ONLINE: 'Đang kết nối',
   OFFLINE: 'Ngoại tuyến',
@@ -48,41 +40,14 @@ const deviceStatusLabels: Record<string, string> = {
 };
 
 export default function OperationsKioskInventory({ session }: { session: Session }) {
-  const params = useSearchParams();
-  const router = useRouter();
-  const applicationId = params.get('application');
-  const [createOpen, setCreateOpen] = useState(Boolean(applicationId));
-  const [created, setCreated] = useState<{ id: string; applicationId: string | null } | null>(null);
-  const [provisionedKey, setProvisionedKey] = useState<ProvisionedKeyInfo | null>(null);
+  const [managementView, setManagementView] = useState<'types' | 'requests' | null>(null);
+  const [createTypeId, setCreateTypeId] = useState<string | null>(null);
   const [selectedKiosk, setSelectedKiosk] = useState<ManagerKioskRentalInventory | null>(null);
   const [editTarget, setEditTarget] = useState<ManagerKioskRentalInventory | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<ManagerKioskRentalInventory | null>(null);
   const [inventoryNotice, setInventoryNotice] = useState('');
   const isManager = session.role === 'OPERATIONS_MANAGER';
-  const linkedApplication = useQuery({
-    queryKey: ['operations-kiosk-application-detail', session.id, applicationId],
-    queryFn: () =>
-      request<KioskApplicationDetailResponse>(
-        `/operations/kiosk-applications/${encodeURIComponent(applicationId ?? '')}`,
-      ),
-    enabled: isManager && createOpen && !!applicationId,
-  });
-  const application = linkedApplication.data?.application;
-  const canCreateForApplication =
-    application?.status === 'CONFIRMED' && !application.assignedKioskId;
-
-  const closeCreate = () => {
-    setCreateOpen(false);
-    if (applicationId) router.replace('/operations/kiosks', { scroll: false });
-  };
-
-  const handleCreated = (kiosk: EnrollKioskResponse) => {
-    closeCreate();
-    setCreated({ id: kiosk.id, applicationId });
-    setInventoryNotice(`Đã tạo tủ ${kiosk.code} (${kiosk.name}).`);
-    if (kiosk.apiKey)
-      setProvisionedKey({ kioskId: kiosk.id, code: kiosk.code, apiKey: kiosk.apiKey });
-  };
+  const rentalQuery = useQuery({ ...rentalBoardQuery(session.id), enabled: isManager });
   const cancelDelete = useCallback(() => setDeleteTarget(null), []);
   const removeFromInventory = async (id: string) => {
     for (const key of ['available-kiosks-inventory', 'eligible-kiosks']) {
@@ -94,6 +59,7 @@ export default function OperationsKioskInventory({ session }: { session: Session
       void queryClient.invalidateQueries({ queryKey });
     }
     void queryClient.invalidateQueries({ queryKey: ['kiosk-rental-offers'] });
+    void queryClient.invalidateQueries({ queryKey: ['rental-board', session.id] });
   };
   const handleDeleted = async (kiosk: ManagerKioskRentalInventory) => {
     await removeFromInventory(kiosk.id);
@@ -107,7 +73,7 @@ export default function OperationsKioskInventory({ session }: { session: Session
   const [searchTerm, setSearchTerm] = useState('');
   const [page, setPage] = useState(1);
   const kiosksQuery = useQuery({
-    ...liveListOptions(!deleteTarget && !selectedKiosk && !editTarget && !createOpen),
+    ...liveListOptions(!deleteTarget && !selectedKiosk && !editTarget && createTypeId === null),
     queryKey: ['available-kiosks-inventory', session.id, 'all'],
     queryFn: () =>
       request<ManagerKioskRentalInventory[]>(
@@ -120,23 +86,12 @@ export default function OperationsKioskInventory({ session }: { session: Session
       queryClient.invalidateQueries({ queryKey: ['available-kiosks-inventory', session.id] }),
       queryClient.invalidateQueries({ queryKey: ['eligible-kiosks', session.id] }),
       queryClient.invalidateQueries({ queryKey: ['kiosk-rental-offers'] }),
+      queryClient.invalidateQueries({ queryKey: ['rental-board', session.id] }),
     ]);
   };
   const allKiosks = useMemo(
-    () =>
-      (kiosksQuery.data ?? []).map((kiosk) => ({
-        ...kiosk,
-        // Older inventory responses only report whether the active offer is rentable.
-        canEdit: kiosk.status !== 'DISABLED' && (kiosk.canEdit ?? kiosk.availableForRent === true),
-        rentalStatus:
-          kiosk.rentalStatus ??
-          (kiosk.status === 'DISABLED'
-            ? 'ARCHIVED'
-            : kiosk.availableForRent
-              ? 'UNRENTED'
-              : 'UNKNOWN'),
-      })),
-    [kiosksQuery.data],
+    () => rentalInventory(kiosksQuery.data ?? [], rentalQuery.data),
+    [kiosksQuery.data, rentalQuery.data],
   );
   const slotCounts = useMemo(
     () => Array.from(new Set(allKiosks.map((k) => Number(k.totalSlots)))).sort((a, b) => a - b),
@@ -160,34 +115,38 @@ export default function OperationsKioskInventory({ session }: { session: Session
 
   return (
     <>
-      <RentalBoard actor={session.id} role={session.role} />
       <section
         className="installation-modal installation-inventory-modal inventory-page"
         aria-label="Tra cứu kiosk"
       >
+        {rentalQuery.isError && (
+          <p role="alert" className="kiosk-field-error-banner">
+            Chưa tải được giá loại tủ và trạng thái kho.{' '}
+            <Button variant="outline" onClick={() => void rentalQuery.refetch()}>
+              Tải lại giá và kho
+            </Button>
+          </p>
+        )}
         {inventoryNotice && (
           <p role="status" className="inventory-delete-success">
             {inventoryNotice}
           </p>
         )}
-        {created && (
-          <section className="installation-modal" aria-label="Cấu hình tủ vừa tạo">
-            <Esp32ConfigurationPanel
-              key={created.id}
-              actorId={session.id}
-              scope="manager"
-              resourceId={created.id}
-              initiallyOpen
-            />
-            {created.applicationId && (
-              <Link
-                href={`/operations/installations?application=${encodeURIComponent(created.applicationId)}`}
-              >
-                Về hồ sơ lắp đặt
-              </Link>
-            )}
-          </section>
-        )}
+        <div className="inventory-toolbar">
+          <Button variant="outline" onClick={() => setManagementView('types')}>
+            Loại tủ và giá thuê
+          </Button>
+          <Button variant="outline" onClick={() => setManagementView('requests')}>
+            Yêu cầu thuê (
+            {rentalQuery.data?.requests.filter((r) => r.state === 'WAITING').length ?? 0})
+          </Button>
+          <Button onClick={() => setCreateTypeId('')}>Nhập tủ vào kho</Button>
+          <IconActionButton
+            action="reload"
+            label="Làm mới danh sách tủ"
+            onClick={() => void refreshInventory()}
+          />
+        </div>
         <div className="inventory-filters">
           <div className="kiosk-form-field">
             <label htmlFor="inventory-search">Tìm kiosk</label>
@@ -241,7 +200,6 @@ export default function OperationsKioskInventory({ session }: { session: Session
               ))}
             </Select>
           </div>
-          <Button onClick={() => setCreateOpen(true)}>Tạo kiosk mới</Button>
         </div>
         {kiosksQuery.isPending ? (
           <p role="status" className="installation-loading">
@@ -304,7 +262,16 @@ export default function OperationsKioskInventory({ session }: { session: Session
                       <td data-label="Quy mô">
                         <span className="inventory-slot-count">{kiosk.totalSlots} ô</span>
                         <small>
-                          {kiosk.walkInSlots} bán sẵn · {kiosk.preorderSlots} đặt trước
+                          {[
+                            'UNRENTED',
+                            'STOCK',
+                            'INSPECTION',
+                            'REPAIR',
+                            'ARCHIVED',
+                            'RETIRED',
+                          ].includes(kiosk.rentalStatus)
+                            ? 'Chia ô khi duyệt thuê'
+                            : `${kiosk.walkInSlots} bán sẵn · ${kiosk.preorderSlots} đặt trước`}
                         </small>
                       </td>
                       <td data-label="Giá và tình trạng cho thuê">
@@ -321,13 +288,30 @@ export default function OperationsKioskInventory({ session }: { session: Session
                           {rentalStatusLabels[kiosk.rentalStatus] ?? 'Chưa rõ'}
                         </span>
                         <small>
-                          {kiosk.annualRentalPrice
-                            ? `${rentalMoney(kiosk.annualRentalPrice)} / năm`
-                            : 'Chưa có giá'}
+                          {rentalQuery.isPending
+                            ? 'Đang tải giá loại tủ…'
+                            : rentalQuery.isError
+                              ? 'Chưa tải được giá loại tủ'
+                              : kiosk.rentalTypeId
+                                ? kiosk.typeAnnualFee != null
+                                  ? `${rentalMoney(kiosk.typeAnnualFee)} / năm · Giá loại tủ`
+                                  : 'Chưa có giá loại tủ'
+                                : kiosk.annualRentalPrice
+                                  ? `${rentalMoney(kiosk.annualRentalPrice)} / năm · Giá tủ đã lưu`
+                                  : 'Chưa gắn loại tủ'}
                         </small>
-                        {kiosk.rentalStatus === 'UNRENTED' && (
+                        {kiosk.rentalTypeName && <small>{kiosk.rentalTypeName}</small>}
+                        {kiosk.rentalTypeId &&
+                          ['RENTED', 'RESERVED'].includes(kiosk.rentalStatus) && (
+                            <small>Hồ sơ thuê giữ giá đã chốt</small>
+                          )}
+                        {kiosk.rentalStatus === 'STOCK' && (
                           <small>
-                            {kiosk.availableForRent ? 'Có thể cho thuê' : 'Chưa khả dụng'}
+                            {kiosk.typeAvailable
+                              ? 'Có thể cấp khi duyệt thuê'
+                              : kiosk.typeEnabled
+                                ? 'Chưa đủ điều kiện cấp'
+                                : 'Loại tủ tạm ngừng nhận đăng ký'}
                           </small>
                         )}
                       </td>
@@ -355,40 +339,52 @@ export default function OperationsKioskInventory({ session }: { session: Session
                         >
                           Xem
                         </Button>
-                        <Button
-                          variant="outline"
-                          aria-label={`Sửa tủ ${kiosk.code}`}
-                          disabled={!kiosk.canEdit}
-                          title={
-                            !kiosk.canEdit
-                              ? 'Tủ phải trống, chưa được giữ chỗ hoặc gán cho shop.'
-                              : undefined
-                          }
-                          onClick={() => {
-                            setInventoryNotice('');
-                            setEditTarget(kiosk);
-                          }}
-                        >
-                          Sửa
-                        </Button>
-                        <Button
-                          variant="outline"
-                          className="inventory-delete-button"
-                          aria-label={`Lưu trữ tủ ${kiosk.code}`}
-                          aria-describedby="inventory-delete-policy"
-                          disabled={kiosk.status !== 'OFFLINE'}
-                          title={
-                            kiosk.status !== 'OFFLINE'
-                              ? 'Chỉ có thể lưu trữ tủ ngoại tuyến.'
-                              : undefined
-                          }
-                          onClick={() => {
-                            setInventoryNotice('');
-                            setDeleteTarget(kiosk);
-                          }}
-                        >
-                          Lưu trữ
-                        </Button>
+                        {kiosk.rentalTypeId &&
+                          ['STOCK', 'INSPECTION', 'REPAIR'].includes(kiosk.rentalStatus) && (
+                            <StockStateAction kiosk={kiosk} onSaved={refreshInventory} />
+                          )}
+                        {kiosk.rentalTypeId ? (
+                          <Button variant="outline" onClick={() => setManagementView('types')}>
+                            Giá loại tủ
+                          </Button>
+                        ) : (
+                          <>
+                            <Button
+                              variant="outline"
+                              aria-label={`Sửa tủ ${kiosk.code}`}
+                              disabled={!kiosk.canEdit || !rentalQuery.isSuccess}
+                              title={
+                                !kiosk.canEdit
+                                  ? 'Tủ phải trống, chưa được giữ chỗ hoặc gán cho shop.'
+                                  : undefined
+                              }
+                              onClick={() => {
+                                setInventoryNotice('');
+                                setEditTarget(kiosk);
+                              }}
+                            >
+                              Sửa
+                            </Button>
+                            <Button
+                              variant="outline"
+                              className="inventory-delete-button"
+                              aria-label={`Lưu trữ tủ ${kiosk.code}`}
+                              aria-describedby="inventory-delete-policy"
+                              disabled={kiosk.status !== 'OFFLINE' || !rentalQuery.isSuccess}
+                              title={
+                                kiosk.status !== 'OFFLINE'
+                                  ? 'Chỉ có thể lưu trữ tủ ngoại tuyến.'
+                                  : undefined
+                              }
+                              onClick={() => {
+                                setInventoryNotice('');
+                                setDeleteTarget(kiosk);
+                              }}
+                            >
+                              Lưu trữ
+                            </Button>
+                          </>
+                        )}
                       </td>
                     </tr>
                   ))}
@@ -411,29 +407,36 @@ export default function OperationsKioskInventory({ session }: { session: Session
           Chỉ lưu trữ tủ OFFLINE và đủ điều kiện. Lịch sử được giữ lại.
         </p>
       </section>
-      {createOpen &&
-        (!applicationId || canCreateForApplication ? (
-          <EnrollKioskModal
-            open
-            session={session}
-            application={applicationId ? (application ?? null) : null}
-            onClose={closeCreate}
-            onSuccess={handleCreated}
+      {managementView && (
+        <Modal
+          open
+          title={managementView === 'types' ? 'Loại tủ và giá thuê' : 'Yêu cầu thuê kiosk'}
+          size="lg"
+          className="inventory-management-dialog"
+          onClose={() => setManagementView(null)}
+        >
+          <RentalBoard
+            actor={session.id}
+            role={session.role}
+            view={managementView}
+            onCreate={() => {
+              setManagementView(null);
+              setCreateTypeId('');
+            }}
           />
-        ) : (
-          <Modal open title="Hồ sơ lắp đặt" onClose={closeCreate} size="sm">
-            {linkedApplication.isPending ? (
-              <p role="status">Đang tải hồ sơ…</p>
-            ) : linkedApplication.isError ? (
-              <>
-                <p role="alert">Không tải được hồ sơ lắp đặt.</p>
-                <Button onClick={() => void linkedApplication.refetch()}>Thử lại</Button>
-              </>
-            ) : (
-              <p>Hồ sơ hiện chưa đủ điều kiện đăng ký tủ.</p>
-            )}
-          </Modal>
-        ))}
+        </Modal>
+      )}
+      {createTypeId !== null && (
+        <CreateKioskStockModal
+          actor={session.id}
+          initialTypeId={createTypeId}
+          onClose={() => setCreateTypeId(null)}
+          onCreated={() => {
+            setCreateTypeId(null);
+            setInventoryNotice('Đã tạo kiosk và nhập kho.');
+          }}
+        />
+      )}
       {selectedKiosk && (
         <Modal
           open
@@ -503,9 +506,63 @@ export default function OperationsKioskInventory({ session }: { session: Session
           }}
         />
       )}
-      {provisionedKey && (
-        <ProvisionedKeyModal info={provisionedKey} onClose={() => setProvisionedKey(null)} />
-      )}
     </>
+  );
+}
+
+function StockStateAction({
+  kiosk,
+  onSaved,
+}: {
+  kiosk: ManagerKioskRentalInventory;
+  onSaved: () => Promise<void>;
+}) {
+  const [action, setAction] = useState('');
+  const save = useMutation({
+    mutationFn: () => request('/kiosk-rentals', { action, id: kiosk.id }),
+    onSuccess: async () => {
+      setAction('');
+      await onSaved();
+    },
+  });
+  return (
+    <form
+      className="inventory-state-action"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (!action || save.isPending) return;
+        if (
+          !window.confirm(
+            action === 'STOCK'
+              ? 'Đã kiểm tra, xóa cấu hình của khách cũ và sẵn sàng cho thuê lại?'
+              : 'Xác nhận đổi trạng thái tủ ' + kiosk.code + '?',
+          )
+        )
+          return;
+        save.mutate();
+      }}
+    >
+      <Select
+        aria-label={'Đổi trạng thái tủ ' + kiosk.code}
+        value={action}
+        disabled={save.isPending}
+        onChange={(e) => setAction(e.target.value)}
+      >
+        <option value="">Đổi trạng thái kho</option>
+        {['STOCK', 'REPAIR', 'RETIRED']
+          .filter((state) => state !== kiosk.rentalStatus)
+          .map((state) => (
+            <option key={state} value={state}>
+              {rentalStateLabels[state]}
+            </option>
+          ))}
+      </Select>
+      {action && (
+        <Button type="submit" variant="outline" disabled={save.isPending}>
+          {save.isPending ? 'Đang lưu…' : 'Lưu'}
+        </Button>
+      )}
+      {save.isError && <p role="alert">{save.error.message}</p>}
+    </form>
   );
 }

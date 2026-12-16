@@ -21,10 +21,10 @@ async function setup(page: Page) {
   await page.route('**/api/**', (route) =>
     route.fulfill({ status: 501, json: { detail: 'API not mocked in this test' } }),
   );
-  await page.route('**/api/admin/refunds/*/seller-submission', (route) =>
+  await page.route('**/api/operations/refunds/*/seller-submission', (route) =>
     route.fulfill({ status: 404 }),
   );
-  await page.route('**/api/admin/evidence/*/*', (route) =>
+  await page.route('**/api/operations/refunds/*/evidence/upload', (route) =>
     route.fulfill({
       json:
         route.request().method() === 'POST'
@@ -33,7 +33,7 @@ async function setup(page: Page) {
     }),
   );
   await page.route('**/api/auth/me', (route) =>
-    route.fulfill({ json: { id: 'admin', name: 'Quản trị', role: 'ADMIN' } }),
+    route.fulfill({ json: { id: 'admin', name: 'Quản lý', role: 'OPERATIONS_MANAGER' } }),
   );
   await page.route('**/api/admin/sellers?*', (route) => route.fulfill({ json: [] }));
   await page.route('**/api/admin/slots', (route) => route.fulfill({ json: [] }));
@@ -50,10 +50,10 @@ for (const width of [390, 1440])
     await page.clock.install();
     let paid = false;
     let attempts = 0;
-    await page.route('**/api/admin/refunds?*', (route) =>
+    await page.route('**/api/operations/refunds?*', (route) =>
       route.fulfill({ json: { items: paid ? [] : [row], page: 1, hasMore: false } }),
     );
-    await page.route('**/api/admin/refunds/refund-1', (route) =>
+    await page.route('**/api/operations/refunds/refund-1', (route) =>
       route.fulfill({
         json: {
           refund: { ...row, status: paid ? 'SUCCEEDED' : 'PENDING' },
@@ -63,7 +63,7 @@ for (const width of [390, 1440])
         },
       }),
     );
-    await page.route('**/api/admin/refunds/refund-1/bank-details', (route) =>
+    await page.route('**/api/operations/refunds/refund-1/bank-details', (route) =>
       route.fulfill({ json: bank }),
     );
     await page.route('**/flows/confirm_refund', (route) => {
@@ -75,7 +75,7 @@ for (const width of [390, 1440])
       paid = true;
       return route.fulfill({ json: { result: null } });
     });
-    await page.goto('/admin/refunds');
+    await page.goto('/operations/refunds');
     const section = page.locator('.admin-refunds');
     await section.locator('.admin-shop-list summary').click();
     await expect(
@@ -143,12 +143,12 @@ for (const width of [390, 1440])
 test('Automatic refund approval does not allow the approver to pay', async ({ page }) => {
   await setup(page);
   let approved = false;
-  await page.route('**/api/admin/refunds?*', (route) =>
+  await page.route('**/api/operations/refunds?*', (route) =>
     route.fulfill({
       json: { items: [{ ...row, requiresApproval: !approved }], page: 1, hasMore: false },
     }),
   );
-  await page.route('**/api/admin/refunds/refund-1', (route) =>
+  await page.route('**/api/operations/refunds/refund-1', (route) =>
     route.fulfill({
       json: {
         refund: { ...row, requiresApproval: !approved },
@@ -163,7 +163,7 @@ test('Automatic refund approval does not allow the approver to pay', async ({ pa
     approved = true;
     return route.fulfill({ json: { result: null } });
   });
-  await page.goto('/admin/refunds');
+  await page.goto('/operations/refunds');
   const section = page.locator('.admin-refunds');
   await section.locator('.admin-shop-list summary').click();
   await section.getByRole('button', { name: 'Duyệt khoản hoàn', exact: true }).click();
@@ -171,14 +171,14 @@ test('Automatic refund approval does not allow the approver to pay', async ({ pa
   expect(approved).toBe(false);
   await section.getByRole('button', { name: 'Xác nhận khoản hoàn' }).click();
   await expect(section.getByRole('status')).toHaveText(
-    'Đã duyệt khoản hoàn giao dịch cũ. Một admin khác thực hiện chi và ghi nhận chứng từ.',
+    'Đã duyệt khoản hoàn giao dịch cũ. Một quản lý khác thực hiện chi và ghi nhận chứng từ.',
   );
   await expect(
     section.getByRole('button', { name: 'Xem tài khoản nhận hoàn', exact: true }),
   ).toHaveCount(0);
   await expect(
     section.getByText(
-      'Khoản hoàn đã được duyệt. Cần admin khác người duyệt thực hiện bước tiếp theo.',
+      'Khoản hoàn đã được duyệt. Cần quản lý khác người duyệt thực hiện bước tiếp theo.',
     ),
   ).toBeVisible();
 });
@@ -189,10 +189,10 @@ test('Lost payout response blocks repeat until explicit reload discovers payment
   await setup(page);
   let paid = false;
   let attempts = 0;
-  await page.route('**/api/admin/refunds?*', (route) =>
+  await page.route('**/api/operations/refunds?*', (route) =>
     route.fulfill({ json: { items: [row], page: 1, hasMore: false } }),
   );
-  await page.route('**/api/admin/refunds/refund-1', (route) =>
+  await page.route('**/api/operations/refunds/refund-1', (route) =>
     route.fulfill({
       json: {
         refund: {
@@ -206,14 +206,14 @@ test('Lost payout response blocks repeat until explicit reload discovers payment
       },
     }),
   );
-  await page.route('**/api/admin/refunds/refund-1/bank-details', (route) =>
+  await page.route('**/api/operations/refunds/refund-1/bank-details', (route) =>
     route.fulfill({ json: bank }),
   );
   await page.route('**/flows/confirm_refund', (route) => {
     attempts++;
     return route.abort();
   });
-  await page.goto('/admin/refunds');
+  await page.goto('/operations/refunds');
   const section = page.locator('.admin-refunds');
   await section.locator('.admin-shop-list summary').click();
   await section.getByRole('button', { name: 'Xem tài khoản nhận hoàn', exact: true }).click();
@@ -239,10 +239,10 @@ test('Lost payout response blocks repeat until explicit reload discovers payment
 
 test('A bank response arriving after the tab is hidden is discarded', async ({ page }) => {
   await setup(page);
-  await page.route('**/api/admin/refunds?*', (route) =>
+  await page.route('**/api/operations/refunds?*', (route) =>
     route.fulfill({ json: { items: [row], page: 1, hasMore: false } }),
   );
-  await page.route('**/api/admin/refunds/refund-1', (route) =>
+  await page.route('**/api/operations/refunds/refund-1', (route) =>
     route.fulfill({
       json: { refund: row, bankStatus: 'READY', canApprove: false, canAccessBank: true },
     }),
@@ -252,12 +252,12 @@ test('A bank response arriving after the tab is hidden is discarded', async ({ p
   const held = new Promise<void>((resolve) => {
     release = resolve;
   });
-  await page.route('**/api/admin/refunds/refund-1/bank-details', async (route) => {
+  await page.route('**/api/operations/refunds/refund-1/bank-details', async (route) => {
     started = true;
     await held;
     await route.fulfill({ json: bank });
   });
-  await page.goto('/admin/refunds');
+  await page.goto('/operations/refunds');
   const section = page.locator('.admin-refunds');
   await section.locator('.admin-shop-list summary').click();
   await section.getByRole('button', { name: 'Xem tài khoản nhận hoàn', exact: true }).click();
@@ -288,18 +288,18 @@ test('Failed private proof upload cannot record a payout and retries explicitly'
   await setup(page);
   let uploads = 0;
   let payouts = 0;
-  await page.route('**/api/admin/refunds?*', (route) =>
+  await page.route('**/api/operations/refunds?*', (route) =>
     route.fulfill({ json: { items: [row], page: 1, hasMore: false } }),
   );
-  await page.route('**/api/admin/refunds/refund-1', (route) =>
+  await page.route('**/api/operations/refunds/refund-1', (route) =>
     route.fulfill({
       json: { refund: row, bankStatus: 'READY', canApprove: false, canAccessBank: true },
     }),
   );
-  await page.route('**/api/admin/refunds/refund-1/bank-details', (route) =>
+  await page.route('**/api/operations/refunds/refund-1/bank-details', (route) =>
     route.fulfill({ json: bank }),
   );
-  await page.route('**/api/admin/evidence/confirm_refund/refund-1', (route) => {
+  await page.route('**/api/operations/refunds/refund-1/evidence/upload', (route) => {
     uploads++;
     return route.fulfill(
       uploads === 1
@@ -311,7 +311,7 @@ test('Failed private proof upload cannot record a payout and retries explicitly'
     payouts++;
     return route.fulfill({ json: { result: null } });
   });
-  await page.goto('/admin/refunds');
+  await page.goto('/operations/refunds');
   const section = page.locator('.admin-refunds');
   await section.locator('.admin-shop-list summary').click();
   await section.getByRole('button', { name: 'Xem tài khoản nhận hoàn', exact: true }).click();
@@ -337,10 +337,10 @@ test('Failed private proof upload cannot record a payout and retries explicitly'
 test('Completed refund exposes only the authorized proof reader', async ({ page }) => {
   await setup(page);
   const paidRow = { ...row, status: 'SUCCEEDED', paidAt: '2026-10-08T01:00:00Z' };
-  await page.route('**/api/admin/refunds?*', (route) =>
+  await page.route('**/api/operations/refunds?*', (route) =>
     route.fulfill({ json: { items: [paidRow], page: 1, hasMore: false } }),
   );
-  await page.route('**/api/admin/refunds/refund-1', (route) =>
+  await page.route('**/api/operations/refunds/refund-1', (route) =>
     route.fulfill({
       json: {
         refund: paidRow,
@@ -350,7 +350,7 @@ test('Completed refund exposes only the authorized proof reader', async ({ page 
       },
     }),
   );
-  await page.route('**/api/admin/evidence/confirm_refund/refund-1', (route) =>
+  await page.route('**/api/operations/refunds/refund-1/evidence', (route) =>
     route.fulfill({
       json: {
         items: [
@@ -364,12 +364,12 @@ test('Completed refund exposes only the authorized proof reader', async ({ page 
       },
     }),
   );
-  await page.goto('/admin/refunds');
+  await page.goto('/operations/refunds');
   const section = page.locator('.admin-refunds');
   await section.locator('.admin-shop-list summary').click();
   await expect(section.getByRole('link', { name: /Xem chứng từ 1/ })).toHaveAttribute(
     'href',
-    '/api/admin/evidence/11111111-1111-4111-8111-111111111111',
+    '/api/operations/refunds/evidence/11111111-1111-4111-8111-111111111111',
   );
 });
 
@@ -382,12 +382,12 @@ for (const width of [390, 1440]) {
     let approved = false;
     const writes: string[] = [];
     const directRow = { ...row, payerRole: 'SELLER' };
-    await page.route('**/api/admin/refunds?*', (route) =>
+    await page.route('**/api/operations/refunds?*', (route) =>
       route.fulfill({
         json: { items: [{ ...directRow, requiresApproval: !approved }], page: 1, hasMore: false },
       }),
     );
-    await page.route('**/api/admin/refunds/refund-1', (route) =>
+    await page.route('**/api/operations/refunds/refund-1', (route) =>
       route.fulfill({
         json: {
           refund: { ...directRow, requiresApproval: !approved },
@@ -398,13 +398,13 @@ for (const width of [390, 1440]) {
         },
       }),
     );
-    await page.route('**/api/admin/flows/*', (route) => {
+    await page.route('**/api/operations/flows/*', (route) => {
       writes.push(new URL(route.request().url()).pathname);
       expect(route.request().postDataJSON()).toEqual({ p_refund: row.id });
       approved = true;
       return route.fulfill({ json: { result: null } });
     });
-    await page.goto('/admin/refunds');
+    await page.goto('/operations/refunds');
     const section = page.locator('.admin-refunds');
     await section.locator('.admin-shop-list summary').click();
     await section.getByRole('button', { name: 'Duyệt khoản hoàn', exact: true }).click();
@@ -415,7 +415,7 @@ for (const width of [390, 1440]) {
     await expect(
       section.getByRole('button', { name: /Xem tài khoản nhận hoàn|Ghi nhận đã chi hoàn/ }),
     ).toHaveCount(0);
-    expect(writes).toEqual(['/api/admin/flows/approve_refund']);
+    expect(writes).toEqual(['/api/operations/flows/approve_refund']);
     expect(
       (
         await new AxeBuilder({ page })
@@ -430,16 +430,16 @@ for (const width of [390, 1440]) {
   });
 }
 
-test('Admin reviews a Seller transfer without using the legacy bank payout', async ({ page }) => {
+test('Manager reviews a Seller transfer without using the legacy bank payout', async ({ page }) => {
   await setup(page);
   let submissionStatus = 'PENDING_REVIEW';
   let bankReads = 0;
   let confirmations = 0;
   const directRow = { ...row, payerRole: undefined };
-  await page.route('**/api/admin/refunds?*', (route) =>
+  await page.route('**/api/operations/refunds?*', (route) =>
     route.fulfill({ json: { items: [directRow], page: 1, hasMore: false } }),
   );
-  await page.route('**/api/admin/refunds/refund-1', (route) =>
+  await page.route('**/api/operations/refunds/refund-1', (route) =>
     route.fulfill({
       json: {
         refund: directRow,
@@ -449,7 +449,7 @@ test('Admin reviews a Seller transfer without using the legacy bank payout', asy
       },
     }),
   );
-  await page.route('**/api/admin/refunds/refund-1/seller-submission', (route) =>
+  await page.route('**/api/operations/refunds/refund-1/seller-submission', (route) =>
     route.fulfill({
       json: {
         id: 'seller-proof',
@@ -466,19 +466,19 @@ test('Admin reviews a Seller transfer without using the legacy bank payout', asy
       },
     }),
   );
-  await page.route('**/api/admin/refunds/refund-1/bank-details', (route) => {
+  await page.route('**/api/operations/refunds/refund-1/bank-details', (route) => {
     bankReads++;
     return route.fulfill({ status: 409 });
   });
-  await page.route('**/api/admin/flows/confirm_refund', (route) => {
+  await page.route('**/api/operations/flows/confirm_refund', (route) => {
     confirmations++;
     expect(route.request().postDataJSON()).toEqual({
       p_refund: row.id,
-      p_proof_url: 'evidence:v1:financial-proof',
+      p_proof_url: '',
     });
     return route.fulfill({ json: { result: null } });
   });
-  await page.goto('/admin/refunds');
+  await page.goto('/operations/refunds');
   const section = page.locator('.admin-refunds');
   await section.locator('.admin-shop-list summary').click();
   await expect(section.getByText('SELLER-TRANSFER-1', { exact: false })).toBeVisible();
@@ -488,15 +488,6 @@ test('Admin reviews a Seller transfer without using the legacy bank payout', asy
   await section
     .getByRole('button', { name: 'Đối chiếu và xác nhận shop đã hoàn', exact: true })
     .click();
-  await section.getByLabel('Ảnh minh chứng').setInputFiles({
-    name: 'admin-check.png',
-    mimeType: 'image/png',
-    buffer: Buffer.from('test proof'),
-  });
-  await section.getByRole('button', { name: 'Tải ảnh minh chứng', exact: true }).click();
-  await expect(section.getByText(/Đã lưu ảnh admin-check.png/)).toBeVisible();
-  await section.getByRole('checkbox').check();
-  await section.getByRole('button', { name: 'Kiểm tra chứng từ hoàn', exact: true }).click();
   await section.getByRole('button', { name: 'Xác nhận khoản hoàn', exact: true }).click();
   await expect(section.getByRole('status')).toHaveText(
     'Đã xác nhận khoản hoàn do shop chuyển khoản.',
@@ -511,20 +502,20 @@ test('Admin reviews a Seller transfer without using the legacy bank payout', asy
   ).toHaveCount(0);
 });
 
-test('An older API without refund payer metadata cannot expose an Admin payout', async ({
+test('An older API without refund payer metadata cannot expose a platform payout', async ({
   page,
 }) => {
   await setup(page);
   const oldRow = { ...row, payerRole: undefined };
-  await page.route('**/api/admin/refunds?*', (route) =>
+  await page.route('**/api/operations/refunds?*', (route) =>
     route.fulfill({ json: { items: [oldRow], page: 1, hasMore: false } }),
   );
-  await page.route('**/api/admin/refunds/refund-1', (route) =>
+  await page.route('**/api/operations/refunds/refund-1', (route) =>
     route.fulfill({
       json: { refund: oldRow, bankStatus: 'READY', canApprove: false, canAccessBank: true },
     }),
   );
-  await page.goto('/admin/refunds');
+  await page.goto('/operations/refunds');
   const section = page.locator('.admin-refunds');
   await section.locator('.admin-shop-list summary').click();
   await expect(section.getByRole('alert')).toHaveCount(0);
@@ -540,10 +531,10 @@ test('Retired withdrawals have no menu or refund link and the route returns 404'
   page,
 }) => {
   await setup(page);
-  await page.route('**/api/admin/refunds?*', (route) =>
+  await page.route('**/api/operations/refunds?*', (route) =>
     route.fulfill({ json: { items: [], page: 1, hasMore: false } }),
   );
-  await page.goto('/admin/refunds');
+  await page.goto('/operations/refunds');
   await expect(page.locator('a[href="/admin/withdrawals"]')).toHaveCount(0);
   const response = await page.goto('/admin/withdrawals');
   expect(response?.status()).toBe(404);

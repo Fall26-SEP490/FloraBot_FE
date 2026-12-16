@@ -1,7 +1,11 @@
+import { useEffect, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { request } from '@/shared/lib/api';
 import { Banknote, Button, CircleAlert, RefreshCw } from '@florabot/ui';
 
 interface PaymentActionsProps {
   annualFee: number | string;
+  applicationId?: string;
   paymentLinkError: string;
   isGeneratingLink: boolean;
   isReconciling: boolean;
@@ -10,12 +14,32 @@ interface PaymentActionsProps {
 }
 
 export function PaymentActions({
+  applicationId,
   paymentLinkError,
   isGeneratingLink,
   isReconciling,
   onGenerateLink,
   onReconcile,
 }: PaymentActionsProps) {
+  const [now, setNow] = useState(() => Date.now());
+  const rental = useQuery({
+    queryKey: ['rental-deadline', applicationId],
+    queryFn: () =>
+      request<{ requests?: { applicationId?: string; deadline?: string; state: string }[] }>(
+        '/kiosk-rentals',
+      ),
+    enabled: !!applicationId,
+    refetchInterval: 30000,
+  });
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 30000);
+    return () => clearInterval(timer);
+  }, []);
+  const booking = rental.data?.requests?.find((r) => r.applicationId === applicationId);
+  const expired =
+    !!booking &&
+    (booking.state === 'EXPIRED' ||
+      (!!booking.deadline && new Date(booking.deadline).getTime() <= now));
   return (
     <div className="status-action-box ue-focus-box ue-payment-box" data-action="payment">
       <div className="ue-focus-head">
@@ -24,7 +48,21 @@ export function PaymentActions({
         </span>
         <div className="ue-focus-copy">
           <h3>Thanh toán phí thuê kiosk</h3>
-          <p>Hồ sơ đã gửi. Thanh toán để FloraBot tiếp tục xử lý.</p>
+          <p>
+            {expired
+              ? 'Đã hết thời gian giữ tủ. Kiểm tra lại trạng thái hồ sơ.'
+              : booking
+                ? 'Hồ sơ đã được duyệt. Thanh toán trong thời gian giữ tủ.'
+                : 'Thanh toán phí đã chốt trong hồ sơ thuê.'}
+          </p>
+          {booking?.deadline && (
+            <p>
+              Hạn thanh toán{' '}
+              <time dateTime={booking.deadline}>
+                {new Date(booking.deadline).toLocaleString('vi-VN')}
+              </time>
+            </p>
+          )}
         </div>
       </div>
 
@@ -36,7 +74,11 @@ export function PaymentActions({
       )}
 
       <div className="action-buttons-row ue-payment-actions">
-        <Button onClick={onGenerateLink} disabled={isGeneratingLink} className="ue-payment-btn">
+        <Button
+          onClick={onGenerateLink}
+          disabled={isGeneratingLink || expired}
+          className="ue-payment-btn"
+        >
           <Banknote size={16} aria-hidden="true" />
           {isGeneratingLink ? 'Đang tải mã QR…' : 'Thanh toán phí thuê'}
         </Button>

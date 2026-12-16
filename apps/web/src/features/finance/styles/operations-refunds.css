@@ -1,0 +1,162 @@
+.manager-workspace .admin-refunds {
+  padding: 20px;
+  background: #fff;
+  border: 1px solid #dfe4e1;
+  border-radius: 12px;
+  font-size: 14px;
+  & h2 {
+    font-size: 18px;
+    margin: 0 0 8px;
+  }
+  & h3 {
+    font-size: 16px;
+    line-height: 1.5;
+  }
+  & h4 {
+    font-size: 14px;
+  }
+  & p {
+    font-size: 14px;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+  }
+  & .admin-filterbar {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  & .admin-filter-fields {
+    min-width: min(100%, 240px);
+    display: grid;
+    gap: 6px;
+  }
+  & .admin-filter-fields label {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 13px;
+  }
+  & .admin-shop-list {
+    list-style: none;
+    display: grid;
+    gap: 12px;
+    padding: 0;
+    margin: 18px 0;
+  }
+  & .admin-shop-list > li {
+    padding: 0;
+    border: 1px solid #dfe4e1;
+    border-radius: 9px;
+    background: #fff;
+    min-width: 0;
+  }
+  & .admin-shop-list summary {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 14px;
+    cursor: pointer;
+    list-style: none;
+  }
+  & .refund-summary-main {
+    flex: 1;
+    min-width: 160px;
+  }
+  & .refund-summary-main strong {
+    display: block;
+    font-size: 14px;
+  }
+  & .refund-summary-main small {
+    display: block;
+    font-size: 12px;
+    color: #596660;
+    margin-top: 4px;
+  }
+  & .refund-summary-toggle {
+    display: flex;
+    gap: 5px;
+    align-items: center;
+    font-weight: 600;
+    font-size: 13px;
+  }
+  & .withdrawal-detail {
+    border: 0;
+    border-top: 1px solid #dfe4e1;
+    border-radius: 0;
+    padding: 16px;
+  }
+  & .withdrawal-detail > .button {
+    margin-top: 12px;
+  }
+  & .stock-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 12px;
+  }
+  & .management-details {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 12px;
+    padding: 12px;
+    background: #f5f7f6;
+  }
+  & .management-details dd {
+    margin: 4px 0 0;
+    overflow-wrap: anywhere;
+  }
+  & .manual-refund {
+    padding: 12px;
+    border: 1px solid #dfe4e1;
+    border-radius: 8px;
+    margin: 16px 0;
+  }
+  & .manual-refund summary {
+    cursor: pointer;
+    font-weight: 600;
+  }
+  & .manual-refund fieldset {
+    display: grid;
+    gap: 12px;
+    border: 0;
+    margin: 0;
+    padding: 0;
+  }
+  & .manual-refund label {
+    display: grid;
+    gap: 6px;
+  }
+  & :is(.manual-refund input, textarea) {
+    width: 100%;
+    min-height: 40px;
+    padding: 8px;
+    border: 1px solid #c9d9c8;
+    border-radius: 7px;
+  }
+  & .manual-refund p {
+    margin: 10px 0;
+  }
+  @media (max-width: 600px) {
+    padding: 14px;
+    & .admin-filterbar {
+      align-items: stretch;
+    }
+    & .admin-filter-fields {
+      width: 100%;
+    }
+    & .admin-filter-actions {
+      width: 100%;
+    }
+    & .admin-filter-actions .button {
+      width: 100%;
+    }
+    & .withdrawal-detail {
+      padding: 12px;
+    }
+    & .stock-actions .button {
+      flex: 1 1 auto;
+    }
+  }
+}

@@ -83,6 +83,7 @@ export function ApplicationStatusPanel({
 
           {appData.status === 'AWAITING_PAYMENT' && (
             <PaymentActions
+              applicationId={appData.id}
               annualFee={appData.annualFee}
               paymentLinkError={paymentLinkError}
               isGeneratingLink={isGeneratingLink}

@@ -13,7 +13,12 @@ export default function FinancialProofs({
 }) {
   const query = useQuery({
     queryKey: ['financial-proofs', purpose, resourceId],
-    queryFn: () => request<IncidentEvidenceResponse>(`/admin/evidence/${purpose}/${resourceId}`),
+    queryFn: () =>
+      request<IncidentEvidenceResponse>(
+        purpose === 'confirm_refund'
+          ? `/operations/refunds/${resourceId}/evidence`
+          : `/admin/evidence/${purpose}/${resourceId}`,
+      ),
   });
   if (query.isPending) return <p role="status">Đang tải chứng từ…</p>;
   if (query.isError)
@@ -34,7 +39,11 @@ export default function FinancialProofs({
       {query.data.items.map((item, index) => (
         <li key={item.id}>
           <a
-            href={`/api/admin/evidence/${encodeURIComponent(item.id)}`}
+            href={
+              purpose === 'confirm_refund'
+                ? `/api/operations/refunds/evidence/${encodeURIComponent(item.id)}`
+                : `/api/admin/evidence/${encodeURIComponent(item.id)}`
+            }
             target="_blank"
             rel="noopener noreferrer"
           >

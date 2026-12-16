@@ -15,7 +15,6 @@ type RefundDestination = {
 export function RentalRefundDialog({
   mode,
   application,
-  additional,
   onClose,
   onSubmit,
 }: {
@@ -27,7 +26,7 @@ export function RentalRefundDialog({
 }) {
   const cancelling = mode === 'cancel';
   const paid = application.status === 'PAID_REVIEW';
-  const needsDestination = !cancelling || (additional && paid);
+  const needsDestination = !cancelling;
   const [reason, setReason] = useState('');
   const [bankName, setBankName] = useState(application.bankName ?? '');
   const [bankHolder, setBankHolder] = useState(application.bankHolder ?? '');
@@ -88,9 +87,9 @@ export function RentalRefundDialog({
       title={cancelling ? 'Xác nhận hủy hồ sơ thuê kiosk' : 'Tài khoản nhận hoàn phí'}
       description={
         !cancelling
-          ? 'Bạn có thể gửi hoặc sửa thông tin trước khi Quản trị viên phê duyệt hoàn phí.'
+          ? 'Bạn có thể gửi hoặc sửa thông tin trước khi Quản lý vận hành phê duyệt hoàn phí.'
           : paid
-            ? 'Hồ sơ đã thanh toán. Sau khi hủy, Quản trị viên sẽ xử lý hoàn phí.'
+            ? 'Hồ sơ đã thanh toán. Sau khi hủy, Quản lý vận hành sẽ xử lý hoàn phí.'
             : 'Hồ sơ chưa thanh toán. Sau khi hủy, bạn có thể chọn một kiosk khác.'
       }
       onClose={onClose}
