@@ -16,6 +16,7 @@ import type { components } from '../../../../../../../packages/contracts/src/gen
 
 import type { SellerKioskItem } from '../../../kiosk-management/kiosk-management.types';
 
+import { rentalBoardQuery } from '../../../kiosk-rentals/rental-board.api';
 import { rentalMoney } from '../../../kiosk-pricing/kiosk-pricing';
 import { rememberPaymentReturn } from '../../../orders/payment-return';
 import '../../styles/commerce-subscriptions.css';
@@ -58,10 +59,7 @@ function KioskRenewalCard({
   returnedRenewalId: string | null;
   onRefresh: () => Promise<SubscriptionResponse[]>;
 }) {
-  const quotes = useQuery({
-    queryKey: ['rental-board', userId],
-    queryFn: () => request<{ units: { id: string; nextFee?: number }[] }>('/kiosk-rentals'),
-  });
+  const quotes = useQuery(rentalBoardQuery(userId));
   const nextFee = quotes.data?.units?.find((k) => k.id === kiosk.id)?.nextFee;
   const [payment, setPayment] = useState<{
     subscriptionId: string;

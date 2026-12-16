@@ -71,17 +71,6 @@ const AdminComplaints = dynamic(() => import('../../complaints/AdminComplaints')
   loading: () => <WorkspaceSectionSkeleton />,
 });
 
-const AdminRefunds = dynamic(() => import('../../finance/components/refunds/AdminRefunds'), {
-  loading: () => <WorkspaceSectionSkeleton />,
-});
-
-const AdminKioskRefunds = dynamic(
-  () => import('../../finance/components/refunds/AdminKioskRefunds'),
-  {
-    loading: () => <WorkspaceSectionSkeleton />,
-  },
-);
-
 const AdminReconciliation = dynamic(
   () => import('../../finance/components/reconciliation/AdminReconciliation'),
   {
@@ -200,12 +189,8 @@ export default function AdminWorkspace({ section = 'overview' }: { section?: str
           {section === 'incidents' && <AdminIncidents />}
           {section === 'complaints' && <AdminComplaints />}
           {section === 'payment-channels' && <AdminPaymentChannels />}
-          {section === 'refunds' && <AdminRefunds />}
-          {section === 'kiosk-refunds' && (
-            <AdminKioskRefunds
-              key={`${session.data.id}:${session.data.role}`}
-              session={session.data}
-            />
+          {['refunds', 'kiosk-refunds'].includes(section) && (
+            <p>Khoản hoàn được xử lý tại khu vực Quản lý vận hành.</p>
           )}
           {section === 'reconciliation' && <AdminReconciliation />}
           {section === 'reports' && <AdminReports session={session.data} />}

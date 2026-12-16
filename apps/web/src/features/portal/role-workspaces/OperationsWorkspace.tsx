@@ -62,6 +62,13 @@ const OperationsMaintenanceRecovery = dynamic(
   { loading: () => <WorkspaceSectionSkeleton /> },
 );
 
+const OrderRefunds = dynamic(() => import('../../finance/components/refunds/AdminRefunds'), {
+  loading: () => <WorkspaceSectionSkeleton />,
+});
+const RentalRefunds = dynamic(() => import('../../finance/components/refunds/AdminKioskRefunds'), {
+  loading: () => <WorkspaceSectionSkeleton />,
+});
+
 export default function OperationsWorkspace({ section = 'overview' }: { section?: string }) {
   const params = useSearchParams();
   const session = useQuery(sessionQuery);
@@ -112,23 +119,27 @@ export default function OperationsWorkspace({ section = 'overview' }: { section?
           <div className="dashboard-page-heading">
             <div>
               <h1>
-                {section === 'kiosks'
-                  ? 'Danh sách tủ'
-                  : section === 'sellers'
-                    ? 'Quản lý shop hoa'
-                    : section === 'customers'
-                      ? 'Quản lý khách hàng'
-                      : section === 'technicians'
-                        ? 'Quản lý kỹ thuật viên'
-                        : section === 'installations'
-                          ? 'Hồ sơ thuê & lắp đặt'
-                          : section === 'tasks'
-                            ? 'Sự cố & công việc'
-                            : section === 'terminations'
-                              ? 'Chấm dứt thuê kiosk'
-                              : section === 'maintenance-recovery'
-                                ? 'Khôi phục phiên thao tác'
-                                : 'Tổng quan vận hành'}
+                {section === 'refunds'
+                  ? 'Hoàn tiền đơn hàng'
+                  : section === 'kiosk-refunds'
+                    ? 'Hoàn phí thuê kiosk'
+                    : section === 'kiosks'
+                      ? 'Danh sách tủ'
+                      : section === 'sellers'
+                        ? 'Quản lý shop hoa'
+                        : section === 'customers'
+                          ? 'Quản lý khách hàng'
+                          : section === 'technicians'
+                            ? 'Quản lý kỹ thuật viên'
+                            : section === 'installations'
+                              ? 'Hồ sơ thuê & lắp đặt'
+                              : section === 'tasks'
+                                ? 'Sự cố & công việc'
+                                : section === 'terminations'
+                                  ? 'Chấm dứt thuê kiosk'
+                                  : section === 'maintenance-recovery'
+                                    ? 'Khôi phục phiên thao tác'
+                                    : 'Tổng quan vận hành'}
               </h1>
             </div>
           </div>
@@ -142,6 +153,10 @@ export default function OperationsWorkspace({ section = 'overview' }: { section?
               Các thao tác điều phối và quản lý kỹ thuật viên dành cho Quản lý vận hành.{' '}
               <Link href="/operations/installations">Xem hồ sơ lắp đặt ở chế độ giám sát</Link>.
             </p>
+          ) : section === 'refunds' ? (
+            <OrderRefunds key={session.data.id} />
+          ) : section === 'kiosk-refunds' ? (
+            <RentalRefunds key={session.data.id} session={session.data} />
           ) : section === 'kiosks' ? (
             <KioskInventory key={session.data.id} session={session.data} />
           ) : section === 'sellers' ? (

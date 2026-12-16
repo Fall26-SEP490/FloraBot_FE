@@ -24,7 +24,7 @@ for (const width of [390, 1440]) {
         await expect(page.getByRole('table', { name: 'Danh sách hồ sơ thuê kiosk' })).toBeVisible();
       if (path === 'tasks')
         await expect(
-          page.getByRole('heading', { name: 'Phiếu sự cố đang mở', exact: true }),
+          page.getByRole('heading', { name: 'Sự cố chưa hoàn tất', exact: true }),
         ).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
         true,
@@ -53,7 +53,7 @@ for (const width of [390, 1440]) {
     const jobs = page.getByRole('navigation', { name: 'Chọn việc cần xử lý' });
     await expect(jobs.getByRole('link', { name: /Chờ xác nhận/ })).toContainText('2');
     await jobs.getByRole('link', { name: /Chờ xếp lịch/ }).click();
-    await expect(page.getByLabel('Lọc theo trạng thái:', { exact: true })).toHaveValue('CONFIRMED');
+    await expect(page.getByLabel('Trạng thái', { exact: true })).toContainText('Chờ xếp lịch');
     await expect(page.getByRole('table')).toContainText('Shop chờ xếp lịch');
     await page.getByRole('button', { name: 'Xếp lịch', exact: true }).click();
     await expect(
@@ -132,7 +132,7 @@ for (const width of [390, 1440]) {
     await expect(page.getByText('Không có việc đang chờ', { exact: true })).toBeVisible();
     const jobs = page.getByRole('navigation', { name: 'Chọn việc cần xử lý' });
     await expect(jobs.locator('a[data-has-work="true"]')).toHaveCount(0);
-    await expect(jobs.getByRole('link')).toHaveCount(4);
+    await expect(jobs.getByRole('link')).toHaveCount(5);
     await expect(
       page.getByText('Lịch lắp đặt: 10/11/2026 · 10:00 - 12:00', { exact: true }),
     ).toBeVisible();
@@ -158,9 +158,9 @@ for (const width of [390, 1440]) {
       fullPage: true,
     });
     await jobs.getByRole('link', { name: /Chờ xác nhận/ }).click();
-    await expect(
-      page.getByRole('combobox', { name: 'Lọc theo trạng thái:', exact: true }),
-    ).toHaveValue('PAID_REVIEW');
+    await expect(page.getByRole('combobox', { name: 'Trạng thái', exact: true })).toContainText(
+      'Đã thanh toán - Chờ duyệt',
+    );
     expect(model.writes).toEqual([]);
   });
 }

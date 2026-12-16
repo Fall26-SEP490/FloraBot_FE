@@ -13,7 +13,6 @@ import {
   ClipboardCheck,
   MessageSquare,
   CircleAlert,
-  Banknote,
   ListChecks,
   Users,
   Search,
@@ -27,8 +26,6 @@ const groups = [
     items: [
       ['approvals', ClipboardCheck],
       ['complaints', MessageSquare],
-      ['refunds', Banknote],
-      ['kiosk-refunds', Banknote],
     ],
   },
   {

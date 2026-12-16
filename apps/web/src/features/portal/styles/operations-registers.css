@@ -134,11 +134,54 @@
 }
 @media (min-width: 970px) {
   .inventory-page.installation-inventory-modal .inventory-filters {
-    grid-template-columns: minmax(0, 2fr) minmax(5rem, 0.6fr) minmax(10rem, 1fr) auto;
+    grid-template-columns: minmax(0, 2fr) minmax(5rem, 0.6fr) minmax(10rem, 1fr);
   }
 }
 @media (max-width: 520px) {
   .inventory-page.installation-inventory-modal .inventory-filters {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+.inventory-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.inventory-management-dialog .rent-board {
+  border: 0;
+  border-radius: 0;
+  background: white;
+  margin: 0;
+  max-width: none;
+}
+.inventory-management-dialog .rent-board header h2 {
+  display: none;
+}
+
+.inventory-state-action {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-width: 190px;
+}
+.inventory-state-action select {
+  max-width: 190px;
+}
+
+.inventory-page .inventory-toolbar {
+  padding: 16px 18px 0;
+  margin-bottom: 0;
+}
+.inventory-management-dialog {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.inventory-management-dialog > .rent-board {
+  overflow-y: auto;
+  min-height: 0;
+  flex: 1;
 }

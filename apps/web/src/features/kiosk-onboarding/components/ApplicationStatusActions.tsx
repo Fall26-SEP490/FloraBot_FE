@@ -148,15 +148,13 @@ export function ApplicationStatusActions({
             <Clock size={18} />
           </span>
           <div className="ue-focus-copy">
-            <h3>
-              {hasDestination || !onEditRefundDestination
-                ? 'Đang xử lý hoàn tiền'
-                : 'Cần bổ sung thông tin nhận hoàn'}
-            </h3>
+            <h3>Đang xử lý hoàn tiền</h3>
             <p>
-              {hasDestination
-                ? `Tài khoản nhận hoàn: ${appData.bankName} · ••••${appData.bankAccountSuffix} (${appData.bankHolder})`
-                : 'Bổ sung tài khoản ngân hàng để quản trị viên duyệt hoàn phí.'}
+              {onEditRefundDestination
+                ? 'Tiền hoàn sử dụng số điện thoại và tài khoản ngân hàng trong hồ sơ cá nhân của bạn tại thời điểm quản lý duyệt. Kiểm tra hồ sơ để tránh chậm hoàn tiền.'
+                : hasDestination
+                  ? `Tài khoản nhận hoàn: ${appData.bankName} · ••••${appData.bankAccountSuffix} (${appData.bankHolder})`
+                  : 'Liên hệ quản lý vận hành để kiểm tra thông tin nhận hoàn trong hồ sơ thuê.'}
             </p>
           </div>
         </div>
@@ -167,7 +165,7 @@ export function ApplicationStatusActions({
               className="ue-focus-btn"
               onClick={onEditRefundDestination}
             >
-              {hasDestination ? 'Cập nhật tài khoản nhận hoàn' : 'Bổ sung tài khoản nhận hoàn'}
+              Cập nhật hồ sơ cá nhân
             </Button>
           </div>
         )}

@@ -175,3 +175,39 @@
     }
   }
 }
+
+.installation-modal.enroll-dialog .stock-mode-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.installation-modal.enroll-dialog .stock-mode-options label {
+  display: inline-flex;
+  flex: 0 0 auto;
+  width: auto;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  margin: 0;
+  border: 1px solid #d5e2d9;
+  border-radius: 8px;
+  font-size: 14px;
+  line-height: 20px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.installation-modal.enroll-dialog .stock-mode-options label:has(input:checked) {
+  border-color: #194e38;
+  background: #edf5ef;
+}
+.installation-modal.enroll-dialog .stock-mode-options input[type='radio'] {
+  appearance: auto;
+  flex: 0 0 16px;
+  width: 16px;
+  height: 16px;
+  min-height: 0;
+  padding: 0;
+  margin: 0;
+  accent-color: #194e38;
+}

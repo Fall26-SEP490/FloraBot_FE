@@ -22,6 +22,7 @@ import type {
 } from '../installations/installations.types';
 import { KIOSK_STATUS_LABELS } from '../installations/installations.constants';
 import { managerApplicationAction } from '../installations/operations-presentation';
+import { rentalBoardQuery } from '../kiosk-rentals/rental-board.api';
 import { readOperationsCount } from './operations-queue';
 
 const stages = [
@@ -31,6 +32,14 @@ const stages = [
 ];
 export default function OperationsOverview({ session }: { session: Session }) {
   const enabled = session.role === 'OPERATIONS_MANAGER';
+  const rentalRequests = useQuery({
+    ...rentalBoardQuery(session.id),
+    enabled,
+    select: (value) => {
+      if (!Array.isArray(value.requests)) throw new Error('Chưa đọc được yêu cầu thuê chờ duyệt.');
+      return { count: value.requests.filter((r) => r.state === 'WAITING').length, hasMore: false };
+    },
+  });
   const applications = useQuery({
     ...liveListOptions(),
     queryKey: ['operations-kiosk-applications', session.id, 'overview'],
@@ -77,8 +86,15 @@ export default function OperationsOverview({ session }: { session: Session }) {
     queryFn: () => request<EligibleKioskResponse[]>('/operations/eligible-kiosks'),
     enabled,
   });
-  const queries = [applications, ...counts, reports, technicians, kiosks];
+  const queries = [rentalRequests, applications, ...counts, reports, technicians, kiosks];
   const jobs = [
+    {
+      status: 'WAITING',
+      label: 'Yêu cầu thuê chờ duyệt',
+      hint: 'Chọn tủ và xác nhận vị trí',
+      href: '/operations/kiosks',
+      query: rentalRequests,
+    },
     ...stages.map((stage, index) => ({
       ...stage,
       href: `/operations/installations?status=${stage.status}`,
@@ -99,7 +115,7 @@ export default function OperationsOverview({ session }: { session: Session }) {
         <Link href="/operations/installations">Xem hồ sơ thuê và lắp đặt kiosk</Link>.
       </p>
     );
-  const queueQueries = [...counts, reports];
+  const queueQueries = [rentalRequests, ...counts, reports];
   const queueClear = queueQueries.every(
     (query) => query.isSuccess && query.data.count === 0 && !query.data.hasMore,
   );

@@ -99,3 +99,65 @@
   background: #fff6db;
   color: #67410b;
 }
+
+.rental-approval-location {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.rent-board .kiosk-address-option {
+  background: #fff;
+  color: inherit;
+  text-align: left;
+  width: 100%;
+}
+.rent-board .kiosk-address-option:hover,
+.rent-board .kiosk-address-option[aria-selected='true'] {
+  background: #f0f6ee;
+}
+.rent-board .kiosk-address-dropdown {
+  z-index: 10;
+  max-height: 230px;
+}
+
+.manager-workspace .rent-board {
+  max-width: none;
+  margin: 0 0 16px;
+  background: #fff;
+  border: 1px solid var(--manager-line, #dfe4e1);
+  border-radius: 12px;
+  padding: 18px;
+}
+.manager-workspace .rent-board h2 {
+  font-size: 18px;
+  margin: 0;
+}
+.manager-workspace .rental-stock-guide {
+  font-size: 13px;
+  color: var(--manager-muted, #596660);
+  margin: 12px 0;
+}
+
+.manager-workspace .rent-board form {
+  gap: 12px;
+}
+.manager-workspace .rent-board label {
+  margin: 0;
+  gap: 6px;
+  font-size: 13px;
+}
+.manager-workspace .rent-board input {
+  height: 40px;
+  min-height: 40px;
+  padding: 8px 10px;
+}
+.manager-workspace .rent-board form > button {
+  justify-self: end;
+  min-height: 38px;
+  padding: 8px 14px;
+  width: auto;
+}
+.manager-workspace .rent-board .kiosk-address-option {
+  width: 100%;
+  height: auto;
+}

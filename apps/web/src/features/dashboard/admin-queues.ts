@@ -1,13 +1,5 @@
 export const adminQueues = [
   {
-    key: 'kiosk-refunds',
-    title: 'Hoàn tiền thuê kiosk',
-    endpoint: '/admin/kiosk-applications/refunds',
-    description: 'Kiểm tra hồ sơ hoàn phí thuê và chứng từ trước khi xác nhận chi.',
-    action: 'Xử lý hoàn tiền thuê kiosk',
-    group: 'review',
-  },
-  {
     key: 'complaints',
     title: 'Phản ánh của khách',
     endpoint: '/admin/complaints?status=OPEN&page=1',
@@ -37,8 +29,7 @@ export const adminQueues = [
     key: 'installations',
     title: 'Hồ sơ thuê kiosk mới',
     endpoint: '/operations/kiosk-applications?status=PAID_REVIEW&page=1&limit=10',
-    description:
-      'Khách thuê đã thanh toán. Quản lý vận hành xác nhận liên hệ, xếp lịch và bàn giao.',
+    description: 'Theo dõi hồ sơ thuê, lịch lắp đặt và bàn giao do Quản lý vận hành xử lý.',
     action: 'Theo dõi hồ sơ thuê',
     group: 'monitor',
   },
