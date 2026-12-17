@@ -488,3 +488,51 @@ test('Technician authorizes USB for the assigned installation and can cancel the
   );
   await expect(page.getByRole('button', { name: 'Chọn cổng USB và nạp' })).toBeEnabled();
 });
+
+test('Technician can provision a new assigned ESP32 before downloading its config', async ({
+  page,
+}) => {
+  await installationFixture(page, 'INSTALLING');
+  const endpoint = '**/api/staff/kiosk-installations/test-installation-101/esp32-config';
+  let state: 'PENDING' | 'READY' | null = null;
+  let submissions = 0;
+
+  await page.route(endpoint, (route) =>
+    route.fulfill({
+      json: {
+        kioskId: 'test-kiosk-101',
+        kioskCode: 'K-TEST-101',
+        status: 'OFFLINE',
+        lastHeartbeatAt: null,
+        hardwareId: 'TEST-KIOSK',
+        mqttClientId: 'esp32-TEST-KIOSK',
+        firmwareMqttClientId: 'esp32-TEST-KIOSK',
+        mqttClientIdsMatch: true,
+        canDownload: state !== 'PENDING',
+        provisioning: state ? { state, attempts: state === 'READY' ? 1 : 0 } : null,
+      },
+    }),
+  );
+  await page.route(endpoint + '/provision', (route) => {
+    expect(route.request().method()).toBe('POST');
+    submissions++;
+    state = 'PENDING';
+    return route.fulfill({ status: 202, json: { state, attempts: 0 } });
+  });
+
+  await page.goto('/technician/installations');
+  await page.getByRole('button', { name: /Shop Hoa Kiểm Thử/ }).click();
+  await page.getByText('Cấu hình ESP32', { exact: true }).click();
+  const provision = page.getByRole('button', { name: 'Cấp cấu hình lần đầu' });
+  await provision.click();
+  await expect(page.getByText('Chờ cấp cấu hình', { exact: true })).toBeVisible();
+  await expect(provision).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Tải cấu hình ESP32' })).toHaveCount(0);
+
+  state = 'READY';
+  await expect(page.getByText('Cấu hình sẵn sàng', { exact: true })).toBeVisible({
+    timeout: 10000,
+  });
+  await expect(page.getByRole('button', { name: 'Tải cấu hình ESP32' })).toBeVisible();
+  expect(submissions).toBe(1);
+});
