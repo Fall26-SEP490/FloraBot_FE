@@ -4,11 +4,11 @@
   margin: 0;
   & .manager-overview-layout {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(256px, 23%);
+    grid-template-columns: minmax(0, 1fr) minmax(296px, 30%);
     gap: 18px;
     align-items: start;
   }
-  & :is(.manager-recent, .manager-workbench, .manager-resources) {
+  & :is(.manager-recent, .manager-resources) {
     background: #fff;
     border: 1px solid var(--manager-line);
     border-radius: 12px;
@@ -32,13 +32,13 @@
   }
   & h2 {
     margin: 0;
-    font-size: 15px;
+    font-size: 16px;
     line-height: 1.5;
     color: var(--manager-ink);
     font-weight: 650;
   }
   & a {
-    font-size: 13px;
+    font-size: 14px;
     color: var(--platform-accent);
     text-decoration: none;
   }
@@ -52,42 +52,94 @@
     gap: 6px;
     font-weight: 600;
   }
+
+  & .manager-workbench > .manager-section-heading {
+    padding: 0 0 12px;
+    border: 0;
+  }
   & .manager-work-links {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
   }
   & .manager-work-links a {
+    --tone: #16604f;
+    --wash: #e4f4ed;
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 8px;
-    padding: 16px 18px;
+    grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: center;
+    gap: 4px 14px;
+    padding: 20px;
+    background: white;
+    border: 1px solid var(--manager-line);
+    border-radius: 14px;
+    box-shadow: var(--manager-shadow);
     color: var(--manager-muted);
+    font-weight: 500;
   }
-  & .manager-work-links a + a {
-    border-left: 1px solid var(--manager-line);
+  & .manager-work-links a[data-kind='OPEN'] {
+    --tone: #b33e32;
+    --wash: #ffebe7;
   }
-  & .manager-work-links a:nth-child(4n + 1) {
-    border-left: 0;
+  & .manager-work-links a[data-kind='SUBMITTED'] {
+    --tone: #925502;
+    --wash: #fff1d7;
   }
-  & .manager-work-links a:nth-child(n + 5) {
-    border-top: 1px solid var(--manager-line);
+  & .manager-work-links a[data-kind='ORDER_REFUNDS'] {
+    --tone: #385ca5;
+    --wash: #eaf1ff;
+  }
+  & .manager-work-links a[data-has-work='false'] {
+    --tone: #66756e;
+    --wash: #f1f5f3;
+  }
+  & .manager-work-links a:hover {
+    border-color: var(--tone);
+    background: var(--wash);
+  }
+  & .manager-work-links .queue-symbol {
+    display: grid;
+    place-items: center;
+    grid-row: 1/3;
+    width: 46px;
+    height: 46px;
+    background: var(--wash);
+    color: var(--tone);
+    border-radius: 13px;
   }
   & .manager-work-links strong {
-    grid-column: 1;
-    font-size: 24px;
-    color: var(--manager-muted);
-    line-height: 1.2;
-  }
-  & .manager-work-links a[data-has-work='true'] strong {
-    color: var(--platform-accent);
-  }
-  & .manager-work-links svg {
     grid-column: 2;
+    font-size: 30px;
+    line-height: 1.1;
+    color: var(--manager-ink);
+    font-variant-numeric: tabular-nums;
+  }
+  & .manager-work-links a > svg {
+    grid-column: 3;
     grid-row: 1/3;
   }
-  & .manager-work-links a:hover svg {
-    color: var(--platform-accent);
+  & .manager-overview-side {
+    display: grid;
+    gap: 16px;
+    min-width: 0;
+  }
+  & .manager-resources .rental-count {
+    font-size: 14px;
+    min-width: 28px;
+    text-align: center;
+    border-radius: 7px;
+    background: #f1f5f3;
+    color: #51645a;
+    padding: 3px 6px;
+  }
+  & .manager-resources .rental-count[data-active='true'] {
+    background: #dff4e9;
+    color: #13553d;
+  }
+  @media (max-width: 1300px) {
+    & .manager-work-links {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
   }
   & :is(.manager-queue-clear, .manager-count-note, .manager-recent > p, .manager-resources p) {
     display: flex;
@@ -108,10 +160,10 @@
   }
   & .manager-recent-list a {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 25%) minmax(0, 23%);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 25%) minmax(88px, 16%);
     align-items: center;
     gap: 10px;
-    padding: 14px 18px;
+    padding: 17px 18px;
     overflow-wrap: anywhere;
   }
   & .manager-record-identity,
@@ -158,7 +210,7 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    min-height: 56px;
+    min-height: 48px;
     padding: 12px 15px;
     color: var(--manager-ink);
   }
@@ -172,30 +224,38 @@
   & a svg {
     flex: none;
   }
-  @media (max-width: 1220px) {
+  @media (max-width: 1050px) {
     & .manager-overview-layout {
       grid-template-columns: minmax(0, 1fr);
     }
   }
   @media (max-width: 760px) {
     & .manager-work-links {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
     }
     & .manager-work-links a {
+      grid-template-columns: 1fr auto;
+      gap: 8px;
       padding: 12px;
-      gap: 6px;
+      font-size: 13px;
     }
-    & .manager-work-links a:nth-child(odd) {
-      border-left: 0;
+    & .manager-work-links .queue-symbol {
+      grid-row: 1;
+      grid-column: 1;
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
     }
-    & .manager-work-links a:nth-child(n + 3) {
-      border-top: 1px solid var(--manager-line);
+    & .manager-work-links a > svg {
+      grid-column: 2;
+      grid-row: 1;
     }
-    & .manager-work-links svg {
-      grid-row: 2;
-    }
-    & .manager-work-links span {
+    & .manager-work-links a > span:nth-child(2) {
       grid-column: 1/-1;
+    }
+    & .manager-work-links strong {
+      grid-column: 1/-1;
+      font-size: 24px;
     }
     & .manager-recent-list a {
       grid-template-columns: 1fr auto;
@@ -210,6 +270,29 @@
     }
     & .manager-record-schedule {
       padding: 0;
+    }
+  }
+}
+
+.workspace-portal-root.platform-workspace .manager-workspace .manager-overview {
+  & .manager-queues {
+    display: contents;
+  }
+  @media (min-width: 1051px) {
+    & .manager-queues .manager-resources {
+      grid-column: 2;
+      grid-row: 2;
+    }
+    & .manager-recent {
+      grid-row: 2/4;
+      grid-column: 1;
+    }
+    & .manager-overview-side {
+      grid-row: 3;
+      grid-column: 2;
+    }
+    & .manager-overview-layout {
+      grid-template-rows: auto auto 1fr;
     }
   }
 }

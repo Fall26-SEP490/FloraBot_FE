@@ -1,5 +1,6 @@
 'use client';
 
+import { recentFirst } from '@/shared/lib/recent-first';
 import SlotSwitcher from '../inventory/SlotSwitcher';
 
 import KioskFilter from '@/shared/components/KioskFilter';
@@ -1894,18 +1895,14 @@ export default function WebRequests({
       : mode === 'admin'
         ? Math.min(page, totalResultPages)
         : page;
+  const orderedItems = recentFirst(filtered, (row) => row.createdAt);
   const displayItems =
-    mode === 'seller'
-      ? filtered.slice((displayPage - 1) * SELLER_RESULT_SIZE, displayPage * SELLER_RESULT_SIZE)
-      : mode === 'member'
-        ? [...filtered].sort(
-            (a, b) => (Date.parse(b.createdAt ?? '') || 0) - (Date.parse(a.createdAt ?? '') || 0),
-          )
-        : [...filtered]
-            .sort(
-              (a, b) => (Date.parse(b.createdAt ?? '') || 0) - (Date.parse(a.createdAt ?? '') || 0),
-            )
-            .slice((displayPage - 1) * SELLER_RESULT_SIZE, displayPage * SELLER_RESULT_SIZE);
+    mode === 'member'
+      ? orderedItems
+      : orderedItems.slice(
+          (displayPage - 1) * SELLER_RESULT_SIZE,
+          displayPage * SELLER_RESULT_SIZE,
+        );
   const interventionCount =
     mode === 'admin'
       ? items.filter((row) => matchesOrderFilter(row, 'attention', 'admin')).length
@@ -2608,24 +2605,24 @@ export default function WebRequests({
                       <tbody>
                         {displayItems.map((row) => (
                           <tr className="admin-monitor-order-row" key={row.id}>
-                            <td>
+                            <td data-label="Đơn / Mẫu hoa">
                               <strong>{row.orderCode || `Yêu cầu ${row.id.slice(0, 8)}`}</strong>
                               <span className="table-secondary">
                                 {row.productName ||
                                   (row.kind === 'CUSTOM' ? 'Hoa theo yêu cầu' : 'Hoa có sẵn')}
                               </span>
                             </td>
-                            <td>
+                            <td data-label="Shop / Kiosk">
                               <strong>{row.shopName || '—'}</strong>
                               <span className="table-secondary">{row.kioskName || '—'}</span>
                             </td>
-                            <td>
+                            <td data-label="Lịch nhận / Giá">
                               <time dateTime={row.pickupAt}>{when(row.pickupAt)}</time>
                               <span className="table-secondary">
                                 {row.quotedPrice == null ? 'Chưa báo giá' : money(row.quotedPrice)}
                               </span>
                             </td>
-                            <td>
+                            <td data-label="Trạng thái">
                               <span
                                 className="table-badge"
                                 data-state={

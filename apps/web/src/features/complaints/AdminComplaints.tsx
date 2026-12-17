@@ -129,149 +129,159 @@ function Complaint({
               </p>
             ) : (
               <>
-                <h3>Khách phản ánh</h3>
-                <p className="incident-text">{detail.data.complaint.reason}</p>
-                <ul>
-                  {detail.data.items.map((item, index) => (
-                    <li key={index}>
-                      {item.name} · {item.quantity} × {formatComplaintMoney(item.unitPrice)}
-                    </li>
-                  ))}
-                </ul>
-                <h3>Ảnh khách cung cấp</h3>
-                <p className="quiet">Ảnh mở ở tab mới; cần đối chiếu trước khi xử lý.</p>
-                {detail.data.evidence.items.length === 0 ? (
-                  <p>Chưa có ảnh minh chứng.</p>
-                ) : (
-                  <ul className="incident-evidence">
-                    {detail.data.evidence.items.map((photo, index) => {
-                      const url = safeUrl(photo.url);
-                      return (
-                        <li key={photo.id}>
-                          {url ? (
-                            <a href={url} target="_blank" rel="noopener noreferrer">
-                              Xem ảnh phản ánh {index + 1}
-                            </a>
-                          ) : (
-                            <span>Ảnh {index + 1}: liên kết không hợp lệ.</span>
-                          )}
+                <div className="complaint-columns">
+                  <section className="complaint-proof">
+                    <h3>Khách phản ánh</h3>
+                    <p className="incident-text">{detail.data.complaint.reason}</p>
+                    <ul>
+                      {detail.data.items.map((item, index) => (
+                        <li key={index}>
+                          {item.name} · {item.quantity} × {formatComplaintMoney(item.unitPrice)}
                         </li>
-                      );
-                    })}
-                  </ul>
-                )}
-                {detail.data.evidence.hasMore && (
-                  <p>
-                    Hồ sơ còn ảnh ngoài 20 ảnh đang hiển thị. Cần đối chiếu đầy đủ trước khi kết
-                    luận.
-                  </p>
-                )}
-                {detail.data.complaint.status === 'OPEN' && !uncertain ? (
-                  <form
-                    noValidate
-                    onSubmit={form.handleSubmit((values) => {
-                      if (Number(values.amount) > Number(detail.data.complaint.orderTotal)) {
-                        form.setError('amount', {
-                          message: 'Số tiền không được vượt giá trị đơn.',
-                        });
-                        return;
-                      }
-                      setReview(values);
-                      setError('');
-                    })}
-                  >
-                    <h3>Quyết định xử lý</h3>
-                    <p>
-                      Nhập 0 để từ chối hoàn tiền. Nhập số tiền lớn hơn 0 để duyệt hoàn; việc chuyển
-                      khoản được thực hiện riêng bởi quản trị viên khác.
-                    </p>
-                    <div hidden={!!review}>
-                      <label htmlFor={`amount-${row.id}`}>Số tiền đề nghị hoàn (đồng)</label>
-                      <input
-                        id={`amount-${row.id}`}
-                        inputMode="numeric"
-                        {...form.register('amount')}
-                        readOnly={saving}
-                        aria-invalid={!!form.formState.errors.amount}
-                        aria-describedby={`amount-error-${row.id}`}
-                      />
-                      <p className="error" id={`amount-error-${row.id}`}>
-                        {form.formState.errors.amount?.message}
-                      </p>
-                      <label htmlFor={`decision-${row.id}`}>Lý do và căn cứ xử lý</label>
-                      <textarea
-                        id={`decision-${row.id}`}
-                        rows={3}
-                        maxLength={2000}
-                        {...form.register('decision')}
-                        readOnly={saving}
-                        aria-invalid={!!form.formState.errors.decision}
-                        aria-describedby={`decision-error-${row.id}`}
-                      />
-                      <p className="error" id={`decision-error-${row.id}`}>
-                        {form.formState.errors.decision?.message}
-                      </p>
-                    </div>
-                    {review && (
-                      <>
-                        <h4 ref={heading} tabIndex={-1}>
-                          {Number(review.amount) === 0
-                            ? 'Xác nhận từ chối hoàn tiền'
-                            : `Xác nhận duyệt hoàn ${formatComplaintMoney(review.amount)}`}
-                        </h4>
-                        <p className="incident-text">{review.decision}</p>
-                        <p>
-                          Quyết định sẽ đóng phản ánh này. Duyệt hoàn chưa đồng nghĩa với khách đã
-                          nhận tiền.
-                        </p>
-                      </>
+                      ))}
+                    </ul>
+                    <h3>Ảnh khách cung cấp</h3>
+                    {detail.data.evidence.items.length > 0 && (
+                      <p className="quiet">Bấm vào ảnh để mở bản gốc trong tab mới.</p>
                     )}
-                    <div className="stock-actions">
-                      {review ? (
-                        <>
-                          <Button type="button" disabled={saving} onClick={() => void confirm()}>
-                            {saving ? 'Đang ghi nhận…' : 'Xác nhận quyết định'}
-                          </Button>
-                          <Button
-                            type="button"
-                            variant="outline"
-                            disabled={saving}
-                            onClick={() => {
-                              editingFocus.current = true;
-                              setReview(null);
-                            }}
-                          >
-                            Sửa quyết định
-                          </Button>
-                        </>
-                      ) : (
-                        <Button type="submit" disabled={saving}>
-                          Kiểm tra quyết định
-                        </Button>
-                      )}
-                    </div>
-                  </form>
-                ) : (
-                  detail.data.complaint.status !== 'OPEN' && (
-                    <>
-                      <h3>
-                        {detail.data.complaint.status === 'RESOLVED_REFUND'
-                          ? `Đã duyệt hoàn ${formatComplaintMoney(detail.data.complaint.refundAmount ?? 0)}`
-                          : detail.data.complaint.status === 'RESOLVED_FIXED'
-                            ? 'Đã xử lý chất lượng hoa'
-                            : detail.data.complaint.status === 'CANCELLED'
-                              ? 'Đã hủy phản ánh'
-                              : 'Đã từ chối hoàn tiền'}
-                      </h3>
-                      <p className="incident-text">{detail.data.complaint.decision}</p>
-                      {detail.data.complaint.status === 'RESOLVED_REFUND' && (
+                    {detail.data.evidence.items.length === 0 ? (
+                      <p>Chưa có ảnh minh chứng.</p>
+                    ) : (
+                      <ul className="incident-evidence">
+                        {detail.data.evidence.items.map((photo, index) => {
+                          const url = safeUrl(photo.url);
+                          return (
+                            <li key={photo.id}>
+                              {url ? (
+                                <ComplaintPhoto key={url} url={url} number={index + 1} />
+                              ) : (
+                                <span>Ảnh {index + 1}: liên kết không hợp lệ.</span>
+                              )}
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    )}
+                    {detail.data.evidence.hasMore && (
+                      <p>
+                        Hồ sơ còn ảnh ngoài 20 ảnh đang hiển thị. Cần đối chiếu đầy đủ trước khi kết
+                        luận.
+                      </p>
+                    )}
+                  </section>
+                  <section className="complaint-decision">
+                    {detail.data.complaint.status === 'OPEN' && !uncertain ? (
+                      <form
+                        noValidate
+                        onSubmit={form.handleSubmit((values) => {
+                          if (Number(values.amount) > Number(detail.data.complaint.orderTotal)) {
+                            form.setError('amount', {
+                              message: 'Số tiền không được vượt giá trị đơn.',
+                            });
+                            return;
+                          }
+                          setReview(values);
+                          setError('');
+                        })}
+                      >
+                        <h3>Quyết định xử lý</h3>
                         <p>
-                          Đã duyệt khoản hoàn. Kiểm tra trạng thái chuyển khoản ở mục Hoàn tiền.
+                          Nhập 0 để từ chối hoàn tiền. Nhập số tiền lớn hơn 0 để duyệt hoàn; việc
+                          chuyển khoản được thực hiện riêng bởi quản trị viên khác.
                         </p>
-                      )}
-                    </>
-                  )
-                )}
+                        <div hidden={!!review}>
+                          <label htmlFor={`amount-${row.id}`}>Số tiền đề nghị hoàn (đồng)</label>
+                          <input
+                            id={`amount-${row.id}`}
+                            inputMode="numeric"
+                            {...form.register('amount')}
+                            readOnly={saving}
+                            aria-invalid={!!form.formState.errors.amount}
+                            aria-describedby={`amount-error-${row.id}`}
+                          />
+                          <p className="error" id={`amount-error-${row.id}`}>
+                            {form.formState.errors.amount?.message}
+                          </p>
+                          <label htmlFor={`decision-${row.id}`}>Lý do và căn cứ xử lý</label>
+                          <textarea
+                            id={`decision-${row.id}`}
+                            rows={3}
+                            maxLength={2000}
+                            {...form.register('decision')}
+                            readOnly={saving}
+                            aria-invalid={!!form.formState.errors.decision}
+                            aria-describedby={`decision-error-${row.id}`}
+                          />
+                          <p className="error" id={`decision-error-${row.id}`}>
+                            {form.formState.errors.decision?.message}
+                          </p>
+                        </div>
+                        {review && (
+                          <>
+                            <h4 ref={heading} tabIndex={-1}>
+                              {Number(review.amount) === 0
+                                ? 'Xác nhận từ chối hoàn tiền'
+                                : `Xác nhận duyệt hoàn ${formatComplaintMoney(review.amount)}`}
+                            </h4>
+                            <p className="incident-text">{review.decision}</p>
+                            <p>
+                              Quyết định sẽ đóng phản ánh này. Duyệt hoàn chưa đồng nghĩa với khách
+                              đã nhận tiền.
+                            </p>
+                          </>
+                        )}
+                        <div className="stock-actions">
+                          {review ? (
+                            <>
+                              <Button
+                                type="button"
+                                disabled={saving}
+                                onClick={() => void confirm()}
+                              >
+                                {saving ? 'Đang ghi nhận…' : 'Xác nhận quyết định'}
+                              </Button>
+                              <Button
+                                type="button"
+                                variant="outline"
+                                disabled={saving}
+                                onClick={() => {
+                                  editingFocus.current = true;
+                                  setReview(null);
+                                }}
+                              >
+                                Sửa quyết định
+                              </Button>
+                            </>
+                          ) : (
+                            <Button type="submit" disabled={saving}>
+                              Kiểm tra quyết định
+                            </Button>
+                          )}
+                        </div>
+                      </form>
+                    ) : (
+                      detail.data.complaint.status !== 'OPEN' && (
+                        <>
+                          <h3>
+                            {detail.data.complaint.status === 'RESOLVED_REFUND'
+                              ? `Đã duyệt hoàn ${formatComplaintMoney(detail.data.complaint.refundAmount ?? 0)}`
+                              : detail.data.complaint.status === 'RESOLVED_FIXED'
+                                ? 'Đã xử lý chất lượng hoa'
+                                : detail.data.complaint.status === 'CANCELLED'
+                                  ? 'Đã hủy phản ánh'
+                                  : 'Đã từ chối hoàn tiền'}
+                          </h3>
+                          <p className="incident-text">{detail.data.complaint.decision}</p>
+                          {detail.data.complaint.status === 'RESOLVED_REFUND' && (
+                            <p>
+                              Đã duyệt khoản hoàn. Kiểm tra trạng thái chuyển khoản ở mục Hoàn tiền.
+                            </p>
+                          )}
+                        </>
+                      )
+                    )}
+                  </section>
+                </div>
               </>
             )}
             <p role="alert" className="error">
@@ -420,5 +430,32 @@ export default function AdminComplaints() {
         {notice}
       </p>
     </section>
+  );
+}
+
+function ComplaintPhoto({ url, number }: { url: string; number: number }) {
+  const [failed, setFailed] = useState(false);
+  const preview =
+    url.startsWith('/api/admin/evidence/') || new URL(url).origin === 'https://res.cloudinary.com';
+  return (
+    <a
+      href={url}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label={`Xem ảnh phản ánh ${number}`}
+    >
+      {preview && !failed && (
+        // Private evidence requires the current admin session.
+        <img
+          src={url}
+          alt={`Ảnh khách cung cấp ${number}`}
+          referrerPolicy="no-referrer"
+          onError={() => setFailed(true)}
+          loading="lazy"
+        />
+      )}
+      {failed && <span>Không tải được ảnh xem trước.</span>}
+      <span>Mở ảnh gốc {number} ↗</span>
+    </a>
   );
 }

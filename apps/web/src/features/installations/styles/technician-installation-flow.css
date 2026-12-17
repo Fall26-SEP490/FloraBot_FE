@@ -1,7 +1,49 @@
-/* One focused work order at a time, on desktop and mobile. */
 .workspace-portal-root.platform-workspace
   .technician-workspace.technician-workspace
   .technician-installations-view {
+  @media (min-width: 1050px) {
+    &[data-detail-open='true'] .technician-workspace-layout {
+      display: grid;
+      grid-template-columns: minmax(310px, 33%) minmax(0, 1fr);
+      align-items: start;
+      gap: 22px;
+    }
+    &[data-detail-open='true'] :is(.technician-list-pane, .technician-detail-pane) {
+      display: block;
+      min-width: 0;
+      max-height: max(520px, calc(100dvh - 195px));
+      overflow-y: auto;
+      scrollbar-gutter: stable;
+      padding: 4px 10px 12px 4px;
+      margin: 0;
+      scroll-padding-top: 12px;
+    }
+    &[data-detail-open='true'] .tech-jobs-list {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 10px;
+    }
+    &[data-detail-open='true'] .tech-jobs-list .tech-job-card {
+      padding: 14px;
+      gap: 8px;
+    }
+    &[data-detail-open='true'] .installation-queues {
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+    &[data-detail-open='true'] .installation-queues button {
+      padding: 7px 10px;
+      min-height: 38px;
+      font-size: 13px;
+    }
+    &[data-detail-open='true'] .technician-back {
+      margin-bottom: 12px;
+    }
+  }
+  @media (max-width: 1049px) {
+    &[data-detail-open='true'] .technician-list-pane {
+      display: none;
+    }
+  }
   & .technician-workspace-layout {
     display: block;
     margin-top: 24px;

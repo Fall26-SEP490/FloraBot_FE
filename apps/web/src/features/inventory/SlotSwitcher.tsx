@@ -16,9 +16,11 @@ const zones = ['WALK_IN', 'PREORDER'] as const;
 
 export default function SlotSwitcher({
   kioskId,
+  occupied,
   onApplied,
 }: {
   kioskId: string;
+  occupied?: ReadonlySet<string>;
   onApplied?: () => void;
 }) {
   const path = `/me/kiosks/${kioskId}/slot-layout`;
@@ -42,7 +44,8 @@ export default function SlotSwitcher({
     <div className="slot-switcher">
       {notice && <p role="status">{notice}</p>}
       <SlotSelection
-        key={layout.data.revision}
+        key={layout.data.revision + ':' + [...(occupied ?? [])].join(',')}
+        occupied={occupied}
         layout={layout.data}
         path={path}
         notify={setNotice}
@@ -53,11 +56,13 @@ export default function SlotSwitcher({
 }
 
 function SlotSelection({
+  occupied,
   layout,
   path,
   notify,
   onApplied,
 }: {
+  occupied?: ReadonlySet<string>;
   layout: Layout;
   path: string;
   notify: (message: string) => void;
@@ -123,7 +128,11 @@ function SlotSelection({
             {layout.slots.map((slot) => {
               const { zone } = slot;
               const pressed = ids.includes(slot.id);
-              const unavailable = !zone || Boolean(slot.reason);
+              const hasFlowers =
+                occupied?.has(slot.id) ||
+                slot.reason === 'Cảm biến báo có hoa' ||
+                slot.reason === 'Chờ khách lấy hoặc thu hồi hoa';
+              const unavailable = !zone || Boolean(slot.reason) || hasFlowers;
               return (
                 <button
                   className="slot-cabinet-door"
@@ -131,6 +140,7 @@ function SlotSelection({
                   key={slot.id}
                   data-zone={zone}
                   data-unavailable={unavailable}
+                  data-flowers={hasFlowers}
                   disabled={disabled || unavailable}
                   aria-pressed={pressed}
                   onClick={() =>
@@ -145,14 +155,18 @@ function SlotSelection({
                 >
                   <span className="slot-door-name">
                     <strong>{slot.code}</strong>
-                    {pressed ? (
+                    {hasFlowers ? (
+                      <Lock className="slot-flower-lock" size={24} aria-label="Có hoa trong ô" />
+                    ) : pressed ? (
                       <Check size={16} aria-hidden="true" />
                     ) : unavailable ? (
                       <Lock size={14} aria-hidden="true" />
                     ) : null}
                   </span>
                   <span className="slot-door-zone">{zone ? labels[zone] : 'Chưa phân loại'}</span>
-                  <small>{slot.reason || (zone ? 'Trống' : 'Chưa thể đổi')}</small>
+                  <small>
+                    {slot.reason || (hasFlowers ? 'Có hoa' : zone ? 'Trống' : 'Chưa thể đổi')}
+                  </small>
                 </button>
               );
             })}
@@ -162,7 +176,9 @@ function SlotSelection({
         <div className="slot-switcher-controls">
           <div className="zone-totals">
             {zones.map((zone) => {
-              const free = layout.slots.filter((slot) => slot.zone === zone && !slot.reason);
+              const free = layout.slots.filter(
+                (slot) => slot.zone === zone && !slot.reason && !occupied?.has(slot.id),
+              );
               return (
                 <div key={zone} data-zone={zone} className="zone-total">
                   <p>

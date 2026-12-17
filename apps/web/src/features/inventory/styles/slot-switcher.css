@@ -256,3 +256,22 @@
     gap: 24px;
   }
 }
+
+.slot-cabinet-door[data-flowers='true'] {
+  opacity: 1;
+  background: #fff7e8;
+  border-color: #d3a55e;
+  color: #704100;
+}
+svg.slot-flower-lock {
+  display: inline-block;
+  vertical-align: middle;
+  flex-shrink: 0;
+  box-sizing: content-box;
+  padding: 4px;
+  border-radius: 8px;
+  color: #fff;
+  background: #955006;
+  stroke-width: 2.4;
+  margin-inline-start: 4px;
+}

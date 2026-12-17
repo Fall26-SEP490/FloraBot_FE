@@ -40,6 +40,7 @@ export default function StaffTaskDetails({
   const scopeKey = sellerId ? `seller:${sellerId}` : apiBase;
   const [open, setOpen] = useState(initiallyExpanded);
   const [page, setPage] = useState(1);
+  const [expandedPage, setExpandedPage] = useState<number | null>(null);
   const [view, setView] = useState<'history' | 'device'>('history');
   const technician = role === 'TECHNICIAN';
   const details = useQuery({
@@ -49,6 +50,7 @@ export default function StaffTaskDetails({
   });
   const tableHistory = role === 'ADMIN';
   const history = newestFirst(details.data?.history ?? []);
+  const compact = technician && history.length > 3 && expandedPage !== page;
   return (
     <details
       className="staff-task-details"
@@ -60,7 +62,7 @@ export default function StaffTaskDetails({
         {role === 'SELLER' || role === 'SELLER_STAFF'
           ? 'Thông tin tủ và lịch sử'
           : technician
-            ? 'Lịch sử xử lý công việc'
+            ? 'Tiến độ và thiết bị'
             : 'Chi tiết tủ & lịch sử'}
       </summary>
       {open && technician && (
@@ -234,54 +236,70 @@ export default function StaffTaskDetails({
                   </table>
                 </WorkspaceTable>
               ) : (
-                <ol className="staff-task-history">
-                  {history.map((event) => {
-                    const transitionText = event.toStatus
-                      ? `${
-                          event.fromStatus
-                            ? `${TASK_DETAIL_STATES[event.fromStatus] || event.fromStatus} → `
-                            : ''
-                        }${TASK_DETAIL_STATES[event.toStatus] || event.toStatus}`
-                      : null;
-                    return (
-                      <li key={event.id} data-task-state={event.toStatus || undefined}>
-                        <div className="task-history-heading">
-                          <p className="task-history-title">
-                            <strong>
-                              {role === 'SELLER_STAFF' && transitionText
-                                ? transitionText
-                                : TASK_DETAIL_ACTIONS[event.action] || event.action}
-                            </strong>
-                            {role !== 'SELLER_STAFF' && event.actorName ? (
-                              <>
-                                {' · '}
-                                <span className="task-history-actor">{event.actorName}</span>
-                              </>
-                            ) : null}
-                          </p>
-                          <time dateTime={event.createdAt}>{formatTaskDate(event.createdAt)}</time>
-                        </div>
-                        {role === 'SELLER_STAFF' ? (
-                          event.actorName ? (
-                            <p className="task-history-actor">{event.actorName}</p>
-                          ) : null
-                        ) : (
-                          event.toStatus && (
-                            <p className="task-history-transition">
-                              {event.fromStatus
-                                ? `${TASK_DETAIL_STATES[event.fromStatus] || event.fromStatus} → `
-                                : ''}
-                              <strong data-task-state={event.toStatus}>
-                                {TASK_DETAIL_STATES[event.toStatus] || event.toStatus}
+                <>
+                  <ol className="staff-task-history">
+                    {(compact ? history.slice(0, 3) : history).map((event) => {
+                      const transitionText = event.toStatus
+                        ? `${
+                            event.fromStatus
+                              ? `${TASK_DETAIL_STATES[event.fromStatus] || event.fromStatus} → `
+                              : ''
+                          }${TASK_DETAIL_STATES[event.toStatus] || event.toStatus}`
+                        : null;
+                      return (
+                        <li key={event.id} data-task-state={event.toStatus || undefined}>
+                          <div className="task-history-heading">
+                            <p className="task-history-title">
+                              <strong>
+                                {role === 'SELLER_STAFF' && transitionText
+                                  ? transitionText
+                                  : TASK_DETAIL_ACTIONS[event.action] || event.action}
                               </strong>
+                              {role !== 'SELLER_STAFF' && event.actorName ? (
+                                <>
+                                  {' · '}
+                                  <span className="task-history-actor">{event.actorName}</span>
+                                </>
+                              ) : null}
                             </p>
-                          )
-                        )}
-                        {event.report && <p className="task-history-report">{event.report}</p>}
-                      </li>
-                    );
-                  })}
-                </ol>
+                            <time dateTime={event.createdAt}>
+                              {formatTaskDate(event.createdAt)}
+                            </time>
+                          </div>
+                          {role === 'SELLER_STAFF' ? (
+                            event.actorName ? (
+                              <p className="task-history-actor">{event.actorName}</p>
+                            ) : null
+                          ) : (
+                            event.toStatus && (
+                              <p className="task-history-transition">
+                                {event.fromStatus
+                                  ? `${TASK_DETAIL_STATES[event.fromStatus] || event.fromStatus} → `
+                                  : ''}
+                                <strong data-task-state={event.toStatus}>
+                                  {TASK_DETAIL_STATES[event.toStatus] || event.toStatus}
+                                </strong>
+                              </p>
+                            )
+                          )}
+                          {event.report && <p className="task-history-report">{event.report}</p>}
+                        </li>
+                      );
+                    })}
+                  </ol>
+                  {technician && history.length > 3 && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      aria-expanded={!compact}
+                      onClick={() => setExpandedPage(compact ? page : null)}
+                    >
+                      {compact
+                        ? 'Xem thêm ' + (history.length - 3) + ' hoạt động'
+                        : 'Thu gọn lịch sử'}
+                    </Button>
+                  )}
+                </>
               )}
               {(page > 1 || details.data.hasMore) && (
                 <SellerPagination

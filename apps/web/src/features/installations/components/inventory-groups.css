@@ -1,0 +1,68 @@
+.inventory-group-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-block: 16px 10px;
+}
+.inventory-groups {
+  border: 1px solid #d9e5df;
+  border-radius: 12px;
+  overflow: hidden;
+}
+.inventory-groups > button {
+  display: grid;
+  grid-template-columns: minmax(130px, 2fr) repeat(3, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  width: 100%;
+  background: white;
+  border: 0;
+  padding: 14px 18px;
+  cursor: pointer;
+  font: inherit;
+  color: #173f34;
+}
+.inventory-groups > button + button {
+  border-top: 1px solid #e2ebe6;
+}
+.inventory-groups > button:is(:hover, :focus-visible) {
+  background: #eff8f3;
+  outline-offset: -3px;
+}
+.inventory-groups span {
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  color: #50665d;
+}
+.inventory-groups strong,
+.inventory-groups b {
+  display: block;
+  color: #164936;
+  font-size: 16px;
+}
+.inventory-groups small {
+  display: block;
+  font-size: 13px;
+  margin-top: 3px;
+}
+.inventory-groups span:last-child {
+  color: #146047;
+  font-weight: 700;
+}
+@media (max-width: 740px) {
+  .inventory-groups > button {
+    grid-template-columns: repeat(3, 1fr);
+    padding: 12px;
+    gap: 8px;
+  }
+  .inventory-groups span:first-child {
+    grid-column: span 2;
+  }
+  .inventory-groups span:last-child {
+    grid-area: 1/3;
+    text-align: right;
+  }
+}

@@ -10,6 +10,7 @@ export const KIOSK_STATUS_LABELS: Record<string, string> = {
   CANCELLED: 'Đã hủy',
   REJECTED: 'Đã từ chối',
   REFUND_PENDING: 'Đang xử lý hoàn tiền',
+  RETURNED: 'Đã trả tủ',
   REFUNDED: 'Đã hoàn tiền',
 };
 

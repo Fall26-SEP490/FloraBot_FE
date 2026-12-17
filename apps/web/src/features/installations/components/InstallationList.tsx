@@ -1,3 +1,4 @@
+import { recentFirst } from '@/shared/lib/recent-first';
 import styles from './installation-list.module.css';
 import IconActionButton from '@/shared/components/IconActionButton';
 import Select from '@/shared/components/Select';
@@ -190,7 +191,7 @@ export function InstallationList({
                     </td>
                   </tr>
                 ) : (
-                  applicationsPage.items.map((item) => (
+                  recentFirst(applicationsPage.items, (item) => item.createdAt).map((item) => (
                     <InstallationListItem
                       key={item.id}
                       item={item}

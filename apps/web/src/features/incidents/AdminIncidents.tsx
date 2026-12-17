@@ -55,21 +55,21 @@ function IncidentItem({ row, hidden = false }: { row: Incident; hidden?: boolean
           : 'pending';
   return (
     <tr hidden={hidden}>
-      <td>
+      <td data-label="Thời gian">
         <time dateTime={row.createdAt}>{formatIncidentDate(row.createdAt)}</time>
       </td>
-      <td>
+      <td data-label="Kiosk / Ô tủ">
         <strong>{formatIncidentLabel(row)}</strong>
         <span className="table-secondary">
           {row.kind === 'DISPENSE_FAILED' ? 'Không giao được hoa' : 'Sự cố thiết bị'}
         </span>
       </td>
-      <td>
+      <td data-label="Sự cố">
         <span className="table-truncate" title={row.reason}>
           {row.reason}
         </span>
       </td>
-      <td>
+      <td data-label="Tiến độ">
         <span className={styles.progress} data-tone={progressTone}>
           <span className={styles.dot} aria-hidden="true" />
           {progressLabel}
@@ -88,6 +88,7 @@ function IncidentItem({ row, hidden = false }: { row: Incident; hidden?: boolean
           open={open}
           onClose={() => setOpen(false)}
           title={formatIncidentLabel(row)}
+          placement="right"
           size="lg"
           className={`admin-monitor-dialog ${styles.dialog}`}
         >

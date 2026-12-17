@@ -1,3 +1,5 @@
+import { Modal } from '@/shared/components/Modal';
+import { SellerReport } from '../../dashboard/components/AdminSellerReports';
 import IconActionButton from '@/shared/components/IconActionButton';
 import { liveListOptions } from '@/shared/lib/live-list';
 import WorkspaceTable from '@/features/portal/components/WorkspaceTable';
@@ -6,7 +8,6 @@ import Select from '@/shared/components/Select';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import Link from 'next/link';
 import type { components } from '../../../../../../packages/contracts/src/generated/api';
 import { request } from '@/shared/lib/api';
 import { TablePagination } from '../../../shared/components/DataTable';
@@ -22,7 +23,8 @@ const leaseExpiry = (value: string | null) =>
       })
     : '—';
 
-export default function AdminSellers() {
+export default function AdminSellers({ actorId }: { actorId: string }) {
+  const [panel, setPanel] = useState<Seller | null>(null);
   const { t } = useTranslation();
   const [status, setStatus] = useState('');
   const [search, setSearch] = useState('');
@@ -123,26 +125,25 @@ export default function AdminSellers() {
             <tbody>
               {pageItems.map((seller) => (
                 <tr key={seller.id}>
-                  <td>
+                  <td data-label="Shop">
                     <strong>{seller.shopName}</strong>
                   </td>
-                  <td>
+                  <td data-label="Liên hệ">
                     {seller.phone || '—'}
                     <span className="table-secondary">{seller.address || '—'}</span>
                   </td>
-                  <td>{leaseExpiry(seller.packageExpiresAt)}</td>
-                  <td>
+                  <td data-label="Hạn thuê gần nhất">{leaseExpiry(seller.packageExpiresAt)}</td>
+                  <td data-label="Trạng thái">
                     <span className="table-badge" data-state={seller.status}>
                       {t(`status.${seller.status}`)}
                     </span>
                   </td>
                   <td>
-                    <Link href={`/admin/reports?sellerId=${encodeURIComponent(seller.id)}`}>
-                      Báo cáo
-                    </Link>
-                    {seller.status === 'PENDING' && (
-                      <Link href="/admin/installations">Hồ sơ thuê</Link>
-                    )}
+                    <div className="shop-actions">
+                      <button type="button" onClick={() => setPanel(seller)}>
+                        Xem chi tiết
+                      </button>
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -159,6 +160,20 @@ export default function AdminSellers() {
           ariaLabel="Phân trang hồ sơ shop hoa"
         />
       )}
+      {panel && (
+        <Modal
+          open
+          size="lg"
+          className="shop-inspector"
+          title={panel.shopName}
+          description={panel.phone || undefined}
+          onClose={() => setPanel(null)}
+        >
+          <div className="admin-seller-reports">
+            <SellerReport actorId={actorId} seller={panel} initialTab="orders" detailsOnly />
+          </div>
+        </Modal>
+      )}{' '}
     </section>
   );
 }

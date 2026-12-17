@@ -1,5 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { rentalInventory } from '../apps/web/src/features/installations/rental-inventory';
+import {
+  groupInventory,
+  rentalInventory,
+} from '../apps/web/src/features/installations/rental-inventory';
 import type { ManagerKioskRentalInventory } from '../apps/web/src/features/installations/installations.types';
 import type { Board } from '../apps/web/src/features/kiosk-rentals/rental-board.api';
 const kiosk = {
@@ -82,4 +85,17 @@ describe('Manager rental inventory uses the type stock board', () => {
       typeAvailable: false,
     });
   });
+});
+
+it('groups by rental type, keeps legacy units apart and counts available stock only', () => {
+  const plans = board();
+  plans.units.push({ ...plans.units[0], id: 'k2', state: 'REPAIR' });
+  const units = rentalInventory([kiosk, { ...kiosk, id: 'k2' }, { ...kiosk, id: 'old' }], plans);
+  const groups = groupInventory(units);
+  expect(groups.size).toBe(2);
+  expect(groups.get('type1')).toMatchObject({ available: 1, inspection: 1, rented: 0 });
+  expect(groups.get('legacy-4')?.items[0].id).toBe('old');
+  expect(
+    groupInventory(rentalInventory([kiosk], board('STOCK', false))).get('type1')?.available,
+  ).toBe(0);
 });

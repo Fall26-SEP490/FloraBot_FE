@@ -1,5 +1,6 @@
 'use client';
 
+import { recentFirst } from '@/shared/lib/recent-first';
 import '../styles/operations-detail-polish.css';
 import WorkspaceTable from '@/features/portal/components/WorkspaceTable';
 
@@ -319,7 +320,7 @@ function SellerDetail({ id, actorId, close }: { id: string; actorId: string; clo
                           </tr>
                         </thead>
                         <tbody>
-                          {history.data.items.map((item) => (
+                          {recentFirst(history.data.items, (item) => item.createdAt).map((item) => (
                             <tr key={item.id}>
                               <td>{dateText(item.createdAt)}</td>
                               <td>

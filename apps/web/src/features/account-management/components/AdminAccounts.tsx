@@ -148,9 +148,11 @@ function SensitiveProfile({
               </dl>
               <div className="platform-bank-heading">
                 <h3>Thông tin ngân hàng</h3>
-                <Button variant="outline" onClick={() => setShowBank((value) => !value)}>
-                  {showBank ? 'Ẩn số tài khoản' : 'Hiện số tài khoản'}
-                </Button>
+                {(profile.personalBank || (profile.role === 'SELLER' && profile.shopBank)) && (
+                  <Button variant="outline" onClick={() => setShowBank((value) => !value)}>
+                    {showBank ? 'Ẩn số tài khoản' : 'Hiện số tài khoản'}
+                  </Button>
+                )}
               </div>
               <section className="platform-card" aria-label="Ngân hàng cá nhân">
                 <h3>Ngân hàng cá nhân</h3>
@@ -261,8 +263,12 @@ export default function AdminAccounts({ session }: { session: Session }) {
               key: 'actions',
               header: 'Thao tác',
               render: (row) => (
-                <Button variant="outline" onClick={() => setSelected(row.id)}>
-                  Hồ sơ<span className="sr-only"> {row.fullName}</span>
+                <Button
+                  variant="outline"
+                  aria-label={'Hồ sơ ' + row.fullName}
+                  onClick={() => setSelected(row.id)}
+                >
+                  Hồ sơ
                 </Button>
               ),
             },

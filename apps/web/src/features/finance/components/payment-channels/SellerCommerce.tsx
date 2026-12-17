@@ -1,5 +1,6 @@
 'use client';
 
+import { recentFirst } from '@/shared/lib/recent-first';
 import SellerPagination from '@/shared/components/SellerPagination';
 import IconActionButton from '@/shared/components/IconActionButton';
 import RefreshRegion from '@/shared/components/RefreshRegion';
@@ -219,7 +220,10 @@ export default function SellerCommerce({ session }: { session: Session }) {
                       </tr>
                     </thead>
                     <tbody>
-                      {(payments.data.payments ?? []).map((payment) => (
+                      {recentFirst(
+                        payments.data.payments ?? [],
+                        (item) => item.paidAt || item.createdAt,
+                      ).map((payment) => (
                         <tr key={payment.id}>
                           <td>{payment.orderCode || payment.id.slice(0, 8)}</td>
                           <td>{currency(payment.amount)}</td>

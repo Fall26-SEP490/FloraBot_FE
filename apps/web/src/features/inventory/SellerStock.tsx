@@ -1,3 +1,4 @@
+import { Lock } from '@florabot/ui';
 import SlotSwitcher from './SlotSwitcher';
 import SellerPagination from '@/shared/components/SellerPagination';
 import RefreshRegion from '@/shared/components/RefreshRegion';
@@ -167,11 +168,15 @@ const layoutStatusLabels: Record<string, string> = {
 
 function KioskLayoutAndHistoryPanels({
   kioskId,
+  kioskLabel,
+  occupied,
   historyOpen,
   isOwner,
 }: {
   isOwner: boolean;
   kioskId: string;
+  kioskLabel: string;
+  occupied: Set<string>;
   historyOpen: boolean;
 }) {
   const [historyPage, setHistoryPage] = useState(1);
@@ -195,7 +200,7 @@ function KioskLayoutAndHistoryPanels({
     <div className="stock-extra-panels">
       <section className="stock-layout-inline" hidden={historyOpen} aria-label="Đổi ô tủ">
         <h2>Đổi ô tủ</h2>
-        {isOwner && !historyOpen && <SlotSwitcher kioskId={kioskId} />}
+        {isOwner && !historyOpen && <SlotSwitcher kioskId={kioskId} occupied={occupied} />}
         {!!layoutRequests.data?.length && (
           <details className="stock-layout-past">
             <summary>Lịch sử đổi ô ({layoutRequests.data.length})</summary>
@@ -219,6 +224,7 @@ function KioskLayoutAndHistoryPanels({
       <section className="stock-history-panel" hidden={!historyOpen} aria-label="Lịch sử tồn kho">
         {historyOpen && (
           <div className="stock-history-content">
+            <h3>{kioskLabel}</h3>
             {history.isPending && <p role="status">Đang tải lịch sử thay đổi…</p>}
             {history.isError && (
               <p role="alert" className="error">
@@ -249,19 +255,21 @@ function KioskLayoutAndHistoryPanels({
                       </tr>
                     </thead>
                     <tbody>
-                      {history.data.items.map((entry) => (
-                        <tr key={entry.seq}>
-                          <td>
-                            {new Date(entry.createdAt).toLocaleString('vi-VN', {
-                              timeZone: 'Asia/Ho_Chi_Minh',
-                            })}
-                          </td>
-                          <td>{inventoryMovementLabel(entry.movementType)}</td>
-                          <td>{entry.slotCode || '—'}</td>
-                          <td>{entry.orderCode || '—'}</td>
-                          <td>{inventoryActorLabel(entry.performedBy, entry.actorName)}</td>
-                        </tr>
-                      ))}
+                      {[...history.data.items]
+                        .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
+                        .map((entry) => (
+                          <tr key={entry.seq}>
+                            <td>
+                              {new Date(entry.createdAt).toLocaleString('vi-VN', {
+                                timeZone: 'Asia/Ho_Chi_Minh',
+                              })}
+                            </td>
+                            <td>{inventoryMovementLabel(entry.movementType)}</td>
+                            <td>{entry.slotCode || '—'}</td>
+                            <td>{entry.orderCode || '—'}</td>
+                            <td>{inventoryActorLabel(entry.performedBy, entry.actorName)}</td>
+                          </tr>
+                        ))}
                     </tbody>
                   </table>
                 </div>
@@ -784,6 +792,13 @@ export default function SellerStock({ session }: { session: Session }) {
                                 aria-label={`Xem chi tiết ô ${slot.slotCode}`}
                               >
                                 {slot.slotCode}
+                                {(slot.bouquetId || slot.status === 'STOCKED') && (
+                                  <Lock
+                                    className="slot-flower-lock"
+                                    size={22}
+                                    aria-label="Có hoa trong ô"
+                                  />
+                                )}
                               </button>
                             </th>
                             <td>
@@ -1210,6 +1225,16 @@ export default function SellerStock({ session }: { session: Session }) {
               key={selectedKioskId}
               kioskId={selectedKioskId}
               isOwner={session.role === 'SELLER'}
+              kioskLabel={[selectedKiosk?.name?.trim(), selectedKiosk?.code]
+                .filter(Boolean)
+                .join(' · ')}
+              occupied={
+                new Set(
+                  allSlots
+                    .filter((slot) => slot.bouquetId || slot.status === 'STOCKED')
+                    .map((slot) => slot.id),
+                )
+              }
               historyOpen={stockView === 'history'}
             />
           )}

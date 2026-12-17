@@ -34,3 +34,27 @@ export function rentalInventory(kiosks: ManagerKioskRentalInventory[], board?: B
     };
   });
 }
+
+type Item = ReturnType<typeof rentalInventory>[number];
+export function groupInventory(items: Item[]) {
+  const groups = new Map<
+    string,
+    { label: string; items: Item[]; available: number; rented: number; inspection: number }
+  >();
+  for (const item of items) {
+    const key = item.rentalTypeId ?? 'legacy-' + item.totalSlots;
+    const group = groups.get(key) ?? {
+      label: item.rentalTypeName || (item.rentalTypeId ? 'Loại tủ' : 'Chưa phân loại'),
+      items: [] as Item[],
+      available: 0,
+      rented: 0,
+      inspection: 0,
+    };
+    group.items.push(item);
+    if (item.typeAvailable) group.available++;
+    if (item.rentalStatus === 'RENTED') group.rented++;
+    if (['INSPECTION', 'REPAIR'].includes(item.rentalStatus)) group.inspection++;
+    groups.set(key, group);
+  }
+  return groups;
+}

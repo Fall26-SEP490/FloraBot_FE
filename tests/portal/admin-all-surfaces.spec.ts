@@ -11,7 +11,7 @@ const sections = [
   ['installations', 'Hồ sơ thuê kiosk'],
   ['tasks', 'Giám sát công việc'],
   ['orders', 'Giám sát đơn đặt trước'],
-  ['incidents', 'Sự cố tủ'],
+  ['incidents', 'Giám sát sự cố tủ'],
   ['complaints', 'Phản ánh'],
   ['refunds', 'Hoàn tiền'],
   ['kiosk-refunds', 'Hoàn tiền thuê kiosk'],

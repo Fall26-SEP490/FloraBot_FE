@@ -4,6 +4,10 @@ import { liveListOptions } from '@/shared/lib/live-list';
 import Link from 'next/link';
 import { useQueries, useQuery } from '@tanstack/react-query';
 import {
+  CircleAlert,
+  ClipboardCheck,
+  Wallet,
+  Banknote,
   ArrowRight,
   RefreshCw,
   Button,
@@ -124,7 +128,7 @@ export default function OperationsOverview({ session }: { session: Session }) {
   });
   const queueQueries = [rentalRequests, ...counts, incidents, reports, orderRefunds, rentalRefunds];
   const queries = [...queueQueries, applications, technicians, kiosks];
-  const jobs = [
+  const rentalJobs = [
     {
       status: 'WAITING',
       label: 'Yêu cầu thuê chờ duyệt',
@@ -137,13 +141,17 @@ export default function OperationsOverview({ session }: { session: Session }) {
       href: `/operations/installations?status=${stage.status}`,
       query: counts[index],
     })),
+  ];
+  const jobs = [
     {
+      icon: CircleAlert,
       status: 'OPEN',
       label: 'Sự cố đang mở',
       href: '/operations/tasks',
       query: incidents,
     },
     {
+      icon: ClipboardCheck,
       status: 'SUBMITTED',
       label: 'Báo cáo chờ duyệt',
       hint: 'Kết quả xử lý sự cố',
@@ -151,12 +159,14 @@ export default function OperationsOverview({ session }: { session: Session }) {
       query: reports,
     },
     {
+      icon: Wallet,
       status: 'ORDER_REFUNDS',
       label: 'Hoàn tiền đơn hàng',
       href: '/operations/refunds',
       query: orderRefunds,
     },
     {
+      icon: Banknote,
       status: 'RENTAL_REFUNDS',
       label: 'Hoàn phí thuê kiosk',
       href: '/operations/kiosk-refunds',
@@ -189,58 +199,80 @@ export default function OperationsOverview({ session }: { session: Session }) {
         </p>
       )}
       <div className="manager-overview-layout">
-        <section className="manager-workbench" aria-labelledby="manager-work-title">
-          <div className="manager-section-heading">
-            <h2 id="manager-work-title">Việc cần xử lý</h2>
-            {queries.some((query) => query.isError) && (
-              <Button
-                variant="outline"
-                aria-label="Làm mới"
-                disabled={queries.some((query) => query.isFetching)}
-                onClick={() => queries.forEach((query) => void query.refetch())}
-              >
-                <RefreshCw size={16} aria-hidden="true" />
-                <span className="sr-only">Làm mới</span>
-              </Button>
+        <nav className="manager-queues" aria-label="Chọn việc cần xử lý">
+          <section className="manager-workbench" aria-labelledby="manager-work-title">
+            <div className="manager-section-heading">
+              <h2 id="manager-work-title">Việc cần xử lý</h2>
+              {queries.some((query) => query.isError) && (
+                <Button
+                  variant="outline"
+                  aria-label="Làm mới"
+                  disabled={queries.some((query) => query.isFetching)}
+                  onClick={() => queries.forEach((query) => void query.refetch())}
+                >
+                  <RefreshCw size={16} aria-hidden="true" />
+                  <span className="sr-only">Làm mới</span>
+                </Button>
+              )}
+            </div>
+            {queueClear && (
+              <p className="manager-queue-clear" role="status">
+                <CheckCircle2 size={17} aria-hidden="true" />
+                Không có việc đang chờ
+              </p>
             )}
-          </div>
-          {queueClear && (
-            <p className="manager-queue-clear" role="status">
-              <CheckCircle2 size={17} aria-hidden="true" />
-              Không có việc đang chờ
-            </p>
-          )}
-          <nav className="manager-work-links" aria-label="Chọn việc cần xử lý">
-            {jobs.map(({ status, label, href, query }) => (
-              <Link
-                key={status}
-                href={href}
-                data-has-work={query.isSuccess && query.data.count > 0}
-              >
+            <div className="manager-work-links">
+              {jobs.map(({ icon: Icon, status, label, href, query }) => (
+                <Link
+                  key={status}
+                  href={href}
+                  data-kind={status}
+                  data-has-work={query.isSuccess && query.data.count > 0}
+                >
+                  <span className="queue-symbol">
+                    <Icon size={22} aria-hidden="true" />
+                  </span>
+                  <span>{label}</span>
+                  <strong>
+                    {query.isError
+                      ? '—'
+                      : query.isPending
+                        ? '…'
+                        : `${query.data.hasMore ? '≥ ' : ''}${query.data.count}`}
+                  </strong>
+                  <ArrowRight size={15} aria-hidden="true" />
+                </Link>
+              ))}
+            </div>
+            {queueQueries.some(
+              (query) => query.isPending || query.isError || query.data?.hasMore,
+            ) && (
+              <p className="manager-count-note" role="status">
+                {queueQueries.some((query) => query.isPending)
+                  ? 'Đang kiểm tra công việc…'
+                  : queueQueries.some((query) => query.isError)
+                    ? 'Có nhóm chưa tải được. Mở nhóm hoặc làm mới để thử lại.'
+                    : 'Còn thêm hồ sơ ở các trang sau.'}
+              </p>
+            )}
+          </section>
+          <section className="manager-resources" aria-labelledby="manager-rent-title">
+            <h2 id="manager-rent-title">Thuê và lắp đặt</h2>
+            {rentalJobs.map(({ status, label, href, query }) => (
+              <Link key={status} href={href}>
                 <span>{label}</span>
-                <strong>
+                <strong className="rental-count" data-active={!!query.data?.count}>
                   {query.isError
                     ? '—'
                     : query.isPending
                       ? '…'
-                      : `${query.data.hasMore ? '≥ ' : ''}${query.data.count}`}
+                      : (query.data.hasMore ? '≥ ' : '') + query.data.count}
                 </strong>
                 <ArrowRight size={15} aria-hidden="true" />
               </Link>
             ))}
-          </nav>
-          {queueQueries.some(
-            (query) => query.isPending || query.isError || query.data?.hasMore,
-          ) && (
-            <p className="manager-count-note" role="status">
-              {queueQueries.some((query) => query.isPending)
-                ? 'Đang kiểm tra công việc…'
-                : queueQueries.some((query) => query.isError)
-                  ? 'Có nhóm chưa tải được. Mở nhóm hoặc làm mới để thử lại.'
-                  : 'Còn thêm hồ sơ ở các trang sau.'}
-            </p>
-          )}
-        </section>
+          </section>
+        </nav>
         <section className="manager-recent" aria-labelledby="operations-recent-title">
           <div className="manager-section-heading">
             <h2 id="operations-recent-title">Hồ sơ mới nhất</h2>
@@ -258,7 +290,7 @@ export default function OperationsOverview({ session }: { session: Session }) {
           )}
           {applications.isSuccess && (
             <ul className="manager-recent-list">
-              {applications.data.items.map((item) => {
+              {applications.data.items.slice(0, 5).map((item) => {
                 const scheduled = ['SCHEDULED', 'INSTALLING'].includes(item.status)
                   ? dateLabel(item.scheduledDate)
                   : null;

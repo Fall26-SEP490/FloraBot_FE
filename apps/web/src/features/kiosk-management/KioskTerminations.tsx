@@ -1,4 +1,5 @@
 'use client';
+import { recentFirst } from '@/shared/lib/recent-first';
 import KioskFilter from '@/shared/components/KioskFilter';
 import { matchesKiosk } from '@/shared/lib/kiosk-filter';
 import { matchesTaskSearch, readAllTaskPages } from '../task-management/task-list.utils';
@@ -1209,7 +1210,7 @@ export function OperationsTerminations() {
         request<Page>(`/operations/kiosk-termination-requests?page=${number}&limit=20`),
       ),
   });
-  const matchingRecords = (records.data?.items ?? []).filter(
+  const matchingRecords = recentFirst(records.data?.items ?? [], (item) => item.requestedAt).filter(
     (item) =>
       (!status || item.status === status) &&
       matchesKiosk(item.kioskId, kioskFilter) &&

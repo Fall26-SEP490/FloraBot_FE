@@ -22,6 +22,16 @@ export default function AdminApprovalCenter({ actorId }: { actorId: string }) {
           <div>
             <h2 id="approval-center-title">Admin cần xử lý</h2>
           </div>
+          <div className="admin-queue-toolbar">
+            <label className="queue-toggle">
+              <input
+                type="checkbox"
+                checked={onlyWithItems}
+                onChange={(e) => setOnlyWithItems(e.target.checked)}
+              />
+              Chỉ hiện mục có yêu cầu
+            </label>
+          </div>
           {rows.some(({ query }) => query.isError) && (
             <Button
               variant="outline"
@@ -33,24 +43,6 @@ export default function AdminApprovalCenter({ actorId }: { actorId: string }) {
               {busy ? 'Đang cập nhật…' : 'Cập nhật danh sách'}
             </Button>
           )}
-        </div>
-        <div className="admin-queue-toolbar">
-          <div className="admin-segmented" role="group" aria-label="Hiển thị yêu cầu cần xử lý">
-            <button
-              type="button"
-              aria-pressed={!onlyWithItems}
-              onClick={() => setOnlyWithItems(false)}
-            >
-              Tất cả
-            </button>
-            <button
-              type="button"
-              aria-pressed={onlyWithItems}
-              onClick={() => setOnlyWithItems(true)}
-            >
-              Có yêu cầu
-            </button>
-          </div>
         </div>
         <div className="admin-queue-list">
           {visibleReviewRows.map(({ queue, query }) => (

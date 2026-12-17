@@ -972,16 +972,18 @@ export function TaskItem({
             ) : null}
           </span>
         </p>
-        {(isTechnician || reviewingIncident) && task.address && (
-          <a
-            className="tech-maps-link"
-            href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(task.address)}`}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Chỉ đường đến kiosk
-          </a>
-        )}
+        {(isTechnician || reviewingIncident) &&
+          task.address &&
+          !(technicianDrawer && task.address.trim().toLowerCase() === 'trong kho') && (
+            <a
+              className="tech-maps-link"
+              href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(task.address)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Chỉ đường đến kiosk
+            </a>
+          )}
       </div>
       {incidentPanel && task.address && (
         <div className="incident-address-actions">
@@ -1133,14 +1135,9 @@ export function TaskItem({
                   ? 'Nội dung báo cáo gửi duyệt'
                   : 'Kết quả công việc đã duyệt'}
               </h3>
-              <p>
-                {task.status === 'SUBMITTED'
-                  ? 'Đang chờ quản lý vận hành duyệt.'
-                  : 'Quản lý vận hành đã xác nhận hoàn thành.'}
-              </p>
               {submittedEvent && (
                 <time dateTime={submittedEvent.createdAt}>
-                  {formatTaskDate(submittedEvent.createdAt)}
+                  Gửi lúc {formatTaskDate(submittedEvent.createdAt)}
                 </time>
               )}
               {task.report && <p className="staff-work-outcome-report">{task.report}</p>}
