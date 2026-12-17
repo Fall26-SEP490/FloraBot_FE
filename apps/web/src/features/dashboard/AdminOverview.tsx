@@ -1,6 +1,7 @@
+import { recentFirst } from '@/shared/lib/recent-first';
 import Link from 'next/link';
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
-import { ArrowRight, Button, Check, CircleAlert, Users } from '@florabot/ui';
+import { ArrowRight, Button, Check, CircleAlert, Users, ClipboardCheck, Store } from '@florabot/ui';
 import type { components } from '../../../../../packages/contracts/src/generated/api';
 import { request, type Session } from '@/shared/lib/api';
 import type { WebOrder } from '../orders/orders.types';
@@ -11,7 +12,14 @@ import { overviewQueueKeys, useAdminQueues } from './use-admin-queues';
 type Row = { id: string; title: string; detail: string; state: string; createdAt?: string };
 type Feed = { rows: Row[]; more: boolean };
 type Incident = components['schemas']['AdminIncidentResponse'];
-type Task = { id: string; kioskName: string; assigneeName: string; kind: string };
+type Task = {
+  id: string;
+  kioskName: string;
+  assigneeName: string;
+  kind: string;
+  createdAt?: string;
+  submittedAt?: string;
+};
 type Manager = { id: string; status: string };
 const localDate = (value?: string) => {
   if (!value || !Number.isFinite(Date.parse(value))) return '';
@@ -24,10 +32,14 @@ const localDate = (value?: string) => {
   });
 };
 
-async function readFeed<T>(url: string, toRow: (value: T) => Row): Promise<Feed> {
+async function readFeed<T>(
+  url: string,
+  toRow: (value: T) => Row,
+  date: (value: T) => string | null | undefined,
+): Promise<Feed> {
   const result = await request<{ items: T[]; hasMore: boolean }>(url);
   if (!Array.isArray(result.items)) throw new Error('Không đọc được danh sách.');
-  return { rows: result.items.map(toRow), more: result.hasMore === true };
+  return { rows: recentFirst(result.items, date).map(toRow), more: result.hasMore === true };
 }
 
 function FeedPanel({
@@ -47,7 +59,16 @@ function FeedPanel({
     <section className="admin-surface admin-feed-panel" aria-label={title}>
       <div className="admin-section-heading">
         <div>
-          <h2>{title}</h2>
+          <h2>
+            {href === '/admin/incidents' ? (
+              <CircleAlert size={18} aria-hidden="true" />
+            ) : href === '/admin/tasks' ? (
+              <ClipboardCheck size={18} aria-hidden="true" />
+            ) : (
+              <Store size={18} aria-hidden="true" />
+            )}
+            {title}
+          </h2>
         </div>
         <Link className="admin-text-link" href={href}>
           {action}
@@ -173,52 +194,64 @@ export default function AdminOverview({ session }: { session: Session }) {
   const incidents = useQuery({
     queryKey: ['dashboard-incidents', session.id],
     queryFn: () =>
-      readFeed<Incident>('/admin/incidents?status=OPEN&page=1', (row) => ({
-        id: row.id,
-        title: row.location?.kioskName || 'Sự cố tại tủ',
-        detail: row.reason,
-        state: 'Đang mở',
-        createdAt: row.createdAt,
-      })),
+      readFeed<Incident>(
+        '/admin/incidents?status=OPEN&page=1',
+        (row) => ({
+          id: row.id,
+          title: row.location?.kioskName || 'Sự cố tại tủ',
+          detail: row.reason,
+          state: 'Đang mở',
+          createdAt: row.createdAt,
+        }),
+        (row) => row.createdAt,
+      ),
     refetchInterval: 60_000,
   });
   const reports = useQuery({
     queryKey: ['dashboard-reports', session.id],
     queryFn: () =>
-      readFeed<Task>('/admin/staff-tasks?page=1&status=SUBMITTED', (row) => ({
-        id: row.id,
-        title: `${row.kind === 'INCIDENT' ? 'Kiểm tra sự cố' : row.kind === 'KIOSK_REMOVAL' ? 'Tháo dỡ kiosk' : 'Giao hoa'} · ${row.kioskName}`,
-        detail: row.assigneeName,
-        state: 'Đã gửi báo cáo',
-      })),
+      readFeed<Task>(
+        '/admin/staff-tasks?page=1&status=SUBMITTED',
+        (row) => ({
+          id: row.id,
+          title: `${row.kind === 'INCIDENT' ? 'Kiểm tra sự cố' : row.kind === 'KIOSK_REMOVAL' ? 'Tháo dỡ kiosk' : 'Giao hoa'} · ${row.kioskName}`,
+          detail: row.assigneeName,
+          state: 'Đã gửi báo cáo',
+        }),
+        (row) => row.submittedAt ?? row.createdAt,
+      ),
     refetchInterval: 60_000,
   });
   const orders = useQuery({
     queryKey: ['dashboard-orders', session.id, '/admin'],
     queryFn: () =>
-      readFeed<WebOrder>('/admin/preorders?page=1', (row) => ({
-        id: row.id,
-        title: row.productName || row.orderCode || 'Yêu cầu đặt hoa',
-        detail: `${row.kioskName || 'Tủ nhận'}${localDate(row.pickupAt) ? ` · Hẹn nhận ${localDate(row.pickupAt)}` : ''}`,
-        state: statusName(row),
-      })),
+      readFeed<WebOrder>(
+        '/admin/preorders?page=1',
+        (row) => ({
+          id: row.id,
+          title: row.productName || row.orderCode || 'Yêu cầu đặt hoa',
+          detail: `${row.kioskName || 'Tủ nhận'}${localDate(row.pickupAt) ? ` · Hẹn nhận ${localDate(row.pickupAt)}` : ''}`,
+          state: statusName(row),
+        }),
+        (row) => row.createdAt,
+      ),
     refetchInterval: 60_000,
   });
   return (
     <div className="admin-overview">
-      <div className="admin-overview-priority">
-        <section className="admin-surface admin-work-queue" aria-labelledby="admin-work-title">
-          <div className="admin-section-heading">
-            <div>
-              <h2 id="admin-work-title">Cần bạn xử lý</h2>
-            </div>
+      <section className="admin-surface admin-work-queue" aria-labelledby="admin-work-title">
+        <div className="admin-section-heading">
+          <div>
+            <h2 id="admin-work-title">Cần bạn xử lý</h2>
           </div>
-          <div className="admin-queue-list">
-            {queues.map(({ queue, query }) => (
-              <AdminQueueItem key={queue.key} queue={queue} query={query} compact />
-            ))}
-          </div>
-        </section>
+        </div>
+        <div className="admin-queue-list">
+          {queues.map(({ queue, query }) => (
+            <AdminQueueItem key={queue.key} queue={queue} query={query} compact />
+          ))}
+        </div>
+      </section>
+      <div className="admin-streams">
         <FeedPanel
           title="Giám sát sự cố vận hành"
           query={incidents}
@@ -226,8 +259,7 @@ export default function AdminOverview({ session }: { session: Session }) {
           action="Giám sát sự cố"
           empty="Chưa có sự cố đang mở."
         />
-      </div>
-      <div className="admin-overview-secondary">
+
         <FeedPanel
           title="Yêu cầu đặt hoa gần đây"
           query={orders}
@@ -242,8 +274,8 @@ export default function AdminOverview({ session }: { session: Session }) {
           action="Giám sát báo cáo"
           empty="Chưa có báo cáo chờ theo dõi."
         />
+        <PersonnelSummary actorId={session.id} />
       </div>
-      <PersonnelSummary actorId={session.id} />
     </div>
   );
 }

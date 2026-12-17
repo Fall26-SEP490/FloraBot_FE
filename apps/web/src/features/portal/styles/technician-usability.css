@@ -2015,3 +2015,168 @@
   outline: 2px solid #194b38;
   outline-offset: 2px;
 }
+
+/* Technician work log and evidence in the task drawer. */
+#staff-tasks .technician-task-detail-modal .technician-drawer-body {
+  gap: 14px;
+  & .staff-task-body,
+  & .staff-secondary-details {
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+  }
+  & .staff-task-body > :empty:not(input):not(textarea):not(button) {
+    margin: 0;
+    padding: 0;
+  }
+  & .staff-instructions-callout {
+    margin-top: 6px;
+    padding: 10px 12px;
+  }
+  & .staff-work-outcome.incident-report {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px 12px;
+    background: #eef7f1;
+    border: 0;
+    border-left: 3px solid #277556;
+    border-radius: 6px;
+    padding: 12px 14px;
+    margin: 0;
+  }
+  & .staff-work-outcome.incident-report[data-status='SUBMITTED'] {
+    background: #f7f5fd;
+    border-color: #7753af;
+  }
+  & .staff-work-outcome.incident-report h3 {
+    font-size: 15px;
+    line-height: 1.45;
+    margin: 0;
+  }
+  & .staff-work-outcome.incident-report time,
+  & .task-history-heading time {
+    font-size: 12px;
+    color: #506758;
+    line-height: 1.5;
+    margin: 0;
+  }
+  & .staff-work-outcome.incident-report p {
+    margin: 0;
+    flex-basis: 100%;
+    font-size: 14px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+  & .staff-secondary-details > details[open] > summary {
+    margin: 0;
+    padding: 10px 0;
+    min-height: 40px;
+  }
+  & .staff-evidence-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(140px, 100%), 1fr));
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+  }
+  & .staff-evidence-grid li {
+    width: auto;
+    max-width: none;
+    min-width: 0;
+    margin: 0;
+  }
+  & .staff-evidence-grid .task-evidence-photo {
+    width: 100%;
+    height: auto;
+    max-width: none;
+    display: block;
+    overflow: hidden;
+    background: #f4f7f5;
+    border: 1px solid #dbe7df;
+    border-radius: 8px;
+    padding: 0;
+  }
+  & .task-evidence-photo img {
+    width: 100%;
+    height: 110px;
+    object-fit: contain;
+    display: block;
+  }
+  & .task-evidence-photo .task-evidence-zoom {
+    position: static;
+    display: block;
+    padding: 5px 0;
+    background: white;
+    color: #235840;
+    font-size: 12px;
+  }
+  & .staff-evidence-grid time {
+    display: block;
+    text-align: center;
+    margin-top: 4px;
+    font-size: 11px;
+  }
+  & .technician-detail-tabs {
+    margin: 0 0 4px;
+  }
+  & .staff-task-history {
+    margin: 0;
+    padding: 0 0 0 6px;
+    list-style: none;
+  }
+  & .staff-task-history li {
+    position: relative;
+    border: 0;
+    border-left: 2px solid #dce9df;
+    padding: 0 0 14px 16px;
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+  & .staff-task-history li:before {
+    content: '';
+    position: absolute;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #8cae9c;
+    left: -5px;
+    top: 6px;
+  }
+  & .staff-task-history li:first-child:before {
+    background: #1e6446;
+  }
+  & .staff-task-history li:last-child {
+    padding-bottom: 0;
+  }
+  & .task-history-heading {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 2px 10px;
+    align-items: baseline;
+  }
+  & .staff-task-history li p {
+    margin: 0;
+    line-height: 1.55;
+    font-size: 13px;
+  }
+  & .staff-task-history .task-history-report {
+    color: #456154;
+    white-space: pre-wrap;
+  }
+  & .staff-task-details .inactive-telemetry {
+    padding: 12px 14px;
+    background: #f5f8f6;
+    border-radius: 8px;
+    margin: 10px 0;
+  }
+  & .inactive-telemetry p {
+    margin: 4px 0 10px;
+    font-size: 13px;
+  }
+  & .inactive-telemetry h4 {
+    margin: 0;
+  }
+}

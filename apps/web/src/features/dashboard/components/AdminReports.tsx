@@ -1,4 +1,5 @@
 'use client';
+import { recentFirst } from '@/shared/lib/recent-first';
 import ReportPagination from './ReportPagination';
 
 /* eslint-disable jsx-a11y/no-noninteractive-tabindex -- Scrollable report regions need keyboard focus for horizontal scrolling. */
@@ -201,7 +202,7 @@ function AdminAuditLogsSection({
         : 'Chưa xác định')
     );
   }
-  const visibleLogs = (logs.data?.items ?? []).filter((item) =>
+  const visibleLogs = recentFirst(logs.data?.items ?? [], (item) => item.createdAt).filter((item) =>
     matchesAuditSearch(
       [
         item.action,

@@ -339,14 +339,16 @@ function CustomerKioskContent({
         )}
 
         {/* Terminal State Panels: CANCELLED, REJECTED, REFUNDED */}
-        {isTerminalStatus && appData && (
-          <TerminalApplicationPanel
-            appData={appData}
-            reconcileNotice={actions.reconcileNotice}
-            isReconciling={actions.reconcileMutation.isPending}
-            onReconcile={() => actions.reconcileMutation.mutate(appData.id)}
-          />
-        )}
+        {isTerminalStatus &&
+          appData &&
+          !(additional && !applicationId && appData.status === 'REFUNDED') && (
+            <TerminalApplicationPanel
+              appData={appData}
+              reconcileNotice={actions.reconcileNotice}
+              isReconciling={actions.reconcileMutation.isPending}
+              onReconcile={() => actions.reconcileMutation.mutate(appData.id)}
+            />
+          )}
       </div>
 
       {/* Demand and registration for first rental or seller additional rental */}

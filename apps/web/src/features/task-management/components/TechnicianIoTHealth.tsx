@@ -35,6 +35,25 @@ export default function TechnicianIoTHealth({
   });
   const data = query.data;
   const fresh = data?.isFresh === true && query.fetchStatus !== 'paused';
+  if (!wholeKiosk && data && !query.isError && data.kioskStatus === 'DISABLED' && !fresh)
+    return (
+      <section className="inactive-telemetry" aria-label="Sức khỏe thiết bị IoT">
+        <h4>Cảm biến</h4>
+        <p>
+          Tủ đã ngừng hoạt động. Chưa có dữ liệu mới để xác định trạng thái{' '}
+          {data.slots?.length || ''} ô tủ.
+        </p>
+        {data.observedAt && <p>Lần đo gần nhất {formatTaskDate(data.observedAt)}</p>}
+        <Button
+          type="button"
+          variant="outline"
+          disabled={query.isFetching}
+          onClick={() => void query.refetch()}
+        >
+          Đọc lại tín hiệu
+        </Button>
+      </section>
+    );
   return (
     <section aria-label="Sức khỏe thiết bị IoT">
       {wholeKiosk ? <h2>Tình trạng thiết bị</h2> : <h4>Sức khỏe thiết bị IoT</h4>}

@@ -20,6 +20,8 @@ import '../../account-management/styles/platform-refresh.css';
 import '../styles/admin-workspace.css';
 import '../styles/admin-surfaces.css';
 import '../styles/admin-usability-refresh.css';
+import '../styles/admin-console.css';
+import '../styles/admin-details.css';
 
 const DashboardOverview = dynamic(() => import('../../dashboard/DashboardOverview'), {
   loading: () => <WorkspaceSectionSkeleton />,
@@ -170,10 +172,13 @@ export default function AdminWorkspace({ section = 'overview' }: { section?: str
           )}
           {section === 'accounts' && <AdminAccounts key={session.data.id} session={session.data} />}
           {section === 'installations' && (
-            <RentalBoard actor={session.data.id} role={session.data.role} />
+            <details className="admin-rental-stock">
+              <summary>Kho và giá thuê</summary>
+              <RentalBoard actor={session.data.id} role={session.data.role} />
+            </details>
           )}
           {section === 'installations' && <OperationsInstallations session={session.data} />}
-          {section === 'shops' && <AdminSellers />}
+          {section === 'shops' && <AdminSellers actorId={session.data.id} />}
           {section === 'tasks' && (
             <StaffTasks
               actorRole="ADMIN"

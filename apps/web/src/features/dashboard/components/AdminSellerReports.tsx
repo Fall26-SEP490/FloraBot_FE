@@ -1,3 +1,4 @@
+import { recentFirst } from '@/shared/lib/recent-first';
 import ReportPeriodPicker from './ReportPeriodPicker';
 import ReportTimestamp from './ReportTimestamp';
 import detailStyles from './report-details.module.css';
@@ -52,13 +53,15 @@ const states: Record<string, string> = {
   FAILED: 'Thất bại',
 };
 
-function SellerReport({
+export function SellerReport({
+  initialTab,
   actorId,
   seller,
   detailsOnly = false,
 }: {
   actorId: string;
   seller: Seller;
+  initialTab?: 'orders' | 'leases';
   detailsOnly?: boolean;
 }) {
   const queryClient = useQueryClient();
@@ -68,7 +71,7 @@ function SellerReport({
     }) > 0;
   const today = vietnamToday();
   const [tab, setTab] = useState<'sales' | 'payments' | 'orders' | 'leases'>(
-    detailsOnly ? 'orders' : 'sales',
+    initialTab ?? (detailsOnly ? 'orders' : 'sales'),
   );
   const [mode, setMode] = useState<'month' | 'range'>('month');
   const [month, setMonth] = useState(today.slice(0, 7));
@@ -133,9 +136,9 @@ function SellerReport({
           ? ordersFetching
           : leases.isFetching;
   return (
-    <section className="admin-seller-report-detail" aria-label={`Báo cáo ${seller.shopName}`}>
-      <h3>{seller.shopName}</h3>
-      <nav className="admin-seller-report-tabs" aria-label="Nội dung báo cáo seller">
+    <section className="admin-seller-report-detail" aria-label={`Chi tiết ${seller.shopName}`}>
+      {!initialTab && <h3>{seller.shopName}</h3>}
+      <nav className="admin-seller-report-tabs" aria-label="Thông tin shop">
         {(
           [
             ['sales', 'Doanh số bán hoa'],
@@ -220,7 +223,7 @@ function SellerReport({
             </div>
           )}
           <Button type="submit" disabled={busy}>
-            {busy ? 'Đang tải…' : 'Xem báo cáo'}
+            {busy ? 'Đang tải…' : initialTab ? 'Tra cứu' : 'Xem báo cáo'}
           </Button>
         </form>
       )}
@@ -357,7 +360,7 @@ function SellerReport({
                       </tr>
                     </thead>
                     <tbody>
-                      {payments.data.payments.map((item) => (
+                      {recentFirst(payments.data.payments, (item) => item.createdAt).map((item) => (
                         <tr key={item.id}>
                           <td>{item.orderCode ?? item.id}</td>
                           <td>
@@ -431,62 +434,64 @@ function SellerReport({
                     </tr>
                   </thead>
                   <tbody>
-                    {leases.data.subscriptions.map((item) => {
-                      const remaining = leaseDaysRemaining(item.expiresAt || item.periodTo);
-                      const kiosk = kiosks.data?.find((k) => k.id === item.kioskId);
-                      return (
-                        <tr key={item.id}>
-                          <td title={`Gói thuê: ${item.packageName}`}>
-                            <strong>{item.kioskCode || kiosk?.code || 'Chưa có kiosk'}</strong>
-                            <span className="lease-secondary">
-                              {item.kioskName || kiosk?.name || item.kioskId || '—'}
-                            </span>
-                            <span className="sr-only">Gói thuê: {item.packageName}</span>
-                          </td>
-                          <td className="sheet-date">
-                            <ReportTimestamp value={item.periodFrom} dateOnly />
-                          </td>
-                          <td className="sheet-date">
-                            <ReportTimestamp value={item.expiresAt || item.periodTo} dateOnly />
-                            {item.status === 'ACTIVE' &&
-                              remaining !== null &&
-                              remaining >= 0 &&
-                              remaining <= 7 && (
-                                <strong className="admin-lease-due">
-                                  {remaining === 0
-                                    ? 'Đến hạn hôm nay'
-                                    : `Còn ${remaining} ngày đến hạn`}
-                                </strong>
+                    {recentFirst(leases.data.subscriptions, (item) => item.periodFrom).map(
+                      (item) => {
+                        const remaining = leaseDaysRemaining(item.expiresAt || item.periodTo);
+                        const kiosk = kiosks.data?.find((k) => k.id === item.kioskId);
+                        return (
+                          <tr key={item.id}>
+                            <td title={`Gói thuê: ${item.packageName}`}>
+                              <strong>{item.kioskCode || kiosk?.code || 'Chưa có kiosk'}</strong>
+                              <span className="lease-secondary">
+                                {item.kioskName || kiosk?.name || item.kioskId || '—'}
+                              </span>
+                              <span className="sr-only">Gói thuê: {item.packageName}</span>
+                            </td>
+                            <td className="sheet-date">
+                              <ReportTimestamp value={item.periodFrom} dateOnly />
+                            </td>
+                            <td className="sheet-date">
+                              <ReportTimestamp value={item.expiresAt || item.periodTo} dateOnly />
+                              {item.status === 'ACTIVE' &&
+                                remaining !== null &&
+                                remaining >= 0 &&
+                                remaining <= 7 && (
+                                  <strong className="admin-lease-due">
+                                    {remaining === 0
+                                      ? 'Đến hạn hôm nay'
+                                      : `Còn ${remaining} ngày đến hạn`}
+                                  </strong>
+                                )}
+                            </td>
+                            <td className="sheet-number">{money(item.price)}</td>
+                            <td>
+                              <span className="sheet-status" data-state={item.status}>
+                                {states[item.status] || item.status}
+                              </span>
+                              {item.terminationReason && (
+                                <span className="lease-secondary">{item.terminationReason}</span>
                               )}
-                          </td>
-                          <td className="sheet-number">{money(item.price)}</td>
-                          <td>
-                            <span className="sheet-status" data-state={item.status}>
-                              {states[item.status] || item.status}
-                            </span>
-                            {item.terminationReason && (
-                              <span className="lease-secondary">{item.terminationReason}</span>
-                            )}
-                          </td>
-                          <td>
-                            {item.reminderStatus
-                              ? (
-                                  {
-                                    SUBSCRIPTION_REMINDER_QUEUED: 'Đang chờ gửi',
-                                    SUBSCRIPTION_REMINDER_SENT: 'Đã gửi',
-                                    SUBSCRIPTION_REMINDER_FAILED: 'Gửi thất bại',
-                                    SUBSCRIPTION_REMINDER_SKIPPED: 'Đã bỏ qua',
-                                  } as Record<string, string>
-                                )[item.reminderStatus] || 'Chưa rõ kết quả gửi'
-                              : item.status !== 'ACTIVE'
-                                ? '—'
-                                : remaining !== null && remaining > 7
-                                  ? 'Chưa đến kỳ nhắc'
-                                  : 'Chưa ghi nhận gửi'}
-                          </td>
-                        </tr>
-                      );
-                    })}
+                            </td>
+                            <td>
+                              {item.reminderStatus
+                                ? (
+                                    {
+                                      SUBSCRIPTION_REMINDER_QUEUED: 'Đang chờ gửi',
+                                      SUBSCRIPTION_REMINDER_SENT: 'Đã gửi',
+                                      SUBSCRIPTION_REMINDER_FAILED: 'Gửi thất bại',
+                                      SUBSCRIPTION_REMINDER_SKIPPED: 'Đã bỏ qua',
+                                    } as Record<string, string>
+                                  )[item.reminderStatus] || 'Chưa rõ kết quả gửi'
+                                : item.status !== 'ACTIVE'
+                                  ? '—'
+                                  : remaining !== null && remaining > 7
+                                    ? 'Chưa đến kỳ nhắc'
+                                    : 'Chưa ghi nhận gửi'}
+                            </td>
+                          </tr>
+                        );
+                      },
+                    )}
                   </tbody>
                 </table>
               </div>

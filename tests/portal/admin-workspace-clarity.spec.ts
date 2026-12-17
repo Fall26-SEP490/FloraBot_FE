@@ -193,7 +193,7 @@ test('Admin queues isolate failures, filter requests, and preserve oversight', a
   const refund = page.getByRole('article', { name: 'Hoàn tiền đơn hoa', exact: true });
   await expect(refund.getByRole('alert')).toContainText('Chưa tải được');
   await expect(refund.locator('.admin-queue-count')).toHaveCount(0);
-  await page.getByRole('button', { name: 'Có yêu cầu', exact: true }).click();
+  await page.getByRole('checkbox', { name: 'Chỉ hiện mục có yêu cầu', exact: true }).click();
   await expect(review.getByRole('article')).toHaveCount(1);
   await expect(
     page.getByRole('region', { name: 'Theo dõi vận hành', exact: true }).getByRole('article'),
@@ -202,7 +202,7 @@ test('Admin queues isolate failures, filter requests, and preserve oversight', a
   await refund.getByRole('button', { name: 'Thử lại hoàn tiền đơn hoa', exact: true }).click();
   await expect(refund.getByLabel('1+ yêu cầu đang hiển thị')).toBeVisible();
   await expect(review.getByRole('article')).toHaveCount(1);
-  await page.getByRole('button', { name: 'Tất cả', exact: true }).click();
+  await page.getByRole('checkbox', { name: 'Chỉ hiện mục có yêu cầu', exact: true }).click();
   await expect(review.getByRole('article')).toHaveCount(4);
   expect(model.writes).toEqual([]);
 });
@@ -247,7 +247,7 @@ test('Admin request filter has an honest empty state', async ({ page }) => {
   );
   await page.goto('/admin/approvals');
   await expect(page.getByRole('button', { name: 'Cập nhật danh sách', exact: true })).toBeEnabled();
-  await page.getByRole('button', { name: 'Có yêu cầu', exact: true }).click();
+  await page.getByRole('checkbox', { name: 'Chỉ hiện mục có yêu cầu', exact: true }).click();
   const review = page.getByRole('region', { name: 'Admin cần xử lý', exact: true });
   await expect(review.getByRole('status')).toContainText('Chưa có yêu cầu cần xử lý');
   await expect(page.getByRole('region', { name: 'Theo dõi vận hành', exact: true })).toBeVisible();

@@ -283,6 +283,17 @@ for (const width of [390, 1440]) {
     await expect(page.locator('.tech-job-card')).toHaveCount(1);
     await page.getByRole('button', { name: /Shop Bình Thạnh/ }).click();
     await expect(page.locator('#job-detail-title')).toHaveText('Shop Bình Thạnh');
+    const list = page.locator('.technician-list-pane');
+    const detail = page.locator('.technician-detail-pane');
+    if (width >= 1050) {
+      await expect(list).toBeVisible();
+      const left = await list.boundingBox();
+      const right = await detail.boundingBox();
+      expect(right!.x).toBeGreaterThanOrEqual(left!.x + left!.width);
+      expect(Math.abs(left!.y - right!.y)).toBeLessThan(5);
+    } else {
+      await expect(list).toBeHidden();
+    }
     await expect(page.getByLabel('Nội dung báo cáo chi tiết:')).toBeVisible();
     await page
       .getByLabel('Nội dung báo cáo chi tiết:')
@@ -495,3 +506,87 @@ test('Evidence viewer stays centered over a scrolled Technician drawer', async (
   await expect(drawer).toBeVisible();
   expect(await drawer.locator(':scope > article').evaluate((el) => el.scrollTop)).toBe(scroll);
 });
+
+for (const width of [390, 1440])
+  test('Technician removal summary ' + width, async ({ page }) => {
+    await fixture(page);
+    await page.setViewportSize({ width, height: 960 });
+    const task = {
+      id: 'task-a',
+      kind: 'KIOSK_REMOVAL',
+      status: 'COMPLETED',
+      version: 1,
+      kioskId: 'kiosk-a',
+      kioskName: 'Kiosk HCM 12',
+      address: 'Trong kho',
+      assigneeName: 'Kỹ thuật viên',
+      instructions: 'Tháo dỡ kiosk tại shop hoa',
+      report: 'Đã tháo dỡ và bàn giao tủ.',
+    };
+    await page.route('**/api/staff/tasks?*', (r) =>
+      r.fulfill({ json: { items: [task], page: 1, hasMore: false } }),
+    );
+    const history = ['ASSIGNED', 'IN_PROGRESS', 'SUBMITTED', 'COMPLETED'].map(
+      (toStatus, i, all) => ({
+        id: String(i),
+        toStatus,
+        fromStatus: all[i - 1],
+        createdAt: '2026-12-17T14:2' + i + ':00Z',
+        actorName: i === 3 ? 'Manager' : 'Kỹ thuật viên',
+        report: i > 1 ? task.report : null,
+        action: 'STAFF_TASK_ASSIGNED',
+      }),
+    );
+    await page.route('**/api/staff/tasks/task-a?*', (r) =>
+      r.fulfill({
+        json: {
+          kioskStatus: 'DISABLED',
+          lastHeartbeatAt: history[3].createdAt,
+          history,
+          hasMore: false,
+        },
+      }),
+    );
+    await page.route('**/api/staff/tasks/task-a/evidence?*', (r) =>
+      r.fulfill({
+        json: {
+          items: [{ id: 'photo-a', createdAt: history[1].createdAt }],
+          page: 1,
+          hasMore: false,
+        },
+      }),
+    );
+    await page.route('**/api/staff/tasks/task-a/evidence/photo-a*', (r) =>
+      r.fulfill({
+        contentType: 'image/png',
+        body: Buffer.from(
+          'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=',
+          'base64',
+        ),
+      }),
+    );
+    await page.route('**/api/staff/tasks/task-a/iot-health', (r) =>
+      r.fulfill({
+        json: {
+          isFresh: false,
+          kioskStatus: 'DISABLED',
+          observedAt: history[3].createdAt,
+          slots: [1, 2, 3, 4].map((i) => ({ slotCode: 'S0' + i })),
+        },
+      }),
+    );
+    await page.goto('/technician');
+    await page.getByRole('button', { name: /công việc task-a/ }).click();
+    const d = page.locator('.technician-task-detail-modal');
+    await expect(d.locator('.tech-maps-link')).toHaveCount(0);
+    await expect(d.locator('.staff-task-history li')).toHaveCount(3);
+    await d.screenshot({ path: 'artifacts/removal-' + width + '.png', animations: 'disabled' });
+    await d.getByText('Xem thêm 1 hoạt động').click();
+    await expect(d.locator('.staff-task-history li')).toHaveCount(4);
+    await d.getByText('Thiết bị & cảm biến').click();
+    await expect(d.locator('.inactive-telemetry')).toContainText('4 ô tủ');
+    await expect(d.locator('.staff-task-card')).toBeVisible();
+    expect(
+      await d.locator('.staff-task-card').evaluate((el) => el.scrollWidth <= el.clientWidth),
+    ).toBe(true);
+  });

@@ -660,11 +660,7 @@ function FilteredTaskList(props: StaffTasksProps) {
                         ) : undefined
                       }
                       size="lg"
-                      placement={
-                        managerTable || role === 'SELLER' || role === 'TECHNICIAN'
-                          ? 'right'
-                          : 'center'
-                      }
+                      placement="right"
                       className={
                         managerTable
                           ? reviewStyles.dialog

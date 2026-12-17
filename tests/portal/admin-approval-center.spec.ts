@@ -210,12 +210,10 @@ test('Admin shops distinguish existing sellers from new Customer lease applicati
 }) => {
   await setup(page);
   await page.goto('/admin/shops');
-  await expect(page.getByLabel('Lọc trạng thái shop')).toHaveValue('');
+  await expect(page.locator('#shop-status')).toHaveValue('');
   await expect(page.getByText('Shop có sẵn trong hệ thống', { exact: true })).toBeVisible();
-  await page
-    .locator('.admin-sellers')
-    .getByRole('link', { name: 'Hồ sơ thuê kiosk', exact: true })
-    .click();
+  await expect(page.locator('.admin-sellers a[href="/admin/installations"]')).toHaveCount(0);
+  await page.goto('/admin/installations');
   await expect(page).toHaveURL(/\/admin\/installations$/);
   await expect(page.getByText('Shop đăng ký kiosk mới', { exact: true })).toBeVisible();
 });

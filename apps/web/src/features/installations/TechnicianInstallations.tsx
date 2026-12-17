@@ -84,6 +84,10 @@ export default function TechnicianInstallations({ session }: TechnicianInstallat
     if (!detailOpen || jobDetailQuery.isPending || !scrollPending.current) return;
     scrollPending.current = false;
     detailRef.current?.focus({ preventScroll: true });
+    if (window.matchMedia('(min-width: 1050px)').matches) {
+      detailRef.current?.scrollTo(0, 0);
+      return;
+    }
     detailRef.current?.scrollIntoView({
       block: 'start',
       behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -204,7 +208,9 @@ export default function TechnicianInstallations({ session }: TechnicianInstallat
               onSelectJobId={(id) => {
                 if (detailOpen && id === effectiveJobId) {
                   detailRef.current?.focus({ preventScroll: true });
-                  detailRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+                  if (window.matchMedia('(min-width: 1050px)').matches)
+                    detailRef.current?.scrollTo(0, 0);
+                  else detailRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' });
                   return;
                 }
                 scrollPending.current = true;
@@ -241,7 +247,8 @@ export default function TechnicianInstallations({ session }: TechnicianInstallat
                 setDetailOpen(false);
                 requestAnimationFrame(() => {
                   listRef.current?.focus({ preventScroll: true });
-                  listRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+                  if (!window.matchMedia('(min-width: 1050px)').matches)
+                    listRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' });
                 });
               }}
             >

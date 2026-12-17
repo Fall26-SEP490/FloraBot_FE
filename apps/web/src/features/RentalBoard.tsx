@@ -3,6 +3,7 @@ import { useState, type FormEvent, type ReactNode } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { rentalBoardQuery, rentalStateLabels, type Plan } from './kiosk-rentals/rental-board.api';
 import { request, queryClient } from '@/shared/lib/api';
+import { RefreshCw, Plus, ChevronDown } from '@florabot/ui';
 import './rental-board.css';
 import { RentalApprovalLocation } from './kiosk-onboarding/components/RentalApprovalLocation';
 
@@ -28,6 +29,8 @@ export default function RentalBoard({
     ...rentalBoardQuery(actor),
   });
   const [search, setSearch] = useState('');
+  const catalog = office && (view === 'types' || (role === 'ADMIN' && view === 'all'));
+  const [expanded, setExpanded] = useState<string | null>(null);
   const [notice, setNotice] = useState('');
   const save = useMutation({
     mutationFn: (body: Record<string, unknown>) => request(path, body, true, 'POST'),
@@ -156,12 +159,15 @@ export default function RentalBoard({
     </>
   );
   return (
-    <section className="rent-board" aria-label={office ? 'Kho và giá thuê' : 'Chọn loại tủ thuê'}>
+    <section
+      className={catalog ? 'rent-board type-catalog' : 'rent-board'}
+      aria-label={office ? 'Kho và giá thuê' : 'Chọn loại tủ thuê'}
+    >
       <header>
         {view === 'requests' ? (
           <h3>Chờ duyệt ({waiting.length})</h3>
-        ) : view === 'types' ? (
-          <h3>Danh mục ({types.length})</h3>
+        ) : catalog ? (
+          <h3>{types.length} loại tủ</h3>
         ) : (
           <h2>{office ? 'Kho và giá thuê' : 'Thuê theo loại tủ'}</h2>
         )}
@@ -172,7 +178,7 @@ export default function RentalBoard({
             void queryClient.invalidateQueries({ queryKey: ['current-kiosk-application'] });
           }}
         >
-          Làm mới
+          {catalog && <RefreshCw size={15} aria-hidden="true" />} Làm mới
         </button>
       </header>
       {view === 'requests' && (waiting.length > 1 || search) && (
@@ -321,7 +327,92 @@ export default function RentalBoard({
                 )}
               </p>
             ))}
-        {view !== 'requests' && (office || !waiting.length) && (
+        {catalog && (
+          <div className="type-register">
+            {types.length > 0 && (
+              <div className="type-columns" aria-hidden="true">
+                <span>Loại tủ</span>
+                <span>Giá thuê / năm</span>
+                <span>Còn trong kho</span>
+                <span>Thao tác</span>
+              </div>
+            )}
+            {types.map((p) => {
+              const stock = units.filter((k) => k.typeId === p.id);
+              const open = expanded === p.id;
+              return (
+                <article key={p.id} id={'rental-type-' + p.id}>
+                  <div className="type-columns">
+                    <div className="type-title">
+                      <strong>{p.name}</strong>
+                      <small>{p.slots} ô</small>
+                    </div>
+                    <span className="type-price">
+                      {price(p.fee)}
+                      <small> / năm</small>
+                    </span>
+                    <span className="type-availability" data-ready={p.enabled && p.available > 0}>
+                      {!p.enabled ? 'Tạm ngừng' : p.available > 0 ? p.available + ' tủ' : 'Hết tủ'}
+                    </span>
+                    <div className="type-actions">
+                      <button
+                        type="button"
+                        className="type-edit"
+                        aria-expanded={open}
+                        aria-controls={'edit-type-' + p.id}
+                        aria-label={(open ? 'Thu gọn ' : 'Giá và thông tin ') + p.name}
+                        onClick={() => setExpanded(open ? null : p.id)}
+                      >
+                        {open ? 'Đóng' : 'Chi tiết'}
+                        <ChevronDown size={14} aria-hidden="true" />
+                      </button>
+                      {manage && onCreate && (
+                        <button type="button" onClick={() => onCreate(p.id)}>
+                          <Plus size={15} aria-hidden="true" />
+                          Nhập kho
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                  <div id={'edit-type-' + p.id} hidden={!open}>
+                    {!manage && (
+                      <div className="admin-unit-list">
+                        <strong>Danh sách tủ ({stock.length})</strong>
+                        {Object.entries(labels).map(([state, title]) => {
+                          const group = stock.filter((k) => k.state === state);
+                          return (
+                            group.length > 0 && (
+                              <details key={state}>
+                                <summary>
+                                  {title} ({group.length})
+                                </summary>
+                                {group.map((k) => (
+                                  <div key={k.id}>
+                                    {k.code} · {k.name}
+                                  </div>
+                                ))}
+                              </details>
+                            )
+                          );
+                        })}
+                      </div>
+                    )}
+                    {p.image?.startsWith('https://') && (
+                      <div
+                        className="rent-photo"
+                        style={{ backgroundImage: 'url(' + JSON.stringify(p.image) + ')' }}
+                      />
+                    )}
+                    <form key={p.fee} onSubmit={submit('type', p.id)}>
+                      {planFields(p)}
+                    </form>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        )}
+        {!catalog && view !== 'requests' && (office || !waiting.length) && (
           <div className="rent-plans">
             {types.map((p) => {
               const list = units.filter((k) => k.typeId === p.id);

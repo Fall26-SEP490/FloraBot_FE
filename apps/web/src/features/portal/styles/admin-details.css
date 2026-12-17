@@ -1,0 +1,480 @@
+.workspace-portal-root.platform-workspace[data-platform-role='admin'] main.admin-content {
+  & .queue-toggle {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    font-size: 14px;
+    color: #285441;
+    min-height: 40px;
+  }
+  & .queue-toggle input {
+    width: 18px;
+    height: 18px;
+    min-height: 0;
+    accent-color: #18583f;
+    margin: 0;
+  }
+  & .shop-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  & .shop-actions button,
+  & .complaint-proof .incident-evidence a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 7px 10px;
+    min-height: 36px;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.4;
+    border: 1px solid #cbded4;
+    border-radius: 8px;
+    background: white;
+    color: #1c523d;
+    cursor: pointer;
+  }
+  & .shop-actions button:hover,
+  & .complaint-proof .incident-evidence a:hover {
+    background: #edf6f0;
+    border-color: #76a08c;
+  }
+  & .admin-sellers table th:last-child {
+    width: 144px;
+  }
+  & .admin-complaints .incident-detail .complaint-columns {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
+    align-items: start;
+    gap: 24px;
+    overflow-wrap: anywhere;
+  }
+  & .complaint-columns section {
+    min-width: 0;
+  }
+  & .incident-detail .complaint-columns h3:first-child {
+    margin: 0 0 10px;
+  }
+  & .complaint-proof .incident-text {
+    border-left: 3px solid #64977b;
+    padding: 10px 14px;
+    background: #f3f8f5;
+    margin-bottom: 14px;
+    white-space: pre-wrap;
+  }
+  & .complaint-proof ul {
+    list-style: none;
+    padding: 0;
+    margin: 12px 0;
+  }
+  & .complaint-proof .incident-evidence {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  & .incident-detail .complaint-decision {
+    background: #f7faf8;
+    border: 1px solid #dbe6df;
+    border-radius: 12px;
+    padding: clamp(12px, 2vw, 22px);
+  }
+  & .admin-complaints .incident-detail .complaint-decision form {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    max-width: none;
+    width: 100%;
+    display: grid;
+    gap: 10px;
+  }
+  & .complaint-decision :is(input, textarea) {
+    min-width: 0;
+    width: 100%;
+    background: white;
+  }
+  & .complaint-decision .error:empty {
+    display: none;
+  }
+  & .complaint-decision button {
+    justify-self: start;
+  }
+  & .management-modal.shop-inspector {
+    width: min(1080px, 96vw);
+    max-width: 96vw;
+    text-align: left;
+  }
+  & .shop-inspector :is(.admin-seller-reports, .admin-seller-report-detail, .admin-report-sheet) {
+    min-width: 0;
+    max-width: 100%;
+  }
+  & .shop-inspector .admin-report-sheet {
+    overflow-x: auto;
+  }
+  & .shop-inspector .admin-seller-report-tabs {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  &
+    .management-modal.management-modal--right:is(
+      .admin-monitor-dialog,
+      .allocation-detail-dialog,
+      .installation-record-dialog
+    ) {
+    width: min(720px, 100vw);
+    max-width: 100vw;
+    text-align: left;
+    background: #fff;
+    & > .management-modal-header {
+      padding: 16px 22px;
+      min-height: 68px;
+      background: #f4f9f6;
+      text-align: left;
+      border-bottom: 1px solid #dbe7df;
+    }
+    & .management-modal-heading-text h2 {
+      text-align: left;
+      font-size: 19px;
+      margin: 0;
+      overflow-wrap: anywhere;
+    }
+    & > :not(.management-modal-header) {
+      padding: clamp(14px, 3vw, 24px);
+      margin: 0;
+      box-sizing: border-box;
+      width: 100%;
+      max-height: none;
+      display: block;
+      overflow-wrap: anywhere;
+    }
+    & .incident-detail section[data-resolved] {
+      padding: 12px 16px;
+      align-items: start;
+    }
+    & .incident-detail section[data-resolved] h3 {
+      margin: 0;
+      font-size: 16px;
+    }
+    & .incident-detail section[data-resolved] p {
+      font-size: 14px;
+    }
+    & .incident-detail dl {
+      padding: 0 0 14px;
+      gap: 12px;
+    }
+    & .incident-detail dd {
+      font-weight: 600;
+    }
+    & .incident-detail > h3 {
+      margin: 20px 0 10px;
+    }
+    & .staff-task-card {
+      border: none;
+      text-align: left;
+      border-radius: 0;
+      box-shadow: none;
+    }
+    & .staff-task-heading {
+      margin-bottom: 12px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid #dbe6df;
+    }
+    & .allocation-current-kiosk {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      padding: 16px;
+      background: #eff7f2;
+      gap: 8px;
+      border: none;
+      border-radius: 10px;
+      margin: 0 0 22px;
+    }
+    & .allocation-shop-form {
+      display: grid;
+      gap: 12px;
+      margin: 0;
+      padding: 0;
+    }
+    & .allocation-shop-form :is(p, label) {
+      margin: 0;
+    }
+    & .allocation-shop-form button {
+      justify-self: start;
+    }
+    & .allocation-kiosk-tools {
+      padding-top: 20px;
+      margin-top: 22px;
+    }
+    & .detail-info-grid {
+      gap: 14px;
+      padding: 16px;
+      background: #f5f9f6;
+      border-radius: 10px;
+    }
+    & .detail-info-grid dd {
+      margin: 4px 0 0;
+      font-weight: 600;
+      overflow-wrap: anywhere;
+    }
+  }
+  & .admin-account-profile-dialog .platform-management {
+    padding: clamp(12px, 2vw, 22px);
+  }
+  & .admin-account-profile-dialog dl.management-details {
+    padding: 0;
+    border: none;
+    gap: 0 22px;
+    margin: 16px 0 22px;
+  }
+  & .admin-account-profile-dialog dl.management-details div {
+    min-width: 0;
+    padding: 12px 0;
+    border-bottom: 1px solid #e3ece6;
+  }
+  & .admin-account-profile-dialog dl.management-details dd {
+    margin: 4px 0 0;
+    overflow-wrap: anywhere;
+  }
+  & .admin-account-profile-dialog .platform-bank-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  @media (max-width: 600px) {
+    & .admin-account-profile-dialog dl.management-details,
+    & .installation-record-dialog .detail-info-grid {
+      grid-template-columns: 1fr;
+    }
+    & .shop-actions {
+      justify-content: flex-end;
+    }
+    & .shop-inspector .admin-seller-report-tabs button {
+      flex: 1 1 100%;
+    }
+  }
+  & .admin-complaints .admin-shop-list .incident-detail {
+    max-width: none;
+    width: 100%;
+  }
+  & .shop-inspector .admin-seller-reports,
+  & .shop-inspector .admin-seller-report-detail {
+    margin: 0;
+    border: 0;
+    padding: 0;
+  }
+  & .shop-inspector .admin-seller-report-tabs {
+    margin: 0 0 16px;
+  }
+  & .management-modal-backdrop--right .management-modal.management-modal--right {
+    border-radius: 0;
+    height: 100dvh;
+    max-height: 100dvh;
+    margin: 0;
+    padding: 0;
+  }
+  & .management-modal.management-modal--right > .management-modal-header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 44px;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    margin: 0;
+  }
+  & .management-modal.management-modal--right .management-modal-heading-text,
+  & .management-modal.management-modal--right .management-modal-heading-text h2 {
+    width: 100%;
+    max-width: none;
+    white-space: normal;
+    padding: 0;
+  }
+  & .management-modal.management-modal--right button.management-modal-close {
+    width: 44px;
+    min-width: 44px;
+    max-width: 44px;
+    padding: 0;
+  }
+  @media (max-width: 600px) {
+    & .admin-sellers .shop-actions button {
+      width: auto;
+      flex: 1;
+      font-size: 12px;
+      padding: 8px 4px;
+    }
+  }
+  & .admin-complaints .complaint-decision form p {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.55;
+  }
+  & .complaint-decision form label {
+    margin-top: 6px;
+  }
+  & .management-modal.shop-inspector > .admin-seller-reports {
+    padding: clamp(14px, 2vw, 24px);
+    box-sizing: border-box;
+  }
+  & .shop-inspector .admin-seller-report-tabs {
+    margin-bottom: 20px;
+    border-bottom: 1px solid #dde8e1;
+    gap: 18px;
+  }
+  & .shop-inspector .admin-seller-report-tabs button {
+    background: none;
+    border: 0;
+    border-radius: 0;
+    border-bottom: 3px solid transparent;
+    color: #54695e;
+    font-weight: 600;
+    padding: 10px 4px;
+    min-height: 44px;
+  }
+  & .shop-inspector .admin-seller-report-tabs button[aria-pressed='true'] {
+    border-color: #1b583f;
+    color: #164a33;
+  }
+  & .shop-inspector .admin-revenue-filters {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    gap: 16px;
+    margin: 0 0 12px;
+    padding: 0;
+  }
+  & .shop-inspector .admin-revenue-filters > div {
+    min-width: 0;
+    margin: 0;
+  }
+  & .shop-inspector .admin-revenue-filters > button {
+    min-height: 48px;
+    margin: 0;
+  }
+  & .admin-complaints .complaint-proof .incident-evidence {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr));
+    gap: 12px;
+  }
+  & .complaint-proof .incident-evidence li {
+    min-width: 0;
+    margin: 0;
+  }
+  & .complaint-proof .incident-evidence li a {
+    display: grid;
+    width: 100%;
+    padding: 0;
+    overflow: hidden;
+    grid-template-columns: minmax(0, 1fr);
+    background: #f5f8f6;
+    text-align: center;
+  }
+  & .complaint-proof .incident-evidence a img {
+    display: block;
+    width: 100%;
+    height: clamp(180px, 26vh, 300px);
+    object-fit: contain;
+  }
+  & .complaint-proof .incident-evidence li:only-child img {
+    height: clamp(240px, 35vh, 400px);
+  }
+  & .complaint-proof .incident-evidence a span {
+    padding: 10px;
+    display: block;
+  }
+  @media (min-width: 761px) {
+    & .shop-inspector .admin-revenue-filters:has(#seller-report-kiosk) {
+      grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+    }
+  }
+  @media (max-width: 760px) {
+    & .shop-inspector .admin-revenue-filters {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    & .shop-inspector .admin-seller-report-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 4px;
+    }
+    & .shop-inspector .admin-seller-report-tabs button {
+      white-space: normal;
+      font-size: 13px;
+      padding: 8px 2px;
+    }
+  }
+  @media (max-width: 680px) {
+    & .admin-accounts-page,
+    & .admin-accounts-page > :not(.management-modal-backdrop),
+    & .admin-accounts-page .platform-tools > * {
+      min-width: 0;
+      max-width: 100%;
+      overflow-wrap: anywhere;
+    }
+    & .admin-accounts-page .platform-tools {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 10px;
+    }
+    & .admin-accounts-page .management-pagination {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    & .admin-accounts-page .management-table {
+      display: block;
+      width: 100%;
+      min-width: 0;
+    }
+    & .admin-accounts-page .management-table tbody,
+    & .admin-accounts-page .management-table tbody tr {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  & .installation-record-dialog .detail-info-grid.admin-rental-info {
+    background: white;
+    padding: 0;
+    gap: 16px 24px;
+    border: 0;
+    & > div:first-child {
+      grid-column: 1/-1;
+      background: #f3f8f5;
+      border-radius: 10px;
+      padding: 14px 16px;
+    }
+    & > div:last-child {
+      grid-column: 1/-1;
+      padding-top: 12px;
+      border-top: 1px solid #dae6df;
+    }
+    & > div > dt {
+      font-size: 13px;
+      color: #526d60;
+      margin: 0 0 4px;
+    }
+    & .ue-receipt-rows {
+      display: grid;
+      gap: 6px;
+      margin: 0;
+    }
+    & .ue-receipt-row dd {
+      margin: 0 0 0 auto;
+    }
+    & .ue-receipt-total dd {
+      margin: 0 0 0 auto;
+    }
+    & .detail-contact-link {
+      max-width: 100%;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+    & .bank-holder {
+      display: block;
+      font-size: 13px;
+      color: #54695e;
+      font-weight: 500;
+    }
+  }
+}

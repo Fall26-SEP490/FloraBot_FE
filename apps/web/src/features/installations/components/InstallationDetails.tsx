@@ -256,9 +256,9 @@ export function InstallationDetails({
           ) : (
             <>
               <h3 className="installation-section-title">Thông tin thuê tủ</h3>
-              <dl className="detail-info-grid">
+              <dl className="detail-info-grid admin-rental-info">
                 <div>
-                  <dt>Nhu cầu thuê</dt>
+                  <dt className="sr-only">Gói thuê và thanh toán</dt>
                   <dd>
                     <ApplicationRentalSummary application={appDetail} />
                   </dd>
@@ -275,14 +275,19 @@ export function InstallationDetails({
                     </a>
                   </dd>
                 </div>
-                {installationLocation}
                 <div>
                   <dt>Tài khoản nhận tiền</dt>
                   <dd>
-                    {appDetail.bankName} - ****{appDetail.bankAccountSuffix} ({appDetail.bankHolder}
-                    )
+                    {appDetail.bankName || 'Chưa cập nhật'}
+                    {appDetail.bankAccountSuffix && (
+                      <span> · ****{appDetail.bankAccountSuffix}</span>
+                    )}
+                    {appDetail.bankHolder && (
+                      <span className="bank-holder">{appDetail.bankHolder}</span>
+                    )}
                   </dd>
                 </div>
+                {installationLocation}
               </dl>
             </>
           )}

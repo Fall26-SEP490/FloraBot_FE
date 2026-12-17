@@ -1,4 +1,5 @@
 'use client';
+import { recentFirst } from '@/shared/lib/recent-first';
 import { liveListOptions } from '@/shared/lib/live-list';
 
 import IconActionButton from '@/shared/components/IconActionButton';
@@ -576,7 +577,7 @@ export default function AdminKioskRefunds({ session }: AdminKioskRefundsProps) {
     queryFn: () => request<AdminKioskRefundSummary[]>('/operations/kiosk-applications/refunds'),
   });
 
-  const refunds = refundsQuery.data || [];
+  const refunds = recentFirst(refundsQuery.data ?? [], (item) => item.createdAt);
   const [filter, setFilter] = useState('all');
   const [search, setSearch] = useState('');
   const visibleRefunds = refunds.filter((row) => {

@@ -352,7 +352,7 @@ function Assignment({
           if (!sameSeller && canAssign) setPendingValues(values);
         })}
       >
-        <label htmlFor={`kiosk-seller-${kiosk.id}`}>Shop quản lý toàn bộ kiosk</label>
+        <label htmlFor={`kiosk-seller-${kiosk.id}`}>Shop nhận kiosk</label>
         <Select
           id={`kiosk-seller-${kiosk.id}`}
           {...form.register('sellerId', { onChange: () => assign.reset() })}
@@ -378,9 +378,7 @@ function Assignment({
         {!canAssign && (
           <p className="quiet">Kiosk đang bảo trì hoặc ngừng hoạt động nên chưa thể phân bổ.</p>
         )}
-        {sameSeller && (
-          <p className="quiet">Kiosk đang thuộc shop này. Chọn shop khác nếu cần chuyển.</p>
-        )}
+        {sameSeller && <p className="quiet">Chọn shop khác để chuyển kiosk.</p>}
         <Button
           type="submit"
           disabled={!sellers.length || assign.isPending || !canAssign || sameSeller}
@@ -657,6 +655,7 @@ export default function AdminSlots({ actorId }: { actorId: string }) {
         onClose={() => setOpenKioskId(null)}
         title={kiosks.data?.find((item) => item.id === openKioskId)?.name || 'Phân bổ kiosk'}
         size="lg"
+        placement="right"
         className="allocation-detail-dialog"
       >
         {(() => {

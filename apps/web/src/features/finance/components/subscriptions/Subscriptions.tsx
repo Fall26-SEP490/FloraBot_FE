@@ -1,4 +1,6 @@
 ﻿'use client';
+import { useKioskApplication } from '../../../kiosk-onboarding/hooks/useKioskApplication';
+import { ApplicationSummaryDetails } from '../../../kiosk-onboarding/components/ApplicationSummaryDetails';
 import IconActionButton from '@/shared/components/IconActionButton';
 import RefreshRegion from '@/shared/components/RefreshRegion';
 import { Modal, ConfirmDialog } from '@/shared/components/Modal';
@@ -9,7 +11,7 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Button, CheckCircle2, MapPin } from '@florabot/ui';
-import { ApiError, request, type Session } from '@/shared/lib/api';
+import { ApiError, request, queryClient, type Session } from '@/shared/lib/api';
 import PayosCheckout from '@/shared/components/PayosCheckout';
 import { validatePayosCheckoutUrl } from '@/shared/lib/payos-checkout';
 import type { components } from '../../../../../../../packages/contracts/src/generated/api';
@@ -429,6 +431,66 @@ function KioskRenewalCard({
   );
 }
 
+function RefundHistory({ session }: { session: Session }) {
+  const { appData, applicationQuery } = useKioskApplication(session);
+  const board = useQuery(rentalBoardQuery(session.id));
+  const current = appData?.status === 'REFUNDED' ? appData : null;
+  const previous = (board.data?.requests ?? []).filter(
+    (r) => r.status === 'REFUNDED' && (!current || r.applicationId !== current.id),
+  );
+  if (!current && previous.length === 0 && !board.isError && !applicationQuery.isError) return null;
+  return (
+    <section className="business-panel subscription-history">
+      <div className="subscription-section-head">
+        <h3>Hồ sơ đã hoàn tiền</h3>
+      </div>
+      {current && (
+        <div>
+          <strong>
+            {current.shopName} · {rentalMoney(Number(current.annualFee))}
+          </strong>
+          <p>
+            Đã hoàn tiền{current.bankName ? ' về ' + current.bankName : ''}
+            {current.bankAccountSuffix ? ' •••• ' + current.bankAccountSuffix : ''}
+          </p>
+          <p>
+            Hồ sơ {current.id.slice(0, 8)} · Ngày đăng ký{' '}
+            {new Date(current.createdAt).toLocaleDateString('vi-VN', {
+              timeZone: 'Asia/Ho_Chi_Minh',
+            })}
+          </p>
+          <ApplicationSummaryDetails
+            appData={current}
+            summaryLabel="Chi tiết hồ sơ đã hoàn tiền"
+            showRefundNote={false}
+            className="kiosk-app-summary-details--terminal"
+          />
+        </div>
+      )}
+      {previous.map((r) => (
+        <p key={r.id}>
+          <strong>{r.name || r.typeName}</strong> · {(r.applicationId || r.id).slice(0, 8)} ·{' '}
+          {r.address} · Đã hoàn tiền
+        </p>
+      ))}
+      {(board.isError || applicationQuery.isError) && (
+        <p role="status">
+          Chưa tải đủ hồ sơ hoàn tiền.{' '}
+          <button
+            type="button"
+            onClick={() => {
+              void board.refetch();
+              void applicationQuery.refetch();
+            }}
+          >
+            Thử lại
+          </button>
+        </p>
+      )}
+    </section>
+  );
+}
+
 export default function Subscriptions({ session }: { session: Session }) {
   const returnedRenewalId = useSearchParams().get('renewalId');
   const kiosks = useQuery({
@@ -456,7 +518,9 @@ export default function Subscriptions({ session }: { session: Session }) {
         : false,
   });
 
-  const subList = subscriptionsQuery.data?.subscriptions ?? [];
+  const subList = [...(subscriptionsQuery.data?.subscriptions ?? [])].sort((a, b) =>
+    b.periodFrom.localeCompare(a.periodFrom),
+  );
   const nearestExpiry = subList
     .filter((s) => s.status === 'ACTIVE')
     .map((s) => s.periodTo)
@@ -480,7 +544,16 @@ export default function Subscriptions({ session }: { session: Session }) {
               action="reload"
               label="Làm mới danh sách kiosk"
               disabled={kiosks.isFetching || subscriptionsQuery.isFetching}
-              onClick={() => Promise.all([kiosks.refetch(), subscriptionsQuery.refetch()])}
+              onClick={() =>
+                Promise.all([
+                  kiosks.refetch(),
+                  subscriptionsQuery.refetch(),
+                  queryClient.invalidateQueries({
+                    queryKey: ['current-kiosk-application', session.id],
+                  }),
+                  queryClient.invalidateQueries({ queryKey: ['rental-board', session.id] }),
+                ])
+              }
             />
           </div>
         </div>
@@ -567,6 +640,7 @@ export default function Subscriptions({ session }: { session: Session }) {
           </div>
         )}
       </section>
+      {session.sellerId && session.role === 'SELLER' && <RefundHistory session={session} />}
       {session.sellerId && subList.length > 0 && (
         <section className="business-panel subscription-history">
           <div className="subscription-section-head">
@@ -589,8 +663,18 @@ export default function Subscriptions({ session }: { session: Session }) {
                     <tr key={sub.id}>
                       <td>
                         <strong>
-                          {matchedKiosk?.name || matchedKiosk?.code || sub.packageName || 'Kiosk'}
+                          {sub.kioskName?.trim() ||
+                            matchedKiosk?.name?.trim() ||
+                            sub.kioskCode ||
+                            matchedKiosk?.code ||
+                            'Chưa có tên tủ'}
                         </strong>
+                        {(sub.kioskName?.trim() || matchedKiosk?.name?.trim()) &&
+                          (sub.kioskCode || matchedKiosk?.code) && (
+                            <div>
+                              <small>{sub.kioskCode || matchedKiosk?.code}</small>
+                            </div>
+                          )}
                       </td>
                       <td>
                         {new Date(sub.periodFrom).toLocaleDateString('vi-VN', {

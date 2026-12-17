@@ -107,7 +107,7 @@ export default function OperationsInstallations({ session }: OperationsInstallat
       {selectedAppId && (
         <Modal
           open
-          placement={isManager ? 'right' : 'center'}
+          placement="right"
           onClose={handleCloseDetail}
           title="Hồ sơ thuê kiosk"
           size="lg"
