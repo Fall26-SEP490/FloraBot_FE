@@ -1,4 +1,5 @@
 .slot-switcher {
+  container-type: inline-size;
   display: grid;
   gap: 14px;
   min-width: 0;
@@ -7,97 +8,261 @@
   line-height: 1.5;
   color: #213e34;
 }
+
 .slot-switcher p {
   margin: 0;
 }
-.zone-totals,
-.zone-group > div:first-child,
-.zone-review > div {
+
+.slot-switcher-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+
+.slot-cabinet {
+  margin: 0;
+  padding: 0 12px 16px;
+  border: 1px solid #1b312b;
+  border-radius: 15px;
+  background: linear-gradient(110deg, #3d6055, #243e36 54%, #2c493e);
+  box-shadow:
+    inset 1px 1px rgb(255 255 255 / 25%),
+    inset -4px -5px #192e28,
+    0 5px 0 #dbe5dd;
+}
+
+.slot-cabinet figcaption {
+  padding: 10px 3px;
+  color: #f0f8f3;
+  font-size: 13px;
+  font-weight: 650;
+  text-align: center;
+}
+
+.slot-cabinet-doors {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+  padding: 7px;
+  border-radius: 8px;
+  background: #172d26;
+  box-shadow: inset 0 2px 4px #0e1e19;
+}
+
+.slot-cabinet-empty {
+  grid-column: 1 / -1;
+  padding: 10px;
+  color: white;
+  text-align: center;
+}
+
+.slot-cabinet-door,
+.zone-total {
+  --zone-ink: #245843;
+  --zone-fill: #edf6ef;
+  --zone-edge: #9bbca5;
+}
+
+.slot-cabinet-door[data-zone='PREORDER'],
+.zone-total[data-zone='PREORDER'] {
+  --zone-ink: #1d4b79;
+  --zone-fill: #ecf3fc;
+  --zone-edge: #9bb4d2;
+}
+
+.slot-cabinet-door[data-unavailable='true'] {
+  --zone-ink: #505b55;
+  --zone-fill: #eef0ed;
+  --zone-edge: #acb5ae;
+}
+
+.slot-cabinet-door {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  min-width: 0;
+  min-height: 112px;
+  padding: 9px 18px 10px 9px;
+  border: 1px solid var(--zone-edge);
+  border-radius: 6px;
+  background: linear-gradient(145deg, #fff, var(--zone-fill) 54%);
+  box-shadow:
+    inset 0 1px 0 #fff,
+    inset -2px -3px rgb(31 58 38 / 14%),
+    0 1px 2px #0d1d18;
+  color: var(--zone-ink);
+  cursor: pointer;
+  text-align: left;
+  font: inherit;
+  overflow-wrap: anywhere;
+}
+
+.slot-cabinet-door::after {
+  position: absolute;
+  inset: 47% 5px auto auto;
+  width: 4px;
+  height: 16px;
+  border-radius: 3px;
+  background: currentColor;
+  opacity: 0.55;
+  content: '';
+  pointer-events: none;
+}
+
+.slot-door-name {
   display: flex;
-  gap: 8px;
   flex-wrap: wrap;
+  gap: 3px 7px;
   align-items: center;
   justify-content: space-between;
 }
-.zone-totals span {
-  background: #eff7ef;
-  padding: 8px 12px;
-  border-radius: 9px;
-  flex: 1;
+
+.slot-door-name strong {
+  font-size: 17px;
+  line-height: 1.25;
 }
-.zone-totals span + span {
-  background: #eaf3fe;
-  color: #194a7f;
+
+.slot-door-name svg,
+.zone-direction svg {
+  flex-shrink: 0;
 }
-.zone-totals b {
-  font-size: 18px;
-  margin-left: 4px;
-}
-.zone-group {
-  --accent: #246242;
-  --soft: #eff9ef;
-}
-.zone-group[data-zone='PREORDER'] {
-  --accent: #215b98;
-  --soft: #edf5ff;
-}
-.zone-group > div:first-child button {
-  background: none;
-  color: var(--accent);
-  border: 0;
-  font: inherit;
-  padding: 8px 0;
-  text-decoration: underline;
-  cursor: pointer;
-}
-.zone-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(104px, 100%), 1fr));
-  gap: 8px;
-}
-.zone-grid button {
-  display: grid;
-  align-content: start;
-  text-align: left;
-  padding: 10px;
-  min-height: 66px;
-  border: 1px solid var(--accent);
-  border-radius: 10px;
-  cursor: pointer;
-  background: var(--soft);
-  color: var(--accent);
-  font: inherit;
-  overflow-wrap: anywhere;
-  transition: background-color 0.15s;
-}
-.zone-grid button[aria-pressed='true'] {
-  background: var(--accent);
-  color: white;
-}
-.zone-grid button:disabled {
-  cursor: default;
-  background: #f4f5f4;
-  color: #525e57;
-  border-color: #dfe4df;
-}
-.zone-grid small {
+
+.slot-door-zone {
+  width: fit-content;
+  font-size: 12px;
+  font-weight: 650;
   line-height: 1.35;
 }
-.slot-switcher .zone-warning {
-  background: #fff5db;
-  color: #78460b;
-  border-radius: 10px;
-  padding: 12px;
+
+.slot-cabinet-door small {
+  font-size: 12px;
+  line-height: 1.4;
 }
-.zone-review {
+
+.slot-cabinet-door:disabled {
+  cursor: default;
+}
+
+.slot-cabinet-door:hover:not(:disabled) {
+  box-shadow: inset 0 0 0 2px var(--zone-ink);
+}
+
+.slot-cabinet-door[aria-pressed='true'] {
+  border-color: var(--zone-edge);
+  background: var(--zone-ink);
+  box-shadow: inset 0 0 0 2px var(--zone-edge);
+  color: #fff;
+}
+
+.slot-cabinet-door:focus-visible {
+  z-index: 1;
+  outline: 3px solid #ffd17d;
+  outline-offset: 2px;
+}
+
+.slot-switcher-controls,
+.zone-totals,
+.zone-review,
+.zone-review-summary {
   display: grid;
   gap: 10px;
-  overflow-wrap: anywhere;
+  min-width: 0;
+}
+
+.zone-totals {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.zone-total {
+  padding: 10px;
+  border-radius: 9px;
+  background: var(--zone-fill);
+  color: var(--zone-ink);
+}
+
+.zone-total p,
+.zone-direction,
+.zone-review-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.zone-total p {
+  justify-content: space-between;
+}
+
+.zone-total b {
+  font-size: 20px;
+  line-height: 1.2;
+}
+
+.zone-total button {
+  min-height: 32px;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.zone-total button:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+
+.slot-switcher .zone-warning {
+  padding: 12px;
+  border-radius: 10px;
+  background: #fff5db;
+  color: #78460b;
+}
+
+.zone-review {
   border-top: 1px solid #dae6dc;
   padding-top: 12px;
+  overflow-wrap: anywhere;
 }
-.zone-review button {
-  white-space: normal;
-  height: auto;
+
+.zone-review-summary {
+  padding: 12px;
+  border: 1px solid #dae6dc;
+  border-radius: 9px;
+  background: #f5f8f5;
+}
+
+.zone-direction {
+  font-weight: 650;
+}
+
+.zone-review-actions button {
   min-height: 42px;
+  height: auto;
+  max-width: 100%;
+  white-space: normal;
+}
+
+@container (min-width: 740px) {
+  .slot-switcher-workspace {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    gap: 24px;
+  }
+
+  .slot-cabinet-doors[data-size='medium'],
+  .slot-cabinet-doors[data-size='wide'] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@container (min-width: 1040px) {
+  .slot-cabinet-doors[data-size='wide'] {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
 }

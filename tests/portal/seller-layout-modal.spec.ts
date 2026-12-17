@@ -57,9 +57,18 @@ for (const width of [1440, 390]) {
     await page.goto('/seller/stock');
     const modal = page.getByRole('region', { name: 'Đổi ô tủ', exact: true });
     await expect(modal).toBeVisible();
-    await expect(modal.getByRole('button', { name: /A04/ })).toBeDisabled();
-    await modal.getByRole('button', { name: /A03/ }).click();
-    await expect(modal.getByText(/Shop sẽ tạm ẩn/)).toBeVisible();
+    const doors = modal.getByRole('figure').getByRole('button');
+    await expect(doors).toHaveText([/A01/, /A02/, /A03/, /A04/]);
+    await expect(doors.nth(3)).toBeDisabled();
+    await expect(doors.nth(3)).toContainText('Đang giữ cho khách');
+    await doors.nth(0).click();
+    await expect(doors.nth(0)).toHaveAttribute('aria-pressed', 'true');
+    await doors.nth(2).click();
+    await expect(doors.nth(0)).toHaveAttribute('aria-pressed', 'false');
+    await expect(doors.nth(2)).toHaveAttribute('aria-pressed', 'true');
+    await expect(doors).toHaveText([/A01/, /A02/, /A03/, /A04/]);
+    await expect(modal.getByText('Sau khi đổi · 4 bán tại chỗ · 0 đặt trước')).toBeVisible();
+    await expect(modal.getByText(/Cần giữ|Chạm vào|Shop sẽ tạm ẩn/)).toHaveCount(0);
     await modal.getByRole('button', { name: 'Chuyển 1 ô sang bán tại chỗ' }).click();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true,
