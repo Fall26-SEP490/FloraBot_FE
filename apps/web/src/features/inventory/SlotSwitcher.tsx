@@ -73,6 +73,7 @@ function SlotSelection({
   const walk = layout.slots.filter((s) => s.zone === 'WALK_IN').length;
   const nextWalk = walk + preorder - next;
   const counts = { WALK_IN: walk, PREORDER: preorder };
+  const cabinetRows = Math.max(1, Math.ceil(layout.slots.length / 2));
   const mutation = useMutation({
     mutationFn: () =>
       request<void>(path, { slotIds: ids, zone: target, revision: layout.revision }, true, 'POST'),
@@ -114,12 +115,10 @@ function SlotSelection({
       ) : null}
       <div className="slot-switcher-workspace">
         <figure className="slot-cabinet">
-          <figcaption>Sơ đồ theo mã ô</figcaption>
+          <figcaption>Sơ đồ tủ hoa</figcaption>
           <div
             className="slot-cabinet-doors"
-            data-size={
-              layout.slots.length > 12 ? 'wide' : layout.slots.length > 6 ? 'medium' : 'small'
-            }
+            style={{ gridTemplateRows: `repeat(${cabinetRows}, auto)` }}
           >
             {layout.slots.map((slot) => {
               const { zone } = slot;

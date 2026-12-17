@@ -1,9 +1,22 @@
 import { test, expect } from '@playwright/test';
 
-for (const width of [1440, 390]) {
-  test(`seller switches only selected empty slots at ${width}px`, async ({ page }) => {
+for (const [width, slotCount] of [
+  [1440, 4],
+  [390, 4],
+  [390, 5],
+  [390, 6],
+  [1440, 8],
+  [390, 10],
+  [1440, 12],
+  [390, 14],
+  [1440, 18],
+]) {
+  test(`seller switches only selected empty slots for ${slotCount} compartments at ${width}px`, async ({
+    page,
+  }) => {
     test.setTimeout(90_000);
     const writes: unknown[] = [];
+    const codes = Array.from({ length: slotCount }, (_, i) => `S${String(i + 1).padStart(2, '0')}`);
     await page.setViewportSize({ width, height: 960 });
     await page.route('**/api/**', (route) => {
       const path = new URL(route.request().url()).pathname;
@@ -23,9 +36,9 @@ for (const width of [1440, 390]) {
         });
       if (path === '/api/me/kiosks/layout-kiosk/slots')
         return route.fulfill({
-          json: Array.from({ length: 4 }, (_, i) => ({
+          json: codes.map((code, i) => ({
             id: `slot-${i}`,
-            slotCode: `A0${i + 1}`,
+            slotCode: code,
             kioskId: 'layout-kiosk',
             status: 'RENTED_EMPTY',
             zone: i < 2 ? 'WALK_IN' : 'PREORDER',
@@ -43,9 +56,9 @@ for (const width of [1440, 390]) {
             revision: 'r' + writes.length,
             waiting: 1,
             otherPreorder: false,
-            slots: Array.from({ length: 4 }, (_, i) => ({
+            slots: codes.map((code, i) => ({
               id: 'slot-' + i,
-              code: 'A0' + (i + 1),
+              code,
               zone: i === 2 && !writes.length ? 'PREORDER' : 'WALK_IN',
               reason: i === 3 ? 'Đang giữ cho khách' : null,
             })),
@@ -58,7 +71,28 @@ for (const width of [1440, 390]) {
     const modal = page.getByRole('region', { name: 'Đổi ô tủ', exact: true });
     await expect(modal).toBeVisible();
     const doors = modal.getByRole('figure').getByRole('button');
-    await expect(doors).toHaveText([/A01/, /A02/, /A03/, /A04/]);
+    const doorLabels = codes.map((code) => new RegExp(code));
+    await expect(doors).toHaveText(doorLabels);
+    const positions = await doors.evaluateAll((items) =>
+      items.map((item) => {
+        const { x, y } = item.getBoundingClientRect();
+        return { x, y };
+      }),
+    );
+    const leftCount = Math.ceil(slotCount / 2);
+    const topLeft = positions[0];
+    const topRight = positions[leftCount];
+    expect(topRight.x).toBeGreaterThan(topLeft.x);
+    for (let row = 0; row < leftCount; row++) {
+      const left = positions[row];
+      const right = positions[leftCount + row];
+      expect(left.x).toBe(topLeft.x);
+      if (right) {
+        expect(right.x).toBe(topRight.x);
+        expect(right.y).toBe(left.y);
+      }
+      if (row > 0) expect(left.y).toBeGreaterThan(positions[row - 1].y);
+    }
     await expect(doors.nth(3)).toBeDisabled();
     await expect(doors.nth(3)).toContainText('Đang giữ cho khách');
     await doors.nth(0).click();
@@ -66,8 +100,10 @@ for (const width of [1440, 390]) {
     await doors.nth(2).click();
     await expect(doors.nth(0)).toHaveAttribute('aria-pressed', 'false');
     await expect(doors.nth(2)).toHaveAttribute('aria-pressed', 'true');
-    await expect(doors).toHaveText([/A01/, /A02/, /A03/, /A04/]);
-    await expect(modal.getByText('Sau khi đổi · 4 bán tại chỗ · 0 đặt trước')).toBeVisible();
+    await expect(doors).toHaveText(doorLabels);
+    await expect(
+      modal.getByText(`Sau khi đổi · ${slotCount} bán tại chỗ · 0 đặt trước`),
+    ).toBeVisible();
     await expect(modal.getByText(/Cần giữ|Chạm vào|Shop sẽ tạm ẩn/)).toHaveCount(0);
     await modal.getByRole('button', { name: 'Chuyển 1 ô sang bán tại chỗ' }).click();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
