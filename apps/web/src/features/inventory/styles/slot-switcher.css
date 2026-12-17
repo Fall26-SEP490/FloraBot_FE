@@ -43,6 +43,7 @@
 .slot-cabinet-doors {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-flow: column;
   gap: 7px;
   padding: 7px;
   border-radius: 8px;
@@ -253,16 +254,5 @@
   .slot-switcher-workspace {
     grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
     gap: 24px;
-  }
-
-  .slot-cabinet-doors[data-size='medium'],
-  .slot-cabinet-doors[data-size='wide'] {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-
-@container (min-width: 1040px) {
-  .slot-cabinet-doors[data-size='wide'] {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
