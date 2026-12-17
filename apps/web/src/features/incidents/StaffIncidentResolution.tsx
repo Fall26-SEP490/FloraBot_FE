@@ -39,8 +39,8 @@ export default function StaffIncidentResolution({
     enabled: active,
   });
   const missingEvidence =
-    evidenceCheck.isSuccess &&
-    Array.isArray(evidenceCheck.data?.items) &&
+    !evidenceCheck.isSuccess ||
+    !Array.isArray(evidenceCheck.data?.items) ||
     evidenceCheck.data.items.length === 0;
   async function send(payload: StaffIncidentResolutionAttempt) {
     if (busy) return;
@@ -97,16 +97,6 @@ export default function StaffIncidentResolution({
         )}
       </section>
     );
-  const resolutionTemplates = slotRepair
-    ? [
-        'Đã kiểm tra chốt cửa, cảm biến và thử vận hành ô tủ ổn định.',
-        'Đã vệ sinh cảm biến, kiểm tra khóa ô tủ và xác nhận đóng mở bình thường.',
-      ]
-    : [
-        'Đã kiểm tra thực tế tại tủ và khắc phục xong sự cố.',
-        'Đã kiểm tra nguồn, kết nối thiết bị và xác nhận tủ hoạt động ổn định.',
-      ];
-
   return (
     <details className="staff-resolution" open={defaultOpen || undefined}>
       <summary>{slotRepair ? 'Báo cáo sửa ô tủ' : 'Báo cáo sửa sự cố'}</summary>
@@ -135,21 +125,6 @@ export default function StaffIncidentResolution({
                 *
               </span>
             </label>
-            <div className="staff-quick-templates" aria-label="Gợi ý kết quả kiểm tra">
-              <span className="staff-quick-label">Gợi ý nhanh:</span>
-              <div className="staff-quick-chips">
-                {resolutionTemplates.map((template) => (
-                  <button
-                    key={template}
-                    type="button"
-                    className="staff-chip-btn"
-                    onClick={() => form.setValue('report', template, { shouldValidate: true })}
-                  >
-                    {template}
-                  </button>
-                ))}
-              </div>
-            </div>
             <textarea
               id={`resolution-report-${taskId}`}
               rows={4}
@@ -189,11 +164,26 @@ export default function StaffIncidentResolution({
           )}
           {missingEvidence && (
             <p role="status" className="tech-evidence-warning">
-              Thêm ít nhất một ảnh minh chứng ở mục phía trên trước khi gửi báo cáo.
+              {evidenceCheck.isError ? (
+                <>
+                  Chưa kiểm tra được ảnh minh chứng.{' '}
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => void evidenceCheck.refetch()}
+                  >
+                    Kiểm tra lại ảnh
+                  </Button>
+                </>
+              ) : evidenceCheck.isPending ? (
+                'Đang kiểm tra ảnh minh chứng…'
+              ) : (
+                'Thêm ít nhất một ảnh minh chứng ở mục phía trên trước khi gửi báo cáo.'
+              )}
             </p>
           )}
           <Button className="staff-submit-btn" disabled={busy || missingEvidence} type="submit">
-            {slotRepair ? 'Gửi báo cáo sửa ô tủ' : 'Ghi nhận và gửi báo cáo'}
+            {slotRepair ? 'Gửi báo cáo sửa ô tủ' : 'Gửi báo cáo chờ duyệt'}
           </Button>
         </form>
       )}

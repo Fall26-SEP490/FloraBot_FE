@@ -30,6 +30,7 @@ const actions: Record<string, string> = {
   REPLACE: 'Thay hoa',
 };
 const slotStatuses: Record<string, string> = {
+  FAULT: 'Còn sự cố. Vào Sự cố & công việc để kiểm tra phân công sửa ô',
   STOCKED: 'Có hoa',
   PENDING_REMOVAL: 'Chờ thu hồi hoa',
   RENTED_EMPTY: 'Ô trống',
