@@ -7,6 +7,36 @@ for (const { width, role } of [
   test(role + ' submits a type for approval at ' + width, async ({ page }) => {
     await page.setViewportSize({ width, height: 980 });
     let submitted: Record<string, unknown> | undefined;
+    const mappedAddress = '12 Nguyễn Huệ, Phường Sài Gòn, Hồ Chí Minh';
+    await page.route(/rsapi\.goong\.io\/Place\/AutoComplete/, (route) =>
+      route.fulfill({
+        json: { status: 'OK', predictions: [{ place_id: 'p', description: mappedAddress }] },
+      }),
+    );
+    await page.route(/rsapi\.goong\.io\/Place\/Detail/, (route) =>
+      route.fulfill({
+        json: {
+          status: 'OK',
+          result: {
+            formatted_address: mappedAddress,
+            geometry: { location: { lat: 10.78, lng: 106.69 } },
+          },
+        },
+      }),
+    );
+    let pinRequests = 0;
+    await page.route(/rsapi\.goong\.io\/Geocode/, (route) => {
+      const points = new URL(route.request().url()).searchParams.get('latlng')?.split(',');
+      expect(points).toHaveLength(2);
+      expect(points?.every((point) => Number.isFinite(Number(point)))).toBe(true);
+      pinRequests += 1;
+      return route.fulfill({
+        json:
+          pinRequests === 1
+            ? { status: 'ZERO_RESULTS', results: [] }
+            : { status: 'OK', results: [{ formatted_address: mappedAddress }] },
+      });
+    });
     await page.route('**/api/**', (route) => {
       const p = new URL(route.request().url()).pathname;
       if (p === '/api/auth/me')
@@ -57,7 +87,27 @@ for (const { width, role } of [
       await page.getByLabel('Tên chủ tài khoản').fill('NGUYEN VAN A');
       await page.getByLabel('Số tài khoản ngân hàng').fill('123456789');
     } else await page.getByLabel('Điện thoại', { exact: true }).fill('0901234567');
-    await page.getByLabel('Địa chỉ muốn lắp').fill('Quận 9');
+    const address = page.getByRole('combobox', { name: 'Địa chỉ muốn lắp' });
+    if (width === 375) {
+      await page.getByRole('button', { name: 'Chọn trên bản đồ' }).click();
+      const map = page.getByRole('region', { name: 'Bản đồ chọn địa chỉ lắp đặt' });
+      await page
+        .locator('.kiosk-picker-map.maplibregl-map, .kiosk-picker-map.leaflet-container')
+        .waitFor();
+      await map.click({ position: { x: 100, y: 85 } });
+      await expect(page.getByText(/Chưa lấy được địa chỉ tại ghim/)).toBeVisible();
+      await expect(address).toHaveValue('');
+      await map.click({ position: { x: 140, y: 105 } });
+      await expect(address).toHaveValue(mappedAddress);
+      await expect(page.getByText(/Chưa lấy được địa chỉ tại ghim/)).toHaveCount(0);
+      await page.getByRole('button', { name: 'Ẩn bản đồ' }).click();
+    } else if (role === 'SELLER') {
+      await address.fill('Nguyễn Huệ');
+      await page.getByRole('option', { name: mappedAddress }).click();
+      await expect(address).toHaveValue(mappedAddress);
+    } else {
+      await address.fill('Quận 9');
+    }
     await page.getByLabel('Phân chia ô').selectOption('2');
     await page.getByRole('checkbox', { name: 'Tôi đã kiểm tra tủ và phí thuê.' }).check();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
@@ -73,7 +123,7 @@ for (const { width, role } of [
       id: 'b',
       action: 'request',
       walk: 2,
-      address: 'Quận 9',
+      address: role === 'SELLER' ? mappedAddress : 'Quận 9',
       phone: '0901234567',
     });
     if (role === 'CUSTOMER')

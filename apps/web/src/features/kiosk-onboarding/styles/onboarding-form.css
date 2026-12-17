@@ -88,6 +88,16 @@
 }
 
 /* Map Picker Block */
+.rental-address-picker {
+  display: grid;
+  gap: 0.65rem;
+  min-width: 0;
+}
+
+.rental-address-picker > button {
+  justify-self: start;
+}
+
 .kiosk-map-picker-block {
   margin-top: 1rem;
   border: 1px solid #dbe5da;

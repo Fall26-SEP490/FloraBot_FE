@@ -9,13 +9,20 @@ type AddressSearch =
   | { status: 'ready'; predictions: GoongPrediction[] };
 
 interface KioskAddressFieldProps {
+  label?: string;
   value: string;
   located: boolean;
   onChange: (address: string) => void;
   onSelect: (address: string, latitude: number, longitude: number) => void;
 }
 
-export function KioskAddressField({ value, located, onChange, onSelect }: KioskAddressFieldProps) {
+export function KioskAddressField({
+  label = 'Địa chỉ kiosk',
+  value,
+  located,
+  onChange,
+  onSelect,
+}: KioskAddressFieldProps) {
   const id = useId();
   const listId = `${id}-suggestions`;
   const hintId = `${id}-hint`;
@@ -92,7 +99,7 @@ export function KioskAddressField({ value, located, onChange, onSelect }: KioskA
 
   return (
     <div className="kiosk-form-field">
-      <label htmlFor={id}>Địa chỉ kiosk</label>
+      <label htmlFor={id}>{label}</label>
       <div className="kiosk-address-combobox-wrap">
         <div className="kiosk-address-input-shell">
           <Search size={16} aria-hidden="true" className="kiosk-address-search-icon" />
@@ -108,6 +115,7 @@ export function KioskAddressField({ value, located, onChange, onSelect }: KioskA
             autoComplete="off"
             placeholder="Nhập số nhà, tên đường hoặc địa điểm"
             required
+            pattern=".*\S.*"
             maxLength={200}
             value={value}
             onChange={(event) => changeAddress(event.target.value)}
