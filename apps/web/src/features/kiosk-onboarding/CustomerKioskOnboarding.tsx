@@ -9,6 +9,7 @@ import { ApiError, queryClient, request, sessionQuery, type Session } from '@/sh
 import { ApplicationStatusPanel } from './components/ApplicationStatusPanel';
 import { RentalRefundDialog } from './components/RentalRefundDialog';
 import { KioskApplicationForm } from './components/KioskApplicationForm';
+import { RentalAddressPicker } from './components/RentalAddressPicker';
 import { rentalMoney } from '../kiosk-pricing/kiosk-pricing';
 import type { KioskApplicationResponse } from '../installations/installations.types';
 import { useEffect, useRef, useState } from 'react';
@@ -499,18 +500,7 @@ function CustomerKioskContent({
                             minLength={2}
                           />
                         </div>
-                        <div className="kiosk-form-field">
-                          <label htmlFor="rental-address">Địa chỉ muốn lắp</label>
-                          <input
-                            id="rental-address"
-                            pattern=".*\S.*"
-                            title="Nhập địa chỉ lắp đặt"
-                            value={address}
-                            onChange={(e) => setAddress(e.target.value)}
-                            required
-                            maxLength={200}
-                          />
-                        </div>
+                        <RentalAddressPicker address={address} onChange={setAddress} />
                         {additional && (
                           <div className="kiosk-form-field">
                             <label htmlFor="rental-phone">Điện thoại</label>
