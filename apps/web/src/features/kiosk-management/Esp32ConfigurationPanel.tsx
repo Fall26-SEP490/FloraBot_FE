@@ -3,7 +3,7 @@
 import IconActionButton from '@/shared/components/IconActionButton';
 import Link from 'next/link';
 import { useEffect, useId, useRef, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button } from '@florabot/ui';
 import {
   downloadEsp32,
@@ -48,6 +48,8 @@ export function Esp32ConfigurationPanel(props: PanelProps) {
 
 function Esp32ConfigurationBody({ scope: role, resourceId, actorId }: PanelProps) {
   const path = esp32Path(role, resourceId);
+  const queryKey = ['esp32-config', actorId, role, resourceId];
+  const queryClient = useQueryClient();
   const [busy, setBusy] = useState<'provision' | 'download' | null>(null);
   const [showPassword, setShowPassword] = useState(false);
   const [showUsb, setShowUsb] = useState(false);
@@ -59,7 +61,7 @@ function Esp32ConfigurationBody({ scope: role, resourceId, actorId }: PanelProps
   const operation = useRef<AbortController | null>(null);
   const passwordId = useId();
   const config = useQuery({
-    queryKey: ['esp32-config', actorId, role, resourceId],
+    queryKey,
     queryFn: ({ signal }) => readEsp32(path, signal),
     staleTime: 0,
     gcTime: 0,
@@ -84,10 +86,20 @@ function Esp32ConfigurationBody({ scope: role, resourceId, actorId }: PanelProps
     (actionError.status === 403 ||
       actionError.status === 404 ||
       (actionError.status === 401 && actionError.code !== 'ESP32_CONFIG_REAUTHENTICATION_FAILED'));
+  const phase = data?.provisioning;
   const canDownload =
-    privileged && !config.isError && !!data?.canDownload && !accessLost && !downloadBlocked;
-  const canRetry =
-    privileged && !retryDisabled && !accessLost && data?.provisioning?.state === 'FAILED';
+    privileged &&
+    !config.isError &&
+    !!data?.canDownload &&
+    !accessLost &&
+    !downloadBlocked &&
+    (!phase || phase.state === 'READY');
+  const canProvision =
+    privileged &&
+    !retryDisabled &&
+    !accessLost &&
+    (phase?.state === 'FAILED' ||
+      (!phase && data?.status === 'OFFLINE' && !data.lastHeartbeatAt && !!data.hardwareId));
 
   async function reload() {
     const result = await config.refetch();
@@ -105,9 +117,12 @@ function Esp32ConfigurationBody({ scope: role, resourceId, actorId }: PanelProps
     setNotice('');
     try {
       if (kind === 'provision') {
-        await provisionEsp32(path, controller.signal);
+        const provisioning = await provisionEsp32(path, controller.signal);
         if (controller.signal.aborted) return;
-        setNotice('Đã gửi yêu cầu cấp lại cấu hình cho tủ này.');
+        queryClient.setQueryData<typeof data>(queryKey, (current) =>
+          current ? { ...current, provisioning } : current,
+        );
+        setNotice('Đã gửi yêu cầu cấp cấu hình cho tủ này.');
         setDownloadBlocked(false);
         await config.refetch();
       } else if (password !== undefined) {
@@ -147,7 +162,6 @@ function Esp32ConfigurationBody({ scope: role, resourceId, actorId }: PanelProps
     }
   }
 
-  const phase = data?.provisioning;
   const unavailable = esp32Unavailable(data?.downloadUnavailableCode);
   return (
     <div className="esp32-content">
@@ -248,14 +262,18 @@ function Esp32ConfigurationBody({ scope: role, resourceId, actorId }: PanelProps
           action="reload"
           label="Tải lại thông số"
         />
-        {!config.isError && canRetry && (
+        {!config.isError && canProvision && !showPassword && !showUsb && (
           <Button
             type="button"
             variant="outline"
             disabled={!!busy}
             onClick={() => void runAction('provision')}
           >
-            {busy === 'provision' ? 'Đang gửi…' : 'Thử cấp lại'}
+            {busy === 'provision'
+              ? 'Đang gửi…'
+              : phase?.state === 'FAILED'
+                ? 'Thử cấp lại'
+                : 'Cấp cấu hình lần đầu'}
           </Button>
         )}
         {privileged && canDownload && data?.mqttClientIdsMatch && !showPassword && !showUsb && (
