@@ -71,6 +71,7 @@ function InstallationListItem({
 }
 
 interface InstallationListProps {
+  requestAction: React.ReactNode;
   isManager: boolean;
   statusFilter: string;
   onStatusFilterChange: (status: string) => void;
@@ -86,6 +87,7 @@ interface InstallationListProps {
 }
 
 export function InstallationList({
+  requestAction,
   isManager,
   statusFilter,
   onStatusFilterChange,
@@ -100,11 +102,15 @@ export function InstallationList({
   onRefresh,
 }: InstallationListProps) {
   return (
-    <section className={`operations-queue-section ${styles.panel}`} aria-labelledby="queue-heading">
+    <section
+      className={`operations-queue-section ${styles.panel}`}
+      aria-label={isManager ? 'Hồ sơ thuê và lắp đặt' : undefined}
+      aria-labelledby={isManager ? undefined : 'queue-heading'}
+    >
       <div className={styles.toolbar}>
         <div className={styles.heading}>
-          <h2 id="queue-heading">{isManager ? 'Hàng đợi hồ sơ' : 'Danh sách hồ sơ'}</h2>
-          {applicationsPage && !isError && (
+          {isManager ? requestAction : <h2 id="queue-heading">Danh sách hồ sơ</h2>}
+          {!isManager && applicationsPage && !isError && (
             <p role="status">
               {applicationsPage.items.length} hồ sơ · Trang {page}
             </p>

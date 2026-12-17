@@ -146,6 +146,8 @@ test('Manager confirms a suggested installation address and snapshots the curren
     const path = new URL(r.request().url()).pathname;
     if (path === '/api/auth/me')
       return r.fulfill({ json: { id: 'manager', name: 'Manager', role: 'OPERATIONS_MANAGER' } });
+    if (path === '/api/operations/kiosk-applications')
+      return r.fulfill({ json: { items: [], page: 1, hasMore: false } });
     if (path === '/api/kiosk-rentals') {
       if (r.request().method() === 'POST') {
         body = r.request().postDataJSON();
@@ -194,8 +196,8 @@ test('Manager confirms a suggested installation address and snapshots the curren
       },
     }),
   );
-  await page.goto('/operations/kiosks');
-  await page.getByRole('button', { name: /^Yêu cầu thuê/ }).click();
+  await page.goto('/operations/installations');
+  await page.getByRole('button', { name: 'Yêu cầu thuê (1)' }).click();
   const board = page.locator('.rent-board');
   await board.getByText('Duyệt và cấp tủ', { exact: true }).click();
   await board.getByLabel('Tủ trong kho').selectOption('unit-1');

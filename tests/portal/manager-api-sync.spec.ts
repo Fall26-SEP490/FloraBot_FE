@@ -110,6 +110,10 @@ test('Manager sees assigned stock after a reload, no ESP32 actions for other man
     .click();
   await expect(page.getByRole('dialog', { name: 'Yêu cầu thuê kiosk' })).toBeVisible();
   await page.keyboard.press('Escape');
+  await expect(page).toHaveURL(/operations\/installations/);
+  await expect(page.getByText('Hàng đợi hồ sơ')).toHaveCount(0);
+  await page.goto('/operations/kiosks');
+  await expect(page.getByRole('button', { name: /^Yêu cầu thuê/ })).toHaveCount(0);
   await page.getByRole('button', { name: 'Xem tủ K-001' }).click();
   await expect(page.getByText(/Chỉ quản lý được phân công/)).toBeVisible();
   await expect(page.getByText('Cấu hình ESP32', { exact: true })).toHaveCount(0);
@@ -120,6 +124,15 @@ test('Manager sees assigned stock after a reload, no ESP32 actions for other man
   await page.getByRole('button', { name: 'Xem tủ K-000' }).click();
   await expect(page.getByText('Cấu hình ESP32', { exact: true })).toBeVisible();
   expect(model.writes).toEqual([]);
+});
+
+test('Old rental request links open the installation queue', async ({ page }) => {
+  await setupManagerUsability(page);
+  await page.goto('/operations/kiosks?view=requests');
+  await expect(page).toHaveURL(/\/operations\/installations\?view=requests$/);
+  await expect(page.getByRole('dialog', { name: 'Yêu cầu thuê kiosk' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('button', { name: /^Yêu cầu thuê/ })).toBeVisible();
 });
 
 test('Manager can use the navigation on a tablet with the keyboard', async ({ page }) => {

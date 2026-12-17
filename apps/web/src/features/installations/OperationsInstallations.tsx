@@ -3,7 +3,11 @@
 import { useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { Modal } from '@/shared/components/Modal';
-import { CircleAlert } from '@florabot/ui';
+import { useQuery } from '@tanstack/react-query';
+import RentalBoard from '../RentalBoard';
+import { rentalBoardQuery } from '../kiosk-rentals/rental-board.api';
+import '../portal/styles/operations-registers.css';
+import { Button, CircleAlert } from '@florabot/ui';
 import { queryClient, type Session } from '@/shared/lib/api';
 import type { ProvisionedKeyInfo } from './installations.types';
 import { useInstallationList } from './hooks/useInstallationList';
@@ -21,6 +25,12 @@ interface OperationsInstallationsProps {
 export default function OperationsInstallations({ session }: OperationsInstallationsProps) {
   const searchParams = useSearchParams();
   const isManager = session.role === 'OPERATIONS_MANAGER';
+
+  const [requestsOpen, setRequestsOpen] = useState(
+    () => searchParams.get('view') === 'requests' && !searchParams.get('application'),
+  );
+  const board = useQuery({ ...rentalBoardQuery(session.id), enabled: isManager });
+  const waiting = board.data?.requests?.filter((request) => request.state === 'WAITING').length;
 
   const lastDetailTrigger = useRef<HTMLButtonElement | null>(null);
   const [selectedAppDraft, setSelectedAppId] = useState<string | null>();
@@ -61,7 +71,25 @@ export default function OperationsInstallations({ session }: OperationsInstallat
         </div>
       )}
 
+      {isManager && requestsOpen && (
+        <Modal
+          open
+          title="Yêu cầu thuê kiosk"
+          size="lg"
+          className="inventory-management-dialog"
+          onClose={() => setRequestsOpen(false)}
+        >
+          <RentalBoard actor={session.id} role={session.role} view="requests" />
+        </Modal>
+      )}
       <InstallationList
+        requestAction={
+          isManager && (
+            <Button aria-haspopup="dialog" onClick={() => setRequestsOpen(true)}>
+              Yêu cầu thuê{waiting != null ? ` (${waiting})` : ''}
+            </Button>
+          )
+        }
         isManager={isManager}
         statusFilter={statusFilter}
         onStatusFilterChange={setStatusFilter}

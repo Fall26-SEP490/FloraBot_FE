@@ -197,7 +197,7 @@ export default function RentalBoard({
         </p>
       )}
       <fieldset disabled={save.isPending || data.isFetching}>
-        {office && !onCreate && (
+        {office && view !== 'requests' && !onCreate && (
           <details>
             <summary>＋ Thêm loại tủ</summary>
             <form onSubmit={submit('type')}>{planFields()}</form>

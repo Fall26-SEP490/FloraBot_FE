@@ -109,6 +109,9 @@ for (const width of [390, 1440]) {
     await management.getByRole('button', { name: /Đóng/ }).click();
     const legacy = table.getByRole('row').filter({ hasText: 'OLD-1' });
     await expect(legacy.getByTitle('Giá tủ đã lưu')).toContainText(/15\.000\s*[đ₫]/);
+    await expect(table.getByRole('columnheader', { name: 'Shop đang thuê' })).toHaveCount(1);
+    const tenant = width === 390 ? 'Shop đang thuê Shop cũ' : 'Shop cũ';
+    await expect(legacy.getByRole('cell', { name: tenant, exact: true })).toBeVisible();
     fee = 30000;
     state = 'REPAIR';
     await page.getByRole('button', { name: 'Làm mới danh sách tủ', exact: true }).click();
