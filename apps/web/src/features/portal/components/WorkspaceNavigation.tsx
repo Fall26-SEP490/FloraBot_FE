@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import '../styles/role-compact.css';
 import AdminNavigation from './AdminNavigation';
 import SellerNavigation from './SellerNavigation';
-import ManagerNavigation, { ManagerSearch } from './ManagerNavigation';
+import ManagerNavigation from './ManagerNavigation';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
@@ -70,17 +70,7 @@ export function WorkspaceHeader({
 
   return (
     <header ref={headerRef} className="dashboard-header">
-      {role === 'OPERATIONS_MANAGER' ? (
-        <>
-          <div className="manager-brand">
-            <SiteBrand className="dashboard-brand" href="/" />
-            <span>FloraBot</span>
-          </div>
-          <ManagerSearch />
-        </>
-      ) : (
-        <SiteBrand className="dashboard-brand" href="/" />
-      )}
+      <SiteBrand className="dashboard-brand" href="/" />
       <WorkspaceUserMenu role={role} name={name} busy={busy} onLogout={onLogout} />
     </header>
   );
@@ -140,7 +130,7 @@ export default function WorkspaceNavigation({
   const [hovered, setHovered] = useState(false);
   const [focusWithin, setFocusWithin] = useState(false);
   const collapsed = !hovered && !focusWithin && !expanded;
-  const compactRole = ['ADMIN', 'TECHNICIAN'].includes(role);
+  const compactRole = role === 'ADMIN' || role === 'TECHNICIAN';
   const toggle = useRef<HTMLButtonElement>(null);
   const base = workspaceBase(role);
   const platformName =
@@ -194,7 +184,7 @@ export default function WorkspaceNavigation({
           ? collapsed
             ? 'workspace-sidebar role-sidebar-collapsed'
             : 'workspace-sidebar role-sidebar-expanded'
-          : 'workspace-sidebar'
+          : 'workspace-sidebar shop-sidebar'
       }
     >
       <div className="platform-nav-heading">
@@ -311,7 +301,12 @@ export default function WorkspaceNavigation({
             </Link>
           </>
         ) : role === 'OPERATIONS_MANAGER' ? (
-          <ManagerNavigation section={section} closeMenu={closeMenu} onEscape={handleEscape} />
+          <ManagerNavigation
+            section={section}
+            closeMenu={closeMenu}
+            setExpanded={setExpanded}
+            onEscape={handleEscape}
+          />
         ) : (
           <Link
             onKeyDown={handleEscape}

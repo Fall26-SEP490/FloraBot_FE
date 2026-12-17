@@ -56,7 +56,7 @@ function CustomerKioskContent({
   const offers = {
     ...board,
     data: board.data?.types
-      .filter((t) => t.enabled)
+      ?.filter((t) => t.enabled)
       .map((t) => ({
         ...t,
         totalSlots: t.slots,
@@ -67,7 +67,8 @@ function CustomerKioskContent({
         preorderSlots: t.slots - Math.min(walk, t.slots),
       })),
   };
-  const waitingRequest = board.data?.requests.find((r) => r.state === 'WAITING');
+  const latestRequest = board.data?.requests?.[0];
+  const waitingRequest = board.data?.requests?.find((r) => r.state === 'WAITING');
   const rentalRequest = useMutation({
     mutationFn: (body: Record<string, unknown>) => request('/kiosk-rentals', body),
     onSuccess: async () => {
@@ -118,24 +119,21 @@ function CustomerKioskContent({
     if (!canSubmit || !selected || rentalRequest.isPending) return;
     const payload = form.validateAndGetPayload(selected.id);
     if (!payload || !e.currentTarget.reportValidity()) return;
-    if (!address.trim() || !/^0[35789][0-9]{8}$/.test(additional ? rentalPhone : form.phone)) {
-      e.currentTarget.reportValidity();
-      return;
-    }
+    const phone = (additional ? rentalPhone : payload.phone).trim().replace(/^\+84/, '0');
     rentalRequest.mutate({
       action: 'request',
       id: selected.id,
       name: desiredName.trim(),
       address: address.trim(),
-      phone: additional ? rentalPhone : form.phone,
+      phone,
       walk: selected.walkInSlots,
       ...(!additional
         ? {
-            shop: form.shopName,
-            email: form.contactEmail,
-            bank: form.bankName,
-            holder: form.bankHolder,
-            account: form.bankAccountNumber,
+            shop: payload.shopName,
+            email: payload.contactEmail,
+            bank: payload.bankName,
+            holder: payload.bankHolder,
+            account: payload.bankAccountNumber,
           }
         : {}),
     });
@@ -319,7 +317,7 @@ function CustomerKioskContent({
             amount={actions.latestPaymentData?.amount ?? appData.annualFee}
             recipientName={actions.latestPaymentData?.recipientName}
             recipientAccountMasked={actions.latestPaymentData?.recipientAccountMasked}
-            title="Duyệt yêu cầu & chốt giá kiosk"
+            title="Thanh toán phí thuê kiosk"
             description={appData.shopName}
             onClose={actions.closeCheckout}
             onRefresh={async () => {
@@ -355,11 +353,27 @@ function CustomerKioskContent({
         !hasActiveApplication &&
         (sessionData.role === 'CUSTOMER' || additional) && (
           <>
+            {!waitingRequest && latestRequest?.state === 'REJECTED' && (
+              <section className="kiosk-packages-section" role="status">
+                <h2>Yêu cầu thuê {latestRequest.typeName} chưa được duyệt</h2>
+                {latestRequest.reason && <p>Lý do từ quản lý: {latestRequest.reason}</p>}
+                <p>Bạn có thể điều chỉnh thông tin và gửi lại yêu cầu bên dưới.</p>
+              </section>
+            )}
+            {!waitingRequest && latestRequest?.state === 'EXPIRED' && (
+              <p className="kiosk-packages-section" role="status">
+                Đã hết 24 giờ giữ tủ {latestRequest.typeName}. Hãy chọn lại loại tủ nếu bạn vẫn muốn
+                thuê.
+              </p>
+            )}
             {waitingRequest ? (
               <section className="kiosk-packages-section" aria-label="Yêu cầu thuê đang chờ duyệt">
                 <h2>Yêu cầu thuê đang chờ duyệt</h2>
                 <p>
-                  {waitingRequest.typeName} · {waitingRequest.address}
+                  <strong>{waitingRequest.typeName}</strong> · {waitingRequest.address}
+                </p>
+                <p>
+                  Điện thoại {waitingRequest.phone} · {waitingRequest.walk} ô bán tại chỗ
                 </p>
                 <p>Quản lý sẽ xác nhận tủ và giá thuê trước khi bạn thanh toán.</p>
                 {rentalRequest.isError && <p role="alert">{rentalRequest.error.message}</p>}
@@ -480,7 +494,8 @@ function CustomerKioskContent({
                             id="rental-desired-name"
                             value={desiredName}
                             onChange={(e) => setDesiredName(e.target.value)}
-                            maxLength={120}
+                            maxLength={100}
+                            pattern=".*\S.*"
                             minLength={2}
                           />
                         </div>
@@ -488,6 +503,8 @@ function CustomerKioskContent({
                           <label htmlFor="rental-address">Địa chỉ muốn lắp</label>
                           <input
                             id="rental-address"
+                            pattern=".*\S.*"
+                            title="Nhập địa chỉ lắp đặt"
                             value={address}
                             onChange={(e) => setAddress(e.target.value)}
                             required
@@ -502,7 +519,8 @@ function CustomerKioskContent({
                               type="tel"
                               value={rentalPhone}
                               onChange={(e) => setRentalPhone(e.target.value)}
-                              pattern="0[35789][0-9]{8}"
+                              pattern="(0|\+84)[35789][0-9]{8}"
+                              title="Ví dụ 0901234567 hoặc +84901234567"
                               required
                             />
                           </div>

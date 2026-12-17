@@ -23,6 +23,7 @@ import type {
 import { KIOSK_STATUS_LABELS } from '../installations/installations.constants';
 import { managerApplicationAction } from '../installations/operations-presentation';
 import { rentalBoardQuery } from '../kiosk-rentals/rental-board.api';
+import type { AdminRefundPage, AdminKioskRefundSummary } from '../finance/finance.types';
 import { readOperationsCount } from './operations-queue';
 
 const stages = [
@@ -86,13 +87,49 @@ export default function OperationsOverview({ session }: { session: Session }) {
     queryFn: () => request<EligibleKioskResponse[]>('/operations/eligible-kiosks'),
     enabled,
   });
-  const queries = [rentalRequests, applications, ...counts, reports, technicians, kiosks];
+  const incidents = useQuery({
+    ...liveListOptions(),
+    queryKey: ['assignment-incidents', session.id, '/operations/incidents', 'overview'],
+    enabled,
+    queryFn: ({ signal }) =>
+      readOperationsCount(
+        (page) =>
+          request<components['schemas']['AdminIncidentPage']>(
+            `/operations/incidents?status=OPEN&page=${page}`,
+          ),
+        signal,
+      ),
+  });
+  const orderRefunds = useQuery({
+    ...liveListOptions(),
+    queryKey: ['operations-refunds', 'overview', session.id],
+    enabled,
+    queryFn: ({ signal }) =>
+      readOperationsCount(
+        (page) => request<AdminRefundPage>(`/operations/refunds?status=PENDING&page=${page}`),
+        signal,
+        10,
+        (refund) => !!refund.orderId,
+      ),
+  });
+  const rentalRefunds = useQuery({
+    ...liveListOptions(),
+    queryKey: ['operations-kiosk-refunds', session.id],
+    enabled,
+    queryFn: () => request<AdminKioskRefundSummary[]>('/operations/kiosk-applications/refunds'),
+    select: (rows) => {
+      if (!Array.isArray(rows)) throw new Error('Chưa đọc được danh sách hoàn phí thuê.');
+      return { count: rows.filter((r) => r.status === 'REFUND_PENDING').length, hasMore: false };
+    },
+  });
+  const queueQueries = [rentalRequests, ...counts, incidents, reports, orderRefunds, rentalRefunds];
+  const queries = [...queueQueries, applications, technicians, kiosks];
   const jobs = [
     {
       status: 'WAITING',
       label: 'Yêu cầu thuê chờ duyệt',
       hint: 'Chọn tủ và xác nhận vị trí',
-      href: '/operations/kiosks',
+      href: '/operations/kiosks?view=requests',
       query: rentalRequests,
     },
     ...stages.map((stage, index) => ({
@@ -101,11 +138,29 @@ export default function OperationsOverview({ session }: { session: Session }) {
       query: counts[index],
     })),
     {
+      status: 'OPEN',
+      label: 'Sự cố đang mở',
+      href: '/operations/tasks',
+      query: incidents,
+    },
+    {
       status: 'SUBMITTED',
       label: 'Báo cáo chờ duyệt',
       hint: 'Kết quả xử lý sự cố',
       href: '/operations/tasks?status=SUBMITTED',
       query: reports,
+    },
+    {
+      status: 'ORDER_REFUNDS',
+      label: 'Hoàn tiền đơn hàng',
+      href: '/operations/refunds',
+      query: orderRefunds,
+    },
+    {
+      status: 'RENTAL_REFUNDS',
+      label: 'Hoàn phí thuê kiosk',
+      href: '/operations/kiosk-refunds',
+      query: rentalRefunds,
     },
   ];
   if (!enabled)
@@ -115,7 +170,7 @@ export default function OperationsOverview({ session }: { session: Session }) {
         <Link href="/operations/installations">Xem hồ sơ thuê và lắp đặt kiosk</Link>.
       </p>
     );
-  const queueQueries = [rentalRequests, ...counts, reports];
+
   const queueClear = queueQueries.every(
     (query) => query.isSuccess && query.data.count === 0 && !query.data.hasMore,
   );

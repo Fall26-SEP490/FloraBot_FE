@@ -18,7 +18,7 @@ export function fieldValidationMessage(field: Field): string {
   )
     return field instanceof HTMLInputElement && field.type === 'checkbox'
       ? 'Vui lòng đánh dấu xác nhận.'
-      : 'Vui lòng nhập hoặc chọn thông tin này.';
+      : field.dataset?.requiredMessage?.trim() || 'Vui lòng nhập hoặc chọn thông tin này.';
   if (validity.badInput) return 'Nhập giá trị hợp lệ.';
   if (!value) return '';
   if (field.dataset.vnKind) {

@@ -73,6 +73,9 @@ export async function setupManagerUsability(page: Page) {
       return route.fulfill({ status: 405, json: { detail: 'Read only test' } });
     }
     model.requests.push(path + url.search);
+    if (path === '/operations/refunds')
+      return route.fulfill({ json: { items: [], page: 1, hasMore: false } });
+    if (path === '/operations/kiosk-applications/refunds') return route.fulfill({ json: [] });
     if (path === '/kiosk-rentals')
       return route.fulfill({ json: { configured: true, types: [], units: [], requests: [] } });
     if (path === '/auth/me')

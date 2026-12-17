@@ -23,6 +23,7 @@ export function rentalInventory(kiosks: ManagerKioskRentalInventory[], board?: B
     return {
       ...kiosk,
       rentalStatus: status,
+      managedByMe: unit?.managedByMe,
       rentalTypeId: unit?.typeId ?? null,
       rentalTypeName: type?.name ?? null,
       typeAnnualFee: fee,

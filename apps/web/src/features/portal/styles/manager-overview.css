@@ -67,6 +67,12 @@
   & .manager-work-links a + a {
     border-left: 1px solid var(--manager-line);
   }
+  & .manager-work-links a:nth-child(4n + 1) {
+    border-left: 0;
+  }
+  & .manager-work-links a:nth-child(n + 5) {
+    border-top: 1px solid var(--manager-line);
+  }
   & .manager-work-links strong {
     grid-column: 1;
     font-size: 24px;
@@ -179,7 +185,7 @@
       padding: 12px;
       gap: 6px;
     }
-    & .manager-work-links a:nth-child(3) {
+    & .manager-work-links a:nth-child(odd) {
       border-left: 0;
     }
     & .manager-work-links a:nth-child(n + 3) {

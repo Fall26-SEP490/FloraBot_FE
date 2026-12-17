@@ -16,6 +16,7 @@ import '../styles/operations.css';
 import '../../account-management/styles/platform-workspace.css';
 import '../../account-management/styles/platform-refresh.css';
 import '../styles/manager-usability.css';
+import '../styles/shop-sidebar.css';
 
 const OperationsInstallations = dynamic(
   () => import('../../installations/OperationsInstallations'),
@@ -112,6 +113,7 @@ export default function OperationsWorkspace({ section = 'overview' }: { section?
         className={`dashboard-shell operations-workspace ${session.data.role === 'OPERATIONS_MANAGER' ? 'manager-workspace' : ''}`}
       >
         <WorkspaceNavigation
+          key={section}
           workspaceRole={session.data.role === 'ADMIN' ? 'ADMIN' : 'OPERATIONS_MANAGER'}
           section={section}
         />

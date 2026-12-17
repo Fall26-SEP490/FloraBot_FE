@@ -1,4 +1,5 @@
 import '../../styles/operations-refunds.css';
+import Link from 'next/link';
 import IconActionButton from '@/shared/components/IconActionButton';
 import Select from '@/shared/components/Select';
 import { AdminFilterBar } from '@/features/portal/components/AdminUi';
@@ -92,7 +93,16 @@ function RefundDetails({ id, onNotice }: { id: string; onNotice: (message: strin
 
   async function rejectSellerProof(event: React.FormEvent) {
     event.preventDefault();
-    if (saving || uncertain || rejectReason.trim().length < 5) return;
+    if (
+      saving ||
+      uncertain ||
+      rejectReason.trim().length < 5 ||
+      !query.data?.canReviewSellerTransfer ||
+      sellerSubmission.data?.status !== 'PENDING_REVIEW' ||
+      query.isError ||
+      sellerSubmission.isError
+    )
+      return;
     setSaving(true);
     setError('');
     try {
@@ -186,15 +196,18 @@ function RefundDetails({ id, onNotice }: { id: string; onNotice: (message: strin
       uncertain ||
       !review ||
       !action ||
+      (action === 'pay' && !sellerSubmission.isSuccess) ||
       query.isError ||
-      query.data?.refund.status !== 'PENDING'
+      !query.data?.refund.orderId ||
+      query.data.refund.id !== id ||
+      query.data.refund.status !== 'PENDING'
     )
       return;
     if (
       action === 'approve'
         ? !query.data.canApprove
         : query.data.refund.payerRole === 'SELLER' || sellerSubmission.data
-          ? !(query.data.canReviewSellerTransfer ?? query.data.canAccessBank) ||
+          ? query.data.canReviewSellerTransfer !== true ||
             sellerSubmission.data?.status !== 'PENDING_REVIEW'
           : query.data.refund.payerRole !== 'ADMIN' || !query.data.canAccessBank || !bank
     )
@@ -258,10 +271,10 @@ function RefundDetails({ id, onNotice }: { id: string; onNotice: (message: strin
   const data = query.data;
   const sellerFunded = data?.refund.payerRole === 'SELLER' || Boolean(sellerSubmission.data);
   const adminFunded = data?.refund.payerRole === 'ADMIN' && !sellerSubmission.data;
-  const canReviewSeller = data?.canReviewSellerTransfer ?? data?.canAccessBank;
+  const canReviewSeller = data?.canReviewSellerTransfer === true && sellerSubmission.isSuccess;
   return (
     <div className="withdrawal-detail">
-      {query.isError || !data ? (
+      {query.isError || !data || !data.refund.orderId || data.refund.id !== id ? (
         <p role="alert" className="error">
           Chưa tải được khoản hoàn. Chọn tải lại hồ sơ để tiếp tục.
         </p>
@@ -339,8 +352,11 @@ function RefundDetails({ id, onNotice }: { id: string; onNotice: (message: strin
               )}
               {!sellerFunded && !adminFunded && (
                 <p className="status-notice notice-info">
-                  Với đơn thanh toán trực tiếp cho shop, shop chuyển khoản cho khách tại mục Hoàn
-                  tiền trực tiếp và gửi chứng từ. Quản lý đối chiếu sau khi shop gửi chứng từ.
+                  {data.canApprove ? 'Kiểm tra đơn và lý do trước khi duyệt. ' : 'Đã duyệt. '}
+                  Với đơn thanh toán trực tiếp cho shop, shop chuyển khoản và gửi chứng từ để quản
+                  lý đối chiếu.
+                  {!data.canApprove &&
+                    ' Chưa có thông tin xác nhận bên chi. Không tự chuyển khoản.'}
                 </p>
               )}
               {adminFunded &&
@@ -434,35 +450,38 @@ function RefundDetails({ id, onNotice }: { id: string; onNotice: (message: strin
                         </Button>
                       </div>
                     )}
-                  {rejectOpen && sellerSubmission.data?.status === 'PENDING_REVIEW' && !action && (
-                    <form onSubmit={(e) => void rejectSellerProof(e)} noValidate>
-                      <label htmlFor={`reject-seller-proof-${id}`}>
-                        Lý do từ chối chứng từ của shop (5–1.000 ký tự)
-                      </label>
-                      <textarea
-                        id={`reject-seller-proof-${id}`}
-                        minLength={5}
-                        maxLength={1000}
-                        rows={2}
-                        value={rejectReason}
-                        disabled={saving}
-                        onChange={(e) => setRejectReason(e.target.value)}
-                      />
-                      <div className="stock-actions">
-                        <Button type="submit" disabled={saving || rejectReason.trim().length < 5}>
-                          {saving ? 'Đang gửi…' : 'Xác nhận từ chối chứng từ'}
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="outline"
+                  {rejectOpen &&
+                    canReviewSeller &&
+                    sellerSubmission.data?.status === 'PENDING_REVIEW' &&
+                    !action && (
+                      <form onSubmit={(e) => void rejectSellerProof(e)} noValidate>
+                        <label htmlFor={`reject-seller-proof-${id}`}>
+                          Lý do từ chối chứng từ của shop (5–1.000 ký tự)
+                        </label>
+                        <textarea
+                          id={`reject-seller-proof-${id}`}
+                          minLength={5}
+                          maxLength={1000}
+                          rows={2}
+                          value={rejectReason}
                           disabled={saving}
-                          onClick={() => setRejectOpen(false)}
-                        >
-                          Hủy
-                        </Button>
-                      </div>
-                    </form>
-                  )}
+                          onChange={(e) => setRejectReason(e.target.value)}
+                        />
+                        <div className="stock-actions">
+                          <Button type="submit" disabled={saving || rejectReason.trim().length < 5}>
+                            {saving ? 'Đang gửi…' : 'Xác nhận từ chối chứng từ'}
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            disabled={saving}
+                            onClick={() => setRejectOpen(false)}
+                          >
+                            Hủy
+                          </Button>
+                        </div>
+                      </form>
+                    )}
                   {action && (
                     <form noValidate onSubmit={form.handleSubmit(() => setReview(true))}>
                       {action === 'pay' && !sellerSubmission.data && (
@@ -659,6 +678,9 @@ export default function AdminRefunds() {
     queryKey: ['operations-refunds', status, page],
     queryFn: () => request<Queue>(`/operations/refunds?status=${status}&page=${page}`),
   });
+  // The shared payment feed also contains non-order refunds. Keep server pagination.
+  const orders = queue.data?.items.filter((item) => !!item.orderId) ?? [];
+  const hasOtherPayments = (queue.data?.items.length ?? 0) > orders.length;
   return (
     <section className="admin-refunds" aria-labelledby="refunds-title">
       <h2 id="refunds-title">Hoàn tiền cho khách</h2>
@@ -712,29 +734,42 @@ export default function AdminRefunds() {
         </p>
       ) : (
         <>
-          {queue.data.items.length === 0 && <p>Không có khoản hoàn ở trang này.</p>}
+          {hasOtherPayments && (
+            <p className="refund-crosslink">
+              Chỉ hiển thị khoản hoàn có đơn hàng.{' '}
+              <Link href="/operations/kiosk-refunds">Xem hoàn phí thuê kiosk</Link>
+            </p>
+          )}
+          {orders.length === 0 && (
+            <p>
+              Không có khoản hoàn đơn hàng ở trang này.
+              {queue.data.hasMore && ' Xem trang sau để tiếp tục.'}
+            </p>
+          )}
           <ul className="admin-shop-list">
-            {queue.data.items.map((item) => (
+            {orders.map((item) => (
               <RefundItem key={item.id} item={item} onNotice={setNotice} />
             ))}
           </ul>
-          <nav className="stock-actions" aria-label="Phân trang khoản hoàn">
-            <Button
-              variant="outline"
-              disabled={page === 1 || queue.isFetching}
-              onClick={() => setPage((value) => value - 1)}
-            >
-              Trang hoàn trước
-            </Button>
-            <span>Trang {page}</span>
-            <Button
-              variant="outline"
-              disabled={!queue.data.hasMore || queue.isFetching}
-              onClick={() => setPage((value) => value + 1)}
-            >
-              Trang hoàn sau
-            </Button>
-          </nav>
+          {(page > 1 || queue.data.hasMore) && (
+            <nav className="stock-actions" aria-label="Phân trang khoản hoàn">
+              <Button
+                variant="outline"
+                disabled={page === 1 || queue.isFetching}
+                onClick={() => setPage((value) => value - 1)}
+              >
+                Trang hoàn trước
+              </Button>
+              <span>Trang {page}</span>
+              <Button
+                variant="outline"
+                disabled={!queue.data.hasMore || queue.isFetching}
+                onClick={() => setPage((value) => value + 1)}
+              >
+                Trang hoàn sau
+              </Button>
+            </nav>
+          )}
         </>
       )}
     </section>

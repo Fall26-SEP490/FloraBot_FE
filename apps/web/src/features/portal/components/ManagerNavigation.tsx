@@ -5,6 +5,7 @@ import {
   Boxes,
   Archive,
   Banknote,
+  Wallet,
   Wrench,
   RotateCcw,
   UserRoundCog,
@@ -34,7 +35,7 @@ const groups = [
     title: 'Hoàn tiền',
     items: [
       { key: 'refunds', title: 'Hoàn tiền đơn hàng', icon: Banknote },
-      { key: 'kiosk-refunds', title: 'Hoàn phí thuê kiosk', icon: Banknote },
+      { key: 'kiosk-refunds', title: 'Hoàn phí thuê kiosk', icon: Wallet },
     ],
   },
   {
@@ -54,170 +55,135 @@ const normalize = (text: string) =>
     .replace(/đ/g, 'd');
 
 const overview = { key: 'overview', title: 'Tổng quan vận hành', icon: LayoutDashboard };
-const destinations = [
-  { ...overview, keywords: normalize(overview.title) },
-  ...groups.flatMap((group) =>
-    group.items.map((item) => ({
-      ...item,
-      keywords: normalize([item.title, group.title, item.key].join(' ')),
-    })),
-  ),
-];
 const hrefFor = (key: string) => (key === 'overview' ? '/operations' : '/operations/' + key);
-
-export function ManagerSearch() {
-  const [search, setSearch] = useState('');
-  const [open, setOpen] = useState(false);
-  const searchInput = useRef<HTMLInputElement>(null);
-  const results = useRef<HTMLElement>(null);
-  const terms = normalize(search.trim()).split(/\s+/);
-  const matches = destinations.filter((item) =>
-    terms.every((term) => item.keywords.includes(term)),
-  );
-  useEffect(() => {
-    function focusSearch(event: globalThis.KeyboardEvent) {
-      if (
-        event.target instanceof Node &&
-        searchInput.current?.closest('.manager-search')?.contains(event.target)
-      ) {
-        if (event.key === 'Escape') {
-          event.preventDefault();
-          searchInput.current?.focus();
-          setOpen(false);
-          setSearch('');
-        }
-        if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-          event.preventDefault();
-          setOpen(true);
-          const links = Array.from(results.current?.querySelectorAll('a') ?? []);
-          const index = links.findIndex((link) => link === document.activeElement);
-          const next =
-            event.key === 'ArrowDown' ? index + 1 : index < 0 ? links.length - 1 : index - 1;
-          (links[next] ?? searchInput.current)?.focus();
-        }
-      }
-
-      if (
-        (event.ctrlKey || event.metaKey) &&
-        event.key.toLowerCase() === 'k' &&
-        !document.querySelector('[aria-modal="true"]')
-      ) {
-        event.preventDefault();
-        searchInput.current?.focus();
-        searchInput.current?.select();
-        setOpen(true);
-      }
-    }
-    function blurSearch(event: FocusEvent) {
-      const container = searchInput.current?.closest('.manager-search');
-      if (
-        event.target instanceof Node &&
-        container?.contains(event.target) &&
-        !(event.relatedTarget instanceof Node && container.contains(event.relatedTarget))
-      )
-        setOpen(false);
-    }
-    document.addEventListener('keydown', focusSearch);
-    document.addEventListener('focusout', blurSearch);
-    return () => {
-      document.removeEventListener('keydown', focusSearch);
-      document.removeEventListener('focusout', blurSearch);
-    };
-  }, []);
-  return (
-    <div className="manager-search" role="search">
-      <Search size={17} aria-hidden="true" />
-      <input
-        ref={searchInput}
-        type="text"
-        aria-label="Tìm chức năng vận hành"
-        aria-controls={open ? 'manager-search-results' : undefined}
-        placeholder="Tìm chức năng…"
-        value={search}
-        autoComplete="off"
-        onFocus={() => setOpen(true)}
-        onClick={() => setOpen(true)}
-        onChange={(event) => {
-          setSearch(event.target.value);
-          setOpen(true);
-        }}
-        onKeyDown={(event) => {
-          if (event.key === 'Enter' && open) results.current?.querySelector('a')?.click();
-        }}
-      />
-      {search ? (
-        <button
-          type="button"
-          aria-label="Xóa tìm kiếm"
-          onClick={() => {
-            setSearch('');
-            searchInput.current?.focus();
-          }}
-        >
-          <X size={16} aria-hidden="true" />
-        </button>
-      ) : (
-        <kbd aria-hidden="true">Ctrl K</kbd>
-      )}
-      {open && (
-        <nav
-          id="manager-search-results"
-          className="manager-results"
-          ref={results}
-          aria-label="Kết quả tìm chức năng"
-        >
-          {matches.map(({ key, title, icon: Icon }) => (
-            <Link
-              key={key}
-              href={hrefFor(key)}
-              onClick={() => {
-                setOpen(false);
-                setSearch('');
-              }}
-            >
-              <Icon size={17} aria-hidden="true" />
-              {title}
-            </Link>
-          ))}
-          {!matches.length && <p role="status">Không tìm thấy chức năng.</p>}
-        </nav>
-      )}
-    </div>
-  );
-}
 
 export default function ManagerNavigation({
   section,
   closeMenu,
+  setExpanded,
   onEscape,
 }: {
   section: string;
   closeMenu: () => void;
+  setExpanded: (open: boolean) => void;
   onEscape: (event: KeyboardEvent<HTMLElement>) => void;
 }) {
+  const [search, setSearch] = useState('');
+  const searchInput = useRef<HTMLInputElement>(null);
+  const terms = normalize(search.trim()).split(/\s+/);
+  const matches = groups
+    .map((group) => ({
+      ...group,
+      items: group.items.filter((item) => {
+        const keywords = normalize([group.title, item.title, item.key].join(' '));
+        return terms.every((term) => keywords.includes(term));
+      }),
+    }))
+    .filter((group) => group.items.length > 0);
+
+  useEffect(() => {
+    let frame = 0;
+    function focusSearch(event: globalThis.KeyboardEvent) {
+      if (
+        !(event.ctrlKey || event.metaKey) ||
+        event.key.toLowerCase() !== 'k' ||
+        document.querySelector('[aria-modal="true"]')
+      )
+        return;
+      event.preventDefault();
+      if (window.matchMedia('(max-width: 900px)').matches) setExpanded(true);
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        searchInput.current?.focus();
+        searchInput.current?.select();
+      });
+    }
+    document.addEventListener('keydown', focusSearch);
+    return () => {
+      cancelAnimationFrame(frame);
+      document.removeEventListener('keydown', focusSearch);
+    };
+  }, [setExpanded]);
+
+  function clearSearch() {
+    setSearch('');
+    searchInput.current?.focus();
+  }
+  function handleKey(event: KeyboardEvent<HTMLElement>) {
+    if (event.key === 'Escape') {
+      if (search) {
+        event.preventDefault();
+        clearSearch();
+      } else onEscape(event);
+      return;
+    }
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp' && event.key !== 'Enter') return;
+    const input = searchInput.current;
+    const links = Array.from(
+      input?.closest('nav')?.querySelectorAll<HTMLAnchorElement>('.workspace-nav-group a') ?? [],
+    );
+    if (event.key === 'Enter') {
+      if (event.target === input && search.trim()) {
+        event.preventDefault();
+        links[0]?.click();
+      }
+      return;
+    }
+    event.preventDefault();
+    const index = links.findIndex((link) => link === event.target);
+    const next =
+      event.key === 'ArrowDown' ? index + 1 : index === -1 ? links.length - 1 : index - 1;
+    (links[next] ?? input)?.focus();
+  }
   function navLink({ key, title, icon: Icon }: typeof overview) {
     return (
       <Link
         key={key}
         href={hrefFor(key)}
         onClick={closeMenu}
-        onKeyDown={onEscape}
+        onKeyDown={handleKey}
+        aria-label={title}
+        title={title}
         aria-current={section === key ? 'page' : undefined}
       >
         <Icon size={18} aria-hidden="true" />
-        <span>{title}</span>
+        <span className="workspace-nav-label">{title}</span>
       </Link>
     );
   }
   return (
     <>
       {navLink(overview)}
-      {groups.map((group) => (
+      <div className="seller-nav-search" role="search">
+        <Search size={18} aria-hidden="true" />
+        <input
+          ref={searchInput}
+          type="search"
+          aria-label="Tìm chức năng vận hành"
+          placeholder="Tìm việc cần làm…"
+          aria-keyshortcuts="Control+k Meta+k"
+          value={search}
+          autoComplete="off"
+          onChange={(event) => setSearch(event.target.value)}
+          onKeyDown={handleKey}
+        />
+        {search && (
+          <button type="button" aria-label="Xóa tìm kiếm" onClick={clearSearch}>
+            <X size={16} aria-hidden="true" />
+          </button>
+        )}
+      </div>
+      {matches.map((group) => (
         <div className="workspace-nav-group" key={group.title}>
           <p>{group.title}</p>
           {group.items.map(navLink)}
         </div>
       ))}
+      {!matches.length && (
+        <p className="seller-nav-empty" role="status">
+          Không tìm thấy chức năng.
+        </p>
+      )}
     </>
   );
 }

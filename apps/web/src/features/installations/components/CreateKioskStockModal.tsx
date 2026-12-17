@@ -4,7 +4,11 @@ import { Button } from '@florabot/ui';
 import Select from '@/shared/components/Select';
 import { Modal } from '@/shared/components/Modal';
 import { ApiError, request, queryClient } from '@/shared/lib/api';
-import { rentalBoardQuery, type Plan } from '../../kiosk-rentals/rental-board.api';
+import {
+  rentalBoardQuery,
+  type CreatedStock,
+  type Plan,
+} from '../../kiosk-rentals/rental-board.api';
 
 export function CreateKioskStockModal({
   actor,
@@ -15,7 +19,7 @@ export function CreateKioskStockModal({
   actor: string;
   initialTypeId: string;
   onClose: () => void;
-  onCreated: () => void;
+  onCreated: (ids: string[]) => void;
 }) {
   const query = useQuery(rentalBoardQuery(actor));
   const [busy, setBusy] = useState(false);
@@ -63,7 +67,7 @@ function CreateStockForm({
   types: Plan[];
   initialTypeId: string;
   onClose: () => void;
-  onCreated: () => void;
+  onCreated: (ids: string[]) => void;
 }) {
   const [addingType, setAddingType] = useState(!types.length);
   const [typeId, setTypeId] = useState(initialTypeId || types[0]?.id || '');
@@ -87,7 +91,17 @@ function CreateStockForm({
         id = created.id;
         setCreatedTypeId(id);
       }
-      await request('/kiosk-rentals', { action: 'add', id, count: Number(count) });
+      const created = await request<CreatedStock>('/kiosk-rentals', {
+        action: 'add',
+        id,
+        count: Number(count),
+      });
+      // Older servers only return the last id for a batch.
+      return created.ids?.length
+        ? created.ids
+        : Number(count) === 1 && created.id
+          ? [created.id]
+          : [];
     },
     onSuccess: onCreated,
     onError: (cause) => {

@@ -15,8 +15,10 @@ export type Unit = {
   code: string;
   typeId: string;
   state: string;
+  managedByMe?: boolean;
   nextFee?: number | null;
 };
+export type CreatedStock = { id: string; ids?: string[] };
 export type Booking = {
   id: string;
   shop: string;

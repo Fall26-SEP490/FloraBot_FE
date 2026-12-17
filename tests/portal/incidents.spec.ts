@@ -105,7 +105,18 @@ test('Admin recovers read errors and paginates without closing incidents', async
     if (fail) return route.fulfill({ status: 503 });
     const pageNumber = Number(new URL(route.request().url()).searchParams.get('page'));
     return route.fulfill({
-      json: { items: pageNumber === 2 ? [] : [row], page: pageNumber, hasMore: pageNumber === 1 },
+      json: {
+        items:
+          pageNumber === 2
+            ? [{ ...row, id: 'last', createdAt: '2026-10-01T10:00:00Z' }]
+            : Array.from({ length: 25 }, (_, i) => ({
+                ...row,
+                id: i === 0 ? row.id : 'older-' + i,
+                createdAt: i === 0 ? row.createdAt : '2026-10-02T10:00:00Z',
+              })),
+        page: pageNumber,
+        hasMore: pageNumber === 1,
+      },
     });
   });
   await page.route('**/api/admin/incidents/incident-1', (route) =>
@@ -118,8 +129,9 @@ test('Admin recovers read errors and paginates without closing incidents', async
   await section.getByRole('button', { name: 'Cập nhật danh sách sự cố' }).click();
   await section.getByRole('button', { name: 'Trang sự cố sau' }).click();
   await expect(section.getByText('Trang 2', { exact: true })).toBeVisible();
+  await expect(section.getByRole('button', { name: 'Xem sự cố last' })).toBeVisible();
   await section.getByRole('button', { name: 'Trang sự cố trước' }).click();
-  await section.getByRole('button', { name: /^Xem sự cố / }).click();
+  await section.getByRole('button', { name: 'Xem sự cố incident-1', exact: true }).click();
   await expect(
     section.getByText('Phiếu chưa có ảnh báo sự cố hoặc ảnh công việc được liên kết.'),
   ).toBeVisible();
@@ -144,8 +156,11 @@ test('Admin can read the resolved incident decision and time', async ({ page }) 
   const section = page.locator('.admin-incidents');
   await chooseOption(section.getByLabel('Trạng thái sự cố'), 'RESOLVED_FIXED');
   await section.getByRole('button', { name: /^Xem sự cố / }).click();
-  await expect(section.getByRole('heading', { name: 'Đã xử lý', exact: true })).toBeVisible();
+  await expect(section.getByRole('heading', { name: 'Đã giải quyết', exact: true })).toBeVisible();
   await expect(section.getByText(closed.decision)).toBeVisible();
+  await expect(
+    section.getByRole('region', { name: 'Kết quả xử lý sự cố' }).locator('time'),
+  ).toHaveAttribute('datetime', closed.resolvedAt);
   await expect(section.locator('form')).toHaveCount(0);
 });
 
@@ -206,10 +221,11 @@ test('Admin opens staff task evidence URL and paginates incident evidence', asyn
     `/api/admin/incidents/${incidentId}/evidence/${taskAttachmentId}`,
   );
   await expect(section.getByText('Ảnh kiểm tra kỹ thuật')).toBeVisible();
+  await expect(section.getByText(/Đang hiển thị 1 ảnh ở trang 1/)).toBeVisible();
   await section.getByRole('button', { name: 'Ảnh trang sau' }).click();
   await expect(section.getByText('Trang ảnh 2', { exact: true })).toBeVisible();
   const link21 = section.getByRole('link', { name: 'Mở ảnh minh chứng 21' });
   await expect(link21).toHaveAttribute('href', `/api/admin/evidence/${disputeAttachmentId}`);
-  await expect(section.getByText('· Ảnh báo sự cố')).toBeVisible();
+  await expect(section.getByText('Ảnh báo sự cố', { exact: true })).toBeVisible();
   expect(requestedPages).toEqual(['1', '2']);
 });

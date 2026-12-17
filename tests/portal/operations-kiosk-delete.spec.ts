@@ -69,6 +69,8 @@ async function setup(page: Page, role = 'OPERATIONS_MANAGER') {
         },
       });
     if (path === '/api/auth/refresh') return route.fulfill({ status: 401 });
+    if (path === '/api/kiosk-rentals')
+      return route.fulfill({ json: { configured: true, types: [], units: [], requests: [] } });
     if (path === '/api/operations/eligible-kiosks') {
       model.eligibleReads++;
       return route.fulfill({ json: model.items });

@@ -5,10 +5,11 @@ import AxeBuilder from '@axe-core/playwright';
 import { mockPayos } from './payos.fixture';
 
 test.describe('Annual Kiosk Onboarding Workflow Tests', () => {
-  test('Customer application: choose a kiosk, submit, verify payment and request a refund', async ({
+  test('Customer application: request a type, wait for approval, verify payment and request a refund', async ({
     page,
   }) => {
     let currentApp: Record<string, unknown> | null = null;
+    let approved = false;
     let paymentLinkAttempts = 0;
     let submittedPayload: Record<string, unknown> | null = null;
     const offer = {
@@ -40,16 +41,38 @@ test.describe('Annual Kiosk Onboarding Workflow Tests', () => {
         });
       }
 
-      if (path === '/api/kiosk-rental-inventory') return route.fulfill({ json: [offer] });
+      if (path === '/api/kiosk-rentals' && route.request().method() === 'GET') {
+        return route.fulfill({
+          json: {
+            types: [
+              { id: 'type2', name: 'Tủ hai ô', slots: 2, fee: 10000, enabled: true, available: 1 },
+            ],
+            configured: true,
+            units: [],
+            requests: submittedPayload
+              ? [
+                  {
+                    ...submittedPayload,
+                    id: 'r',
+                    typeName: 'Tủ hai ô',
+                    state: approved ? 'APPROVED' : 'WAITING',
+                    applicationId: approved ? 'app-999' : null,
+                    deadline: approved ? new Date(Date.now() + 86400000).toISOString() : null,
+                  },
+                ]
+              : [],
+          },
+        });
+      }
 
       if (path === '/api/member/kiosk-applications/current') {
-        if (!currentApp) {
+        if (!currentApp || !approved) {
           return route.fulfill({ status: 404, json: { detail: 'Không tìm thấy hồ sơ' } });
         }
         return route.fulfill({ json: currentApp });
       }
 
-      if (path === '/api/member/kiosk-applications' && route.request().method() === 'POST') {
+      if (path === '/api/kiosk-rentals' && route.request().method() === 'POST') {
         const body = route.request().postDataJSON();
         submittedPayload = body;
         currentApp = {
@@ -62,20 +85,20 @@ test.describe('Annual Kiosk Onboarding Workflow Tests', () => {
           walkInSlots: 1,
           preorderSlots: 1,
           totalSlots: 2,
-          shopName: body.shopName,
+          shopName: body.shop,
           phone: body.phone,
-          contactEmail: body.contactEmail,
+          contactEmail: body.email,
           installationAddress: offer.address,
-          bankName: body.bankName,
-          bankHolder: body.bankHolder,
-          bankAccountSuffix: body.bankAccountNumber.slice(-4),
+          bankName: body.bank,
+          bankHolder: body.holder,
+          bankAccountSuffix: body.account.slice(-4),
           status: 'AWAITING_PAYMENT',
           createdAt: new Date().toISOString(),
           updatedAt: new Date().toISOString(),
           paymentStatus: 'PENDING',
           canVoluntaryCancel: true,
         };
-        return route.fulfill({ status: 201, json: currentApp });
+        return route.fulfill({ json: { id: 'r' } });
       }
 
       if (path.endsWith('/payment-link') && route.request().method() === 'POST') {
@@ -124,7 +147,7 @@ test.describe('Annual Kiosk Onboarding Workflow Tests', () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/thue-kiosk');
 
-    await expect(page.getByRole('heading', { name: 'Chọn kiosk cho thuê' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Chọn loại tủ thuê' })).toBeVisible();
 
     // Accessibility check on catalog & form
     const a11yResult = await new AxeBuilder({ page })
@@ -134,7 +157,9 @@ test.describe('Annual Kiosk Onboarding Workflow Tests', () => {
       .analyze();
     expect(a11yResult.violations).toEqual([]);
 
-    await page.getByRole('radio', { name: /K-HCM-01/ }).check();
+    await page.getByRole('radio', { name: /Chọn loại tủ Tủ hai ô/ }).check();
+    await page.getByLabel('Địa chỉ muốn lắp').fill(offer.address);
+    await page.getByLabel('Phân chia ô').selectOption('1');
     await page.getByRole('checkbox', { name: /Tôi đã kiểm tra tủ/ }).check();
 
     // Verify manual Latitude & Longitude inputs are removed from UI
@@ -161,14 +186,20 @@ test.describe('Annual Kiosk Onboarding Workflow Tests', () => {
 
     // Submit form successfully
     await page.getByRole('button', { name: 'Nộp hồ sơ thuê kiosk' }).click();
-    await expect.poll(() => submittedPayload).toMatchObject({ kioskId: offer.id });
+    await expect
+      .poll(() => submittedPayload)
+      .toMatchObject({ action: 'request', id: 'type2', address: offer.address, walk: 1 });
+    await expect(page.getByRole('region', { name: 'Yêu cầu thuê đang chờ duyệt' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Thanh toán phí thuê' })).toHaveCount(0);
+    approved = true;
+    await page.reload();
     expect(submittedPayload).not.toHaveProperty('latitude');
 
     // Verify Application Status Timeline rendered
     await expect(page.getByText('Hồ sơ thuê: Tiệm Hoa Xinh')).toBeVisible();
     await expect(page.getByText('Chờ thanh toán phí thuê')).toBeVisible();
     await expect(
-      page.getByText('Hồ sơ đã gửi. Thanh toán để FloraBot tiếp tục xử lý.'),
+      page.getByText('Hồ sơ đã được duyệt. Thanh toán trong thời gian giữ tủ.'),
     ).toBeVisible();
 
     // Test Payment link 503 handling:
@@ -385,7 +416,8 @@ test.describe('Annual Kiosk Onboarding Workflow Tests', () => {
     const packageSummary = page
       .locator('.detail-info-grid > div')
       .filter({ hasText: 'Nhu cầu thuê' });
-    await expect(packageSummary).toContainText('Tổng 2 ô');
+    await expect(packageSummary).toContainText('Trial · 2 ô');
+    await expect(packageSummary).toContainText('Tổng phí thuê');
     await expect(packageSummary).not.toContainText('ô vãng lai');
     await expect(packageSummary).not.toContainText('ô đặt trước');
 
@@ -396,24 +428,22 @@ test.describe('Annual Kiosk Onboarding Workflow Tests', () => {
     await page.getByRole('button', { name: /Xác nhận liên hệ/ }).click();
     await expect(page.getByText('Đã xác nhận liên hệ cho shop Hoa Tươi Sài Gòn')).toBeVisible();
 
-    // OFFLINE kiosks with a matching slotCount are selectable before installation.
-    await expect(
-      page.getByLabel('Tủ kiosk cấp phát').locator('option[value="kiosk-01"]'),
-    ).toHaveCount(1);
-
-    // Step 2: Schedule Tech and Kiosk
+    // The menu renders options only while open. Choose through the visible controls.
     await chooseOption(page.getByLabel('Kỹ thuật viên phụ trách'), 'tech-01');
     await chooseOption(page.getByLabel('Tủ kiosk cấp phát'), 'kiosk-01');
-    await page.getByLabel('Ngày dự kiến lắp đặt').fill('2026-10-18');
+    await expect(page.getByLabel('Tủ kiosk cấp phát')).toContainText(/K-HCM-01.*OFFLINE/);
+    await expect(page.getByRole('combobox', { name: 'Ngày dự kiến lắp đặt' })).toContainText(
+      '18/10/2026',
+    );
     await page.getByRole('button', { name: /Lưu lịch & Phân công/ }).click();
     await expect(page.getByText('Đã phân công KTV và lên lịch')).toBeVisible();
-    await expect(
-      page.getByRole('option', { name: 'K-HCM-01 · Tủ đang phân công cho hồ sơ này' }),
-    ).toHaveCount(1);
+    await expect(page.getByLabel('Tủ kiosk cấp phát')).toHaveValue('K-HCM-01');
+    await expect(page.getByLabel('Tủ kiosk cấp phát')).not.toBeEditable();
 
     // Advance to AWAITING_HANDOVER
     appStatus = 'AWAITING_HANDOVER';
-    await page.getByRole('button', { name: 'Làm mới' }).click();
+    await page.goto('/operations/installations');
+    await applicationRow.getByRole('button').click();
 
     // Step 3: Review Evidence & Handover
     await expect(page.getByText('Minh chứng #1')).toBeVisible();
@@ -742,7 +772,7 @@ test.describe('Annual Kiosk Onboarding Workflow Tests', () => {
 
     await expect(page.getByText('Hoa Sen Trắng')).toBeVisible();
     await expect(page.getByText('15.000 đ')).toBeVisible();
-    await expect(page.getByText('Chờ bổ sung thông tin')).toBeVisible();
+    await expect(page.getByRole('table').getByText('Chờ bổ sung thông tin')).toBeVisible();
     await page.getByRole('button', { name: 'Xử lý' }).click();
     await expect(page.getByRole('button', { name: 'Phê duyệt hoàn tiền (Bước 1)' })).toHaveCount(0);
 
@@ -771,7 +801,22 @@ test.describe('Annual Kiosk Onboarding Workflow Tests', () => {
       buffer: Buffer.from('fake-bank-transfer-receipt'),
     });
     await page.getByRole('button', { name: 'Tải chứng từ' }).click();
-    await expect(page.getByText(/Đã có mã chứng từ:/)).toBeVisible();
+    await expect(page.getByText(/Đã có mã chứng từ/)).toBeVisible();
+
+    const confirmTransfer = page.getByRole('button', { name: /Xác nhận đã chuyển khoản/ });
+    await expect(confirmTransfer).toBeDisabled();
+    await page.getByLabel('Mã giao dịch ngân hàng / Mã chuẩn chi *').fill('XY');
+    await expect(confirmTransfer).toBeDisabled();
+    await proofInput.setInputFiles({
+      name: 'replacement.png',
+      mimeType: 'image/png',
+      buffer: Buffer.from('replacement'),
+    });
+    await expect(page.getByText(/Đã có mã chứng từ/)).toHaveCount(0);
+    await page.getByLabel('Mã giao dịch ngân hàng / Mã chuẩn chi *').fill('TCB-FT-991288');
+    await expect(confirmTransfer).toBeDisabled();
+    await page.getByRole('button', { name: 'Tải chứng từ' }).click();
+    await expect(confirmTransfer).toBeEnabled();
 
     // Confirm payout with transfer reference
     await page.getByLabel('Mã giao dịch ngân hàng / Mã chuẩn chi *').fill('TCB-FT-991288');
