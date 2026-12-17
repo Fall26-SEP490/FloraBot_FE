@@ -25,6 +25,16 @@ export default {
       },
     ];
   },
+  async redirects() {
+    return [
+      {
+        source: '/operations/kiosks',
+        has: [{ type: 'query', key: 'view', value: 'requests' }],
+        destination: '/operations/installations?view=requests',
+        permanent: false,
+      },
+    ];
+  },
   async rewrites() {
     return [
       { source: '/kiosk', destination: `${kioskOrigin}/kiosk/index.html` },

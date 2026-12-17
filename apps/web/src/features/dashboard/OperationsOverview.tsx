@@ -129,7 +129,7 @@ export default function OperationsOverview({ session }: { session: Session }) {
       status: 'WAITING',
       label: 'Yêu cầu thuê chờ duyệt',
       hint: 'Chọn tủ và xác nhận vị trí',
-      href: '/operations/kiosks?view=requests',
+      href: '/operations/installations?view=requests',
       query: rentalRequests,
     },
     ...stages.map((stage, index) => ({

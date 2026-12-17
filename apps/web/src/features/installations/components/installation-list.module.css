@@ -147,8 +147,8 @@
   padding: 16px 18px;
   align-items: center;
 }
-:global(.manager-workspace) .toolbar .heading h2:global(#queue-heading) {
-  font-size: 16px;
+:global(.manager-workspace) .toolbar .heading {
+  align-self: flex-end;
 }
 :global(.manager-workspace) .results {
   padding: 0;

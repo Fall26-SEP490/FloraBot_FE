@@ -1,6 +1,5 @@
 'use client';
 
-import { useSearchParams } from 'next/navigation';
 import { rentalBoardQuery, rentalStateLabels } from '../../kiosk-rentals/rental-board.api';
 import { rentalInventory } from '../rental-inventory';
 import RentalBoard from '@/features/RentalBoard';
@@ -64,10 +63,7 @@ function slotSummary(kiosk: InventoryItem) {
 }
 
 export default function OperationsKioskInventory({ session }: { session: Session }) {
-  const params = useSearchParams();
-  const [managementView, setManagementView] = useState<'types' | 'requests' | null>(() =>
-    params.get('view') === 'requests' ? 'requests' : null,
-  );
+  const [typesOpen, setTypesOpen] = useState(false);
   const [scope, setScope] = useState<'all' | 'mine' | 'new'>('all');
   const [createdIds, setCreatedIds] = useState<string[]>([]);
   const [createTypeId, setCreateTypeId] = useState<string | null>(null);
@@ -177,15 +173,8 @@ export default function OperationsKioskInventory({ session }: { session: Session
           </p>
         )}
         <div className="inventory-toolbar">
-          <Button variant="outline" onClick={() => setManagementView('types')}>
+          <Button variant="outline" onClick={() => setTypesOpen(true)}>
             Loại tủ và giá thuê
-          </Button>
-          <Button variant="outline" onClick={() => setManagementView('requests')}>
-            Yêu cầu thuê (
-            {rentalQuery.isSuccess
-              ? rentalQuery.data.requests.filter((r) => r.state === 'WAITING').length
-              : '…'}
-            )
           </Button>
           <Button onClick={() => setCreateTypeId('')}>Nhập tủ vào kho</Button>
           <IconActionButton
@@ -314,6 +303,7 @@ export default function OperationsKioskInventory({ session }: { session: Session
                     <th scope="col">Kiosk</th>
                     <th scope="col">Số ô</th>
                     <th scope="col">Cho thuê</th>
+                    <th scope="col">Shop đang thuê</th>
                     <th scope="col">Giá tủ / năm</th>
                     <th scope="col">Kết nối</th>
                     <th scope="col">Thao tác</th>
@@ -356,11 +346,6 @@ export default function OperationsKioskInventory({ session }: { session: Session
                         >
                           {rentalStatusLabels[kiosk.rentalStatus] ?? 'Chưa rõ'}
                         </span>
-                        {kiosk.shopName?.trim() && (
-                          <small className="inventory-tenant" title={kiosk.shopName}>
-                            {kiosk.shopName}
-                          </small>
-                        )}
                         {kiosk.rentalStatus === 'STOCK' &&
                           !kiosk.typeAvailable &&
                           rentalQuery.isSuccess && (
@@ -371,6 +356,13 @@ export default function OperationsKioskInventory({ session }: { session: Session
                               {kiosk.typeEnabled ? 'Chưa thể cấp' : 'Ngừng đăng ký'}
                             </small>
                           )}
+                      </td>
+                      <td
+                        data-label="Shop đang thuê"
+                        className="inventory-tenant"
+                        title={kiosk.shopName?.trim() || undefined}
+                      >
+                        {kiosk.shopName?.trim() || '—'}
                       </td>
                       <td data-label="Giá / năm" className="inventory-price">
                         {rentalQuery.isPending ? (
@@ -383,7 +375,7 @@ export default function OperationsKioskInventory({ session }: { session: Session
                             className="inventory-rate"
                             aria-label={`Giá loại tủ ${kiosk.rentalTypeName ?? kiosk.code}, ${annualFeeLabel(kiosk)}`}
                             title={`Giá loại tủ ${kiosk.rentalTypeName ?? ''}. Hồ sơ thuê giữ giá đã chốt.`}
-                            onClick={() => setManagementView('types')}
+                            onClick={() => setTypesOpen(true)}
                           >
                             {kiosk.typeAnnualFee == null
                               ? 'Chưa có giá'
@@ -485,20 +477,20 @@ export default function OperationsKioskInventory({ session }: { session: Session
           Chỉ lưu trữ tủ OFFLINE và đủ điều kiện. Lịch sử được giữ lại.
         </p>
       </section>
-      {managementView && (
+      {typesOpen && (
         <Modal
           open
-          title={managementView === 'types' ? 'Loại tủ và giá thuê' : 'Yêu cầu thuê kiosk'}
+          title="Loại tủ và giá thuê"
           size="lg"
           className="inventory-management-dialog"
-          onClose={() => setManagementView(null)}
+          onClose={() => setTypesOpen(false)}
         >
           <RentalBoard
             actor={session.id}
             role={session.role}
-            view={managementView}
+            view="types"
             onCreate={(typeId) => {
-              setManagementView(null);
+              setTypesOpen(false);
               setCreateTypeId(typeId ?? '');
             }}
           />
