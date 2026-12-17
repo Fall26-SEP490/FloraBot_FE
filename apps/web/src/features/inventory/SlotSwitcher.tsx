@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { Button } from '@florabot/ui';
+import { ArrowRight, Button, Check, Lock } from '@florabot/ui';
 import { queryClient, request } from '@/shared/lib/api';
 import './styles/slot-switcher.css';
 
@@ -9,11 +9,10 @@ type Slot = { id: string; code: string; zone: Zone | null; reason: string | null
 type Layout = {
   slots: Slot[];
   revision: string;
-  waiting: number;
-  otherPreorder: boolean;
   blocked: string | null;
 };
 const labels = { WALK_IN: 'Bán tại chỗ', PREORDER: 'Đặt trước' };
+const zones = ['WALK_IN', 'PREORDER'] as const;
 
 export default function SlotSwitcher({
   kioskId,
@@ -66,12 +65,14 @@ function SlotSelection({
 }) {
   const [ids, setIds] = useState<string[]>([]);
   const [confirming, setConfirming] = useState(false);
-  const source = layout.slots.find((s) => ids.includes(s.id))?.zone;
+  const selected = layout.slots.filter((slot) => ids.includes(slot.id));
+  const source = selected[0]?.zone;
   const target = source === 'WALK_IN' ? 'PREORDER' : 'WALK_IN';
   const preorder = layout.slots.filter((s) => s.zone === 'PREORDER').length;
   const next = preorder + (target === 'PREORDER' ? ids.length : -ids.length);
   const walk = layout.slots.filter((s) => s.zone === 'WALK_IN').length;
   const nextWalk = walk + preorder - next;
+  const counts = { WALK_IN: walk, PREORDER: preorder };
   const mutation = useMutation({
     mutationFn: () =>
       request<void>(path, { slotIds: ids, zone: target, revision: layout.revision }, true, 'POST'),
@@ -106,121 +107,126 @@ function SlotSelection({
   }
   return (
     <>
-      <div className="zone-totals">
-        <span>
-          Bán tại chỗ <b>{walk}</b>
-        </span>
-        <span>
-          Đặt trước <b>{preorder}</b>
-        </span>
-      </div>
       {layout.blocked ? (
-        <p role="alert">{layout.blocked}</p>
-      ) : (
-        <p>Chọn một hoặc nhiều ô trống cùng loại.</p>
-      )}
-      {layout.waiting > 0 && (
-        <p className="zone-warning">
-          Cần giữ {layout.waiting} ô cho đơn chưa nạp. Hãy chuyển đủ ô sang đặt trước khi giao hoa.
+        <p role="alert" className="zone-warning">
+          {layout.blocked}
         </p>
-      )}
-      {(['WALK_IN', 'PREORDER'] as const).map((zone) => {
-        const slots = layout.slots.filter((s) => s.zone === zone);
-        const free = slots.filter((s) => !s.reason);
-        if (!slots.length) return null;
-        return (
-          <div key={zone} className="zone-group" data-zone={zone}>
-            <div>
-              <strong>{labels[zone]}</strong>
-              <button
-                type="button"
-                disabled={disabled || !free.length}
-                onClick={() => choose(free.map((s) => s.id))}
-              >
-                Chọn tất cả ({free.length})
-              </button>
-            </div>
-            <div className="zone-grid">
-              {slots.map((s) => (
+      ) : null}
+      <div className="slot-switcher-workspace">
+        <figure className="slot-cabinet">
+          <figcaption>Sơ đồ theo mã ô</figcaption>
+          <div
+            className="slot-cabinet-doors"
+            data-size={
+              layout.slots.length > 12 ? 'wide' : layout.slots.length > 6 ? 'medium' : 'small'
+            }
+          >
+            {layout.slots.map((slot) => {
+              const { zone } = slot;
+              const pressed = ids.includes(slot.id);
+              const unavailable = !zone || Boolean(slot.reason);
+              return (
                 <button
+                  className="slot-cabinet-door"
                   type="button"
-                  key={s.id}
-                  disabled={disabled || !!s.reason}
-                  aria-pressed={ids.includes(s.id)}
+                  key={slot.id}
+                  data-zone={zone}
+                  data-unavailable={unavailable}
+                  disabled={disabled || unavailable}
+                  aria-pressed={pressed}
                   onClick={() =>
                     choose(
                       source !== zone
-                        ? [s.id]
-                        : ids.includes(s.id)
-                          ? ids.filter((id) => id !== s.id)
-                          : [...ids, s.id],
+                        ? [slot.id]
+                        : pressed
+                          ? ids.filter((id) => id !== slot.id)
+                          : [...ids, slot.id],
                     )
                   }
                 >
-                  <strong>
-                    {s.code} {ids.includes(s.id) && '✓'}
-                  </strong>
-                  <small>{s.reason || 'Trống'}</small>
+                  <span className="slot-door-name">
+                    <strong>{slot.code}</strong>
+                    {pressed ? (
+                      <Check size={16} aria-hidden="true" />
+                    ) : unavailable ? (
+                      <Lock size={14} aria-hidden="true" />
+                    ) : null}
+                  </span>
+                  <span className="slot-door-zone">{zone ? labels[zone] : 'Chưa phân loại'}</span>
+                  <small>{slot.reason || (zone ? 'Trống' : 'Chưa thể đổi')}</small>
                 </button>
-              ))}
+              );
+            })}
+            {layout.slots.length === 0 && <p className="slot-cabinet-empty">Tủ chưa có ô.</p>}
+          </div>
+        </figure>
+        <div className="slot-switcher-controls">
+          <div className="zone-totals">
+            {zones.map((zone) => {
+              const free = layout.slots.filter((slot) => slot.zone === zone && !slot.reason);
+              return (
+                <div key={zone} data-zone={zone} className="zone-total">
+                  <p>
+                    <span>{labels[zone]}</span>
+                    <b>{counts[zone]}</b>
+                  </p>
+                  {free.length > 0 && (
+                    <button
+                      type="button"
+                      disabled={disabled}
+                      onClick={() => choose(free.map((slot) => slot.id))}
+                    >
+                      Chọn tất cả {free.length} ô trống
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+          {source && (
+            <div className="zone-review">
+              <div className="zone-review-summary" aria-live="polite">
+                <strong>{selected.map((slot) => slot.code).join(', ')}</strong>
+                <p className="zone-direction">
+                  <span>{labels[source]}</span>
+                  <ArrowRight size={16} aria-hidden="true" />
+                  <span>{labels[target]}</span>
+                </p>
+                <p>
+                  Sau khi đổi · {nextWalk} bán tại chỗ · {next} đặt trước
+                </p>
+              </div>
+              {confirming && (
+                <p>
+                  Xác nhận chuyển {selected.map((slot) => slot.code).join(', ')} sang{' '}
+                  {labels[target].toLowerCase()}?
+                </p>
+              )}
+              <div className="zone-review-actions">
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={mutation.isPending}
+                  onClick={() => choose([])}
+                >
+                  Hủy
+                </Button>
+                <Button
+                  type="button"
+                  disabled={disabled}
+                  onClick={() => (confirming ? mutation.mutate() : setConfirming(true))}
+                >
+                  {mutation.isPending
+                    ? 'Đang đổi…'
+                    : confirming
+                      ? 'Xác nhận đổi'
+                      : `Chuyển ${ids.length} ô sang ${labels[target].toLowerCase()}`}
+                </Button>
+              </div>
             </div>
-          </div>
-        );
-      })}
-      {layout.slots
-        .filter((s) => !s.zone)
-        .map((s) => (
-          <p key={s.id}>
-            {s.code} · {s.reason || 'Chưa phân loại'}
-          </p>
-        ))}
-      {ids.length > 0 && (
-        <div className="zone-review" aria-live="polite">
-          <strong>
-            Sau khi đổi · {nextWalk} bán tại chỗ · {next} đặt trước
-          </strong>
-          {next === 0 && (
-            <p className="zone-warning">
-              {layout.otherPreorder
-                ? 'Tủ này sẽ tạm ngừng nhận đơn đặt trước mới.'
-                : 'Shop sẽ tạm ẩn khỏi danh mục đặt trước đến khi có lại ô đặt trước.'}{' '}
-              Đơn đã nhận vẫn cần giao đúng hẹn.
-            </p>
           )}
-          {nextWalk === 0 && <p>Tủ sẽ tạm ngừng bán tại chỗ.</p>}
-          {confirming && (
-            <p>
-              Xác nhận chuyển{' '}
-              {layout.slots
-                .filter((s) => ids.includes(s.id))
-                .map((s) => s.code)
-                .join(', ')}{' '}
-              sang {labels[target].toLowerCase()}?
-            </p>
-          )}
-          <div>
-            <Button
-              type="button"
-              variant="outline"
-              disabled={mutation.isPending}
-              onClick={() => choose([])}
-            >
-              Hủy
-            </Button>
-            <Button
-              type="button"
-              disabled={disabled}
-              onClick={() => (confirming ? mutation.mutate() : setConfirming(true))}
-            >
-              {mutation.isPending
-                ? 'Đang đổi…'
-                : confirming
-                  ? 'Xác nhận đổi'
-                  : `Chuyển ${ids.length} ô sang ${labels[target].toLowerCase()}`}
-            </Button>
-          </div>
         </div>
-      )}
+      </div>
     </>
   );
 }
