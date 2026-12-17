@@ -35,6 +35,7 @@ export const TASK_DETAIL_ACTIONS: Record<string, string> = {
   STAFF_TASK_STOCKED: 'Ghi nhận nạp hoa',
   STAFF_TASK_REASSIGNED: 'Bàn giao người phụ trách',
   STAFF_TASK_EVIDENCE_ADDED: 'Thêm ảnh minh chứng',
+  STAFF_INCIDENT_SUBMITTED: 'Gửi báo cáo sự cố chờ duyệt',
   STAFF_INCIDENT_RESOLVED: 'Ghi nhận sửa sự cố và gửi báo cáo',
 };
 
