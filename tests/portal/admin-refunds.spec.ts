@@ -446,6 +446,7 @@ test('Manager reviews a Seller transfer without using the legacy bank payout', a
         bankStatus: 'READY',
         canApprove: false,
         canAccessBank: true,
+        canReviewSellerTransfer: submissionStatus === 'PENDING_REVIEW',
       },
     }),
   );
@@ -499,6 +500,52 @@ test('Manager reviews a Seller transfer without using the legacy bank payout', a
   await expect(section.getByText(/Chứng từ đã bị từ chối/)).toBeVisible();
   await expect(
     section.getByRole('button', { name: 'Đối chiếu và xác nhận shop đã hoàn', exact: true }),
+  ).toHaveCount(0);
+});
+
+test('Being able to see a bank account does not grant permission to review a shop transfer', async ({
+  page,
+}) => {
+  await setup(page);
+  const pending = { ...row, payerRole: undefined };
+  await page.route('**/api/operations/refunds?*', (r) =>
+    r.fulfill({ json: { items: [pending], page: 1, hasMore: false } }),
+  );
+  await page.route('**/api/operations/refunds/refund-1', (r) =>
+    r.fulfill({
+      json: {
+        refund: pending,
+        bankStatus: 'READY',
+        canApprove: false,
+        canAccessBank: true,
+        canReviewSellerTransfer: false,
+      },
+    }),
+  );
+  await page.route('**/api/operations/refunds/refund-1/seller-submission', (r) =>
+    r.fulfill({
+      json: {
+        id: 'proof',
+        shopName: 'Hoa Sen',
+        submitterName: 'Shop',
+        receiverBankName: 'Bank',
+        receiverBankHolder: 'TEST',
+        amount: 100000,
+        currency: 'VND',
+        providerReference: 'NO-REVIEW-1',
+        transferredAt: '2026-12-15T11:00:00Z',
+        status: 'PENDING_REVIEW',
+      },
+    }),
+  );
+  await page.goto('/operations/refunds');
+  const section = page.locator('.admin-refunds');
+  await section.locator('.admin-shop-list summary').click();
+  await expect(section.getByText(/NO-REVIEW-1/)).toBeVisible();
+  await expect(
+    section.getByRole('button', {
+      name: /Đối chiếu và xác nhận|Từ chối chứng từ|Xem tài khoản nhận hoàn|Ghi nhận đã chi hoàn/,
+    }),
   ).toHaveCount(0);
 });
 

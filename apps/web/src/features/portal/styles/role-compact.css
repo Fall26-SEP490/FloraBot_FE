@@ -10,12 +10,6 @@
   & .dashboard-page-heading p {
     display: none;
   }
-  & .platform-nav-heading {
-    display: none;
-  }
-  & .workspace-sidebar nav a {
-    min-height: 44px;
-  }
   & .manager-desk-navigation small {
     display: none;
   }
@@ -46,6 +40,18 @@
   }
   & .incident-oversight-note {
     margin: 8px 0 0;
+  }
+}
+.workspace-portal-root.platform-workspace[data-platform-role]:is(
+    [data-platform-role='admin'],
+    [data-platform-role='operations']:where(:not(:has(.manager-workspace))),
+    [data-platform-role='technician']
+  ) {
+  & .platform-nav-heading {
+    display: none;
+  }
+  & .workspace-sidebar nav a {
+    min-height: 44px;
   }
   @media (min-width: 768px) {
     /* Keep full-width content on mobile and the hover rail on desktop. */
@@ -137,7 +143,7 @@
 /* Keep menu targets in the same place while the icon rail expands on hover. */
 .workspace-portal-root.platform-workspace[data-platform-role]:is(
     [data-platform-role='admin'],
-    [data-platform-role='operations'],
+    [data-platform-role='operations']:where(:not(:has(.manager-workspace))),
     [data-platform-role='technician']
   ) {
   @media (min-width: 768px) {

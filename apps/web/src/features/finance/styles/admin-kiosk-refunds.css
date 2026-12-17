@@ -643,3 +643,92 @@
     justify-content: center;
   }
 }
+
+.akr-filters {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(190px, 0.65fr) auto;
+  gap: 12px;
+  align-items: end;
+  padding: 16px;
+  background: #fff;
+  border: 1px solid #dce7e1;
+  border-radius: 12px;
+}
+.akr-filters label,
+.akr-filters .akr-stage {
+  display: grid;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  min-width: 0;
+}
+.akr-filters > label {
+  margin: 0;
+}
+.akr-filters .akr-input {
+  min-width: 0;
+  min-height: 44px;
+  font-weight: 400;
+  background-color: white;
+}
+@media (max-width: 680px) {
+  .akr-filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+#refund-action-heading {
+  scroll-margin-top: 100px;
+}
+@media (max-width: 760px) {
+  .admin-kiosk-refunds-view .akr-table {
+    min-width: 0;
+  }
+  .admin-kiosk-refunds-view .akr-table thead {
+    position: absolute;
+    height: 1px;
+    width: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .admin-kiosk-refunds-view .akr-table :is(tbody, tr) {
+    display: block;
+    width: 100%;
+  }
+  .admin-kiosk-refunds-view .akr-table tr {
+    padding: 12px;
+    border-bottom: 1px solid #d8e5de;
+  }
+  .admin-kiosk-refunds-view .akr-table td {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 6px;
+    padding: 7px 0;
+    border: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .admin-kiosk-refunds-view .akr-table td:not(:first-child, :last-child)::before {
+    content: attr(data-label);
+    color: #486158;
+    font-size: 13px;
+  }
+  .admin-kiosk-refunds-view .akr-table td:first-child {
+    font-size: 16px;
+  }
+  .admin-kiosk-refunds-view .akr-row-btn {
+    width: 100%;
+  }
+  .admin-kiosk-refunds-view
+    :is(.akr-toolbar-right, .akr-card-head, .akr-ws-header, .akr-step1-bar) {
+    flex-wrap: wrap;
+    min-width: 0;
+    gap: 10px;
+  }
+  .admin-kiosk-refunds-view :is(.akr-card, .akr-bank-card, .akr-confirm-form, .akr-field) {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+}

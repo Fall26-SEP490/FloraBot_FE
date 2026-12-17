@@ -12,6 +12,24 @@ describe('Operations workbench', () => {
     }));
     expect(result).toEqual({ count: 2, hasMore: false });
   });
+  it('keeps paging through rental-only results and counts each order refund once', async () => {
+    const result = await readOperationsCount(
+      async (page) => ({
+        items:
+          page === 1
+            ? [{ id: 'rental', orderId: null }]
+            : [
+                { id: 'sale', orderId: 'abc' },
+                { id: 'sale', orderId: 'abc' },
+              ],
+        hasMore: page === 1,
+      }),
+      undefined,
+      10,
+      (row) => Boolean(row.orderId),
+    );
+    expect(result).toEqual({ count: 1, hasMore: false });
+  });
   it('marks bounded counts partial instead of a total', async () => {
     expect(
       await readOperationsCount(

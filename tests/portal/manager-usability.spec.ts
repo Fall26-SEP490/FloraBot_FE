@@ -90,8 +90,11 @@ test('Manager finds navigation without accents and reset restores keyboard focus
   const model = await setupManagerUsability(page);
   await page.goto('/operations');
   const search = page.getByLabel('Tìm chức năng vận hành', { exact: true });
+  await expect(search).toBeAttached();
+  await page.keyboard.press('Control+k');
+  await expect(search).toBeFocused();
   await search.fill('ky thuat');
-  const nav = page.getByRole('navigation', { name: 'Kết quả tìm chức năng' });
+  const nav = page.getByRole('navigation', { name: 'Điều hướng quản lý' });
   await expect(nav.getByRole('link', { name: 'Kỹ thuật viên', exact: true })).toBeVisible();
   await expect(nav.getByRole('link', { name: 'Khách hàng', exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: 'Xóa tìm kiếm', exact: true }).click();
@@ -132,7 +135,7 @@ for (const width of [390, 1440]) {
     await expect(page.getByText('Không có việc đang chờ', { exact: true })).toBeVisible();
     const jobs = page.getByRole('navigation', { name: 'Chọn việc cần xử lý' });
     await expect(jobs.locator('a[data-has-work="true"]')).toHaveCount(0);
-    await expect(jobs.getByRole('link')).toHaveCount(5);
+    await expect(jobs.getByRole('link')).toHaveCount(8);
     await expect(
       page.getByText('Lịch lắp đặt: 10/11/2026 · 10:00 - 12:00', { exact: true }),
     ).toBeVisible();
@@ -200,6 +203,7 @@ test('Manager sidebar stays below the header while scrolling and expanding', asy
   await page.setViewportSize({ width: 1440, height: 620 });
   await page.goto('/operations');
   await expect(page.getByRole('heading', { level: 1, name: 'Tổng quan vận hành' })).toBeVisible();
+  await expect(page.getByText('Shop chờ liên hệ A', { exact: true })).toBeVisible();
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(100);
   const sidebar = page.locator('.manager-workspace .workspace-sidebar');
@@ -210,7 +214,20 @@ test('Manager sidebar stays below the header while scrolling and expanding', asy
         document.querySelector('.dashboard-header')!.getBoundingClientRect().bottom,
     );
   await expect.poll(clearance).toBeGreaterThanOrEqual(-0.5);
+  await expect(sidebar).toHaveCSS('width', '72px');
+  await expect(sidebar).toHaveCSS('background-color', 'rgb(23, 62, 51)');
+  await expect(page.locator('.dashboard-header')).toHaveCSS(
+    'background-color',
+    'rgb(255, 255, 255)',
+  );
+  await expect(sidebar.locator('nav a span').first()).toHaveCSS('opacity', '0');
   await sidebar.hover();
-  await expect(sidebar).toHaveClass(/role-sidebar-expanded/);
+  await expect(sidebar).toHaveCSS('width', '264px');
+  await expect(sidebar.locator('nav a span').first()).toHaveCSS('opacity', '1');
+  await expect(sidebar.getByRole('link', { name: 'Hoàn phí thuê kiosk' })).toBeVisible();
+  await expect(sidebar.getByRole('link', { name: 'Sự cố & công việc' })).toBeVisible();
+  const phone = page.locator('.site-support .site-hotline-button');
+  expect((await phone.boundingBox())!.x).toBeGreaterThan(1300);
+  await page.screenshot({ path: 'artifacts/manager-menu-expanded.png' });
   await expect.poll(clearance).toBeGreaterThanOrEqual(-0.5);
 });

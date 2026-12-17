@@ -160,8 +160,8 @@ function IncidentItem({ row, hidden = false }: { row: Incident; hidden?: boolean
                   )}
                   {detail.data.evidence.hasMore && (
                     <p>
-                      Đang hiển thị 20 ảnh ở trang {evidencePage}. Còn ảnh khác trong hồ sơ, cần đối
-                      chiếu đầy đủ trước khi kết luận.
+                      Đang hiển thị {detail.data.evidence.items.length} ảnh ở trang {evidencePage}.
+                      Còn ảnh khác trong hồ sơ, cần đối chiếu đầy đủ trước khi kết luận.
                     </p>
                   )}
                   {(evidencePage > 1 || detail.data.evidence.hasMore) && (

@@ -27,12 +27,19 @@ export default function RentalBoard({
   const data = useQuery({
     ...rentalBoardQuery(actor),
   });
+  const [search, setSearch] = useState('');
   const [notice, setNotice] = useState('');
   const save = useMutation({
     mutationFn: (body: Record<string, unknown>) => request(path, body, true, 'POST'),
     onSuccess: async (_, body) => {
       setNotice(
-        body.action === 'request' ? 'Đã gửi hồ sơ. Chỉ thanh toán khi được duyệt.' : 'Đã cập nhật.',
+        body.action === 'request'
+          ? 'Đã gửi hồ sơ. Chỉ thanh toán khi được duyệt.'
+          : body.action === 'approve'
+            ? 'Đã duyệt và giữ tủ trong 24 giờ để khách thanh toán.'
+            : body.action === 'reject'
+              ? 'Đã từ chối yêu cầu và lưu lý do.'
+              : 'Đã cập nhật.',
       );
       await Promise.all(
         [
@@ -58,6 +65,10 @@ export default function RentalBoard({
       if (save.isPending) return;
       const fields = Object.fromEntries(new FormData(e.currentTarget));
       const selectedAction = action || String(fields.action || '');
+      if (selectedAction === 'reject' && !String(fields.reason ?? '').trim()) {
+        setNotice('Hãy nhập lý do từ chối.');
+        return;
+      }
       if (selectedAction === 'approve' && (!fields.lat || !fields.lng)) return;
       if (
         ['approve', 'RETIRED', 'cancel', 'STOCK', 'add', 'REPAIR', 'reject', 'type'].includes(
@@ -102,6 +113,12 @@ export default function RentalBoard({
     );
   const { types, units, requests, configured } = data.data;
   const waiting = requests.filter((r) => r.state === 'WAITING');
+  const matching = waiting.filter((r) =>
+    [r.shop, r.typeName, r.name, r.phone, r.address]
+      .join(' ')
+      .toLocaleLowerCase('vi')
+      .includes(search.trim().toLocaleLowerCase('vi')),
+  );
   const planFields = (p?: Plan) => (
     <>
       <label>
@@ -141,7 +158,13 @@ export default function RentalBoard({
   return (
     <section className="rent-board" aria-label={office ? 'Kho và giá thuê' : 'Chọn loại tủ thuê'}>
       <header>
-        <h2>{office ? 'Kho và giá thuê' : 'Thuê theo loại tủ'}</h2>
+        {view === 'requests' ? (
+          <h3>Chờ duyệt ({waiting.length})</h3>
+        ) : view === 'types' ? (
+          <h3>Danh mục ({types.length})</h3>
+        ) : (
+          <h2>{office ? 'Kho và giá thuê' : 'Thuê theo loại tủ'}</h2>
+        )}
         <button
           type="button"
           onClick={() => {
@@ -152,7 +175,21 @@ export default function RentalBoard({
           Làm mới
         </button>
       </header>
-      {notice && <p role="status">{notice}</p>}
+      {view === 'requests' && (waiting.length > 1 || search) && (
+        <label className="request-search">
+          Tìm yêu cầu
+          <input
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Tên shop, địa chỉ, loại tủ hoặc số điện thoại"
+          />
+        </label>
+      )}
+      {view === 'requests' && waiting.length > 0 && !matching.length && (
+        <p role="status">Không có yêu cầu phù hợp.</p>
+      )}
+      {notice && <p role={save.isError ? 'alert' : 'status'}>{notice}</p>}
       {manage && view === 'all' && (
         <p className="rental-stock-guide">
           Dùng Tạo kiosk mới để chọn loại tủ và nhập số lượng vào kho. Địa chỉ và cách chia ô được
@@ -175,21 +212,44 @@ export default function RentalBoard({
         {!office && requests[0]?.state === 'EXPIRED' && (
           <p>Đã hết thời gian giữ tủ. Bạn có thể đăng ký lại.</p>
         )}
-        {(view === 'types' ? [] : waiting).map((r) => {
+        {(view === 'types' ? [] : matching).map((r) => {
           const t = types.find((p) => p.id === r.typeId);
           const stock = units.filter((k) => k.typeId === r.typeId && k.state === 'STOCK');
           return (
-            <article key={r.id}>
-              <strong>
-                Chờ duyệt · {r.typeName} · {r.shop}
-              </strong>
-              <p>
-                {r.name || r.typeName} · {r.phone} · {r.address}
-              </p>
-              <p>
-                {r.walk} ô bán tại chỗ · {(t?.slots ?? r.walk) - r.walk} ô đặt trước
-              </p>
-              <p>{r.note}</p>
+            <article className="rent-request" key={r.id}>
+              <div className="rent-request-head">
+                <strong>{r.shop}</strong>
+                <span>{r.typeName}</span>
+              </div>
+              <dl>
+                <div>
+                  <dt>Liên hệ</dt>
+                  <dd>{r.phone}</dd>
+                </div>
+                <div>
+                  <dt>Địa chỉ đề xuất</dt>
+                  <dd>{r.address}</dd>
+                </div>
+                {r.name && (
+                  <div>
+                    <dt>Tên tủ đề xuất</dt>
+                    <dd>{r.name}</dd>
+                  </div>
+                )}
+                <div>
+                  <dt>Phân chia ô</dt>
+                  <dd>
+                    {r.walk} bán tại chỗ{t && ' · ' + (t.slots - r.walk) + ' đặt trước'}
+                  </dd>
+                </div>
+                {t && (
+                  <div>
+                    <dt>Phí thuê 12 tháng</dt>
+                    <dd>{price(t.fee)}</dd>
+                  </div>
+                )}
+              </dl>
+              {r.note && <p>{r.note}</p>}
               {manage && (
                 <>
                   <details>
@@ -210,7 +270,11 @@ export default function RentalBoard({
                         <RentalApprovalLocation address={r.address} fee={t.fee} />
                       </form>
                     ) : (
-                      <p>Chưa có tủ có thể cấp.</p>
+                      <p>
+                        {t?.enabled
+                          ? 'Đã hết tủ loại này. Nhập thêm tủ vào kho trước khi duyệt.'
+                          : 'Loại tủ đang tạm ngừng nhận đăng ký.'}
+                      </p>
                     )}
                   </details>
                   <details>
@@ -218,7 +282,13 @@ export default function RentalBoard({
                     <form onSubmit={submit('reject', r.id)}>
                       <label>
                         Lý do
-                        <input name="reason" required />
+                        <input
+                          name="reason"
+                          required
+                          maxLength={500}
+                          pattern=".*\S.*"
+                          placeholder="Nêu lý do để người thuê có thể sửa hồ sơ"
+                        />
                       </label>
                       <button>Gửi lý do</button>
                     </form>
@@ -284,7 +354,7 @@ export default function RentalBoard({
                         </form>
                       </details>
                       {manage &&
-                        view === 'all' &&
+                        (view === 'all' || onCreate) &&
                         (onCreate ? (
                           <button type="button" onClick={() => onCreate(p.id)}>
                             Nhập kho

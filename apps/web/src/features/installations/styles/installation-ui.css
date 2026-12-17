@@ -556,9 +556,6 @@ body
 .installation-modal .inventory-table .inventory-row-actions {
   text-align: right;
 }
-.installation-modal .inventory-table .inventory-shop-label {
-  display: none;
-}
 @media (max-width: 700px) {
   .installation-modal .inventory-table tr {
     display: grid;
@@ -583,10 +580,6 @@ body
   }
   .installation-modal .inventory-table td:nth-child(3) {
     grid-column: 1;
-  }
-  .installation-modal .inventory-table .inventory-shop-label {
-    display: block;
-    margin-top: 0;
   }
   .installation-modal .inventory-table .inventory-row-actions {
     grid-column: 2;
@@ -631,4 +624,40 @@ body
   overflow: hidden;
   border: 1px solid var(--install-line);
   border-radius: 0.75rem;
+}
+
+.inventory-page .inventory-scope {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-block: 12px;
+  border-bottom: 1px solid #dbe7e0;
+}
+.inventory-page .inventory-scope button {
+  padding: 10px 12px;
+  min-height: 44px;
+  background: transparent;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.875rem;
+  color: #496458;
+  border: 0;
+  border-bottom: 3px solid transparent;
+}
+.inventory-page .inventory-scope button[aria-pressed='true'] {
+  border-color: #15543f;
+  font-weight: 700;
+  color: #124633;
+}
+.inventory-page .inventory-scope button:hover:not(:disabled) {
+  background: #edf6f0;
+}
+.inventory-page .inventory-scope button:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+.inventory-access-note {
+  background: #f2f7f4;
+  padding: 14px;
+  border-left: 3px solid #43846b;
 }

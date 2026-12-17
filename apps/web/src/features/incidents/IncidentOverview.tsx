@@ -11,7 +11,7 @@ export default function IncidentOverview({ incident }: { incident: AdminIncident
       <section className={styles.result} data-resolved={resolved} aria-label="Kết quả xử lý sự cố">
         <Icon size={24} aria-hidden="true" />
         <div>
-          <strong>{incidentProgressLabel(incident)}</strong>
+          <h3>{incidentProgressLabel(incident)}</h3>
           <p>
             {resolved
               ? incident.decision || 'Chưa có ghi chú xử lý.'

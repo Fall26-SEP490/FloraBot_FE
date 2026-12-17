@@ -59,7 +59,9 @@ export function PaymentActions({
             <p>
               Hạn thanh toán{' '}
               <time dateTime={booking.deadline}>
-                {new Date(booking.deadline).toLocaleString('vi-VN')}
+                {new Date(booking.deadline).toLocaleString('vi-VN', {
+                  timeZone: 'Asia/Ho_Chi_Minh',
+                }) + ' (giờ Việt Nam)'}
               </time>
             </p>
           )}

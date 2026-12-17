@@ -2,7 +2,7 @@
 import { liveListOptions } from '@/shared/lib/live-list';
 
 import IconActionButton from '@/shared/components/IconActionButton';
-import { useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import {
   Button,
@@ -40,6 +40,10 @@ function RefundDetailCard({
   onCompleted: (message: string) => void;
   onClose: () => void;
 }) {
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    heading.current?.focus();
+  }, []);
   const [transferRef, setTransferRef] = useState('');
   const [evidenceReference, setEvidenceReference] = useState('');
   const [proofFile, setProofFile] = useState<File | null>(null);
@@ -53,6 +57,25 @@ function RefundDetailCard({
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const transferRefInputId = useId();
+  const bankRequest = useRef(0);
+  const [uncertain, setUncertain] = useState(false);
+  useEffect(() => {
+    function conceal() {
+      bankRequest.current++;
+      setRevealedBank(null);
+      setCopiedAccount(false);
+      setRevealingBank(false);
+    }
+    function onVisibility() {
+      if (document.hidden) conceal();
+    }
+    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('pagehide', conceal);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('pagehide', conceal);
+    };
+  }, []);
 
   const approveMutation = useMutation({
     mutationFn: (id: string) => request(`/operations/kiosk-applications/${id}/refund/approve`, {}),
@@ -69,6 +92,14 @@ function RefundDetailCard({
   });
 
   const handleRevealBank = async () => {
+    if (
+      revealingBank ||
+      uncertain ||
+      !selectedRefund.refundApprovedBy ||
+      !selectedRefund.hasRefundDestination
+    )
+      return;
+    const current = ++bankRequest.current;
     setRevealingBank(true);
     setActionError(null);
     try {
@@ -76,17 +107,20 @@ function RefundDetailCard({
         `/operations/kiosk-applications/${selectedRefund.id}/refund/bank-details`,
         {},
       );
-      setRevealedBank(res);
+      if (current === bankRequest.current && !document.hidden) setRevealedBank(res);
     } catch (err) {
-      setActionError(err instanceof ApiError ? err.message : 'Chưa lấy được thông tin tài khoản.');
+      if (current === bankRequest.current)
+        setActionError(
+          err instanceof ApiError ? err.message : 'Chưa lấy được thông tin tài khoản.',
+        );
     } finally {
-      setRevealingBank(false);
+      if (current === bankRequest.current) setRevealingBank(false);
     }
   };
 
   const handleCopyAccount = async (accountNumber: string) => {
     try {
-      await navigator.clipboard?.writeText(accountNumber);
+      await navigator.clipboard.writeText(accountNumber);
       setCopiedAccount(true);
       window.setTimeout(() => setCopiedAccount(false), 2000);
     } catch {
@@ -95,7 +129,7 @@ function RefundDetailCard({
   };
 
   const handleUploadProof = async () => {
-    if (!proofFile || uploadingProof) return;
+    if (!proofFile || uploadingProof || uncertain) return;
 
     if (
       !['image/png', 'image/jpeg', 'image/webp'].includes(proofFile.type) ||
@@ -173,29 +207,22 @@ function RefundDetailCard({
       onInvalidate();
     },
     onError: (err) => {
-      if (err instanceof ApiError && err.status === 409) {
-        const msg = err.message.toLowerCase();
-        if (
-          msg.includes('người duyệt') ||
-          msg.includes('approver') ||
-          msg.includes('trách nhiệm')
-        ) {
-          setActionError(
-            'Quyền hoặc trạng thái khoản hoàn đã thay đổi. Tải lại hồ sơ để kiểm tra.',
-          );
-        } else {
-          setActionError(err.message);
-        }
-      } else {
+      if (!(err instanceof ApiError) || err.status >= 500 || err.status === 409) {
+        setUncertain(true);
+        setRevealedBank(null);
+        bankRequest.current++;
         setActionError(
-          err instanceof ApiError ? err.message : 'Chưa xác nhận được chi trả hoàn tiền.',
+          'Chưa xác nhận được kết quả chi. Kiểm tra lại hồ sơ và giao dịch ngân hàng trước khi tiếp tục. Không chuyển khoản lần nữa.',
         );
+      } else {
+        setActionError(err.message);
       }
     },
   });
 
   const isApproved = !!selectedRefund.refundApprovedBy;
-  const missingDestination = selectedRefund.hasRefundDestination === false;
+  const missingDestination = !selectedRefund.hasRefundDestination;
+  const busy = approveMutation.isPending || confirmMutation.isPending || uploadingProof;
   const formattedAmount = `${Number(selectedRefund.amount).toLocaleString('vi-VN')} đ`;
 
   return (
@@ -204,7 +231,9 @@ function RefundDetailCard({
       <div className="akr-ws-header">
         <div className="akr-ws-title-col">
           <div className="akr-ws-title-row">
-            <h2 id="refund-action-heading">Xử lý hoàn tiền: {selectedRefund.shopName}</h2>
+            <h2 id="refund-action-heading" tabIndex={-1} ref={heading}>
+              Xử lý hoàn tiền: {selectedRefund.shopName}
+            </h2>
             <span
               className="kiosk-status-pill"
               data-status={
@@ -234,7 +263,7 @@ function RefundDetailCard({
             <span className="akr-amount-chip-label">Số tiền hoàn</span>
             <strong className="akr-amount-chip-value">{formattedAmount}</strong>
           </div>
-          <button type="button" className="akr-close-link" onClick={onClose}>
+          <button type="button" className="akr-close-link" disabled={busy} onClick={onClose}>
             Thu gọn
           </button>
         </div>
@@ -251,6 +280,17 @@ function RefundDetailCard({
         <div role="alert" className="kiosk-field-error-banner akr-banner">
           <CircleAlert size={16} aria-hidden="true" />
           <span>{actionError}</span>
+          {uncertain && (
+            <Button
+              variant="outline"
+              onClick={() => {
+                onClose();
+                onInvalidate();
+              }}
+            >
+              Kiểm tra lại danh sách
+            </Button>
+          )}
         </div>
       )}
 
@@ -268,7 +308,10 @@ function RefundDetailCard({
                 <code>{selectedRefund.refundApprovedBy?.slice(0, 8)}</code>
               </p>
             ) : missingDestination ? (
-              <p>Chờ shop bổ sung tài khoản nhận hoàn trước khi phê duyệt.</p>
+              <p>
+                Chờ bổ sung thông tin nhận hoàn. Nếu đã là Seller, hãy cập nhật tài khoản ngân hàng
+                và số điện thoại trong Hồ sơ cá nhân.
+              </p>
             ) : (
               <p>Kiểm tra lý do hủy và xác nhận tính hợp lệ của yêu cầu hoàn tiền.</p>
             )}
@@ -293,30 +336,35 @@ function RefundDetailCard({
         <div className="akr-card akr-bank-card">
           <div className="akr-card-head">
             <h3>Thông tin chuyển khoản</h3>
-            {isApproved && selectedRefund.status !== 'REFUNDED' && (
-              <>
-                {revealedBank ? (
-                  <Button
-                    variant="outline"
-                    className="akr-compact-btn"
-                    onClick={() => setRevealedBank(null)}
-                  >
-                    <EyeOff size={15} aria-hidden="true" />
-                    Ẩn số tài khoản
-                  </Button>
-                ) : (
-                  <Button
-                    variant="outline"
-                    className="akr-compact-btn"
-                    onClick={handleRevealBank}
-                    disabled={revealingBank}
-                  >
-                    <Eye size={15} aria-hidden="true" />
-                    {revealingBank ? 'Đang truy xuất...' : 'Xem số tài khoản đầy đủ để chuyển tiền'}
-                  </Button>
-                )}
-              </>
-            )}
+            {isApproved &&
+              !missingDestination &&
+              !uncertain &&
+              selectedRefund.status === 'REFUND_PENDING' && (
+                <>
+                  {revealedBank ? (
+                    <Button
+                      variant="outline"
+                      className="akr-compact-btn"
+                      onClick={() => setRevealedBank(null)}
+                    >
+                      <EyeOff size={15} aria-hidden="true" />
+                      Ẩn số tài khoản
+                    </Button>
+                  ) : (
+                    <Button
+                      variant="outline"
+                      className="akr-compact-btn"
+                      onClick={handleRevealBank}
+                      disabled={revealingBank}
+                    >
+                      <Eye size={15} aria-hidden="true" />
+                      {revealingBank
+                        ? 'Đang truy xuất...'
+                        : 'Xem số tài khoản đầy đủ để chuyển tiền'}
+                    </Button>
+                  )}
+                </>
+              )}
           </div>
 
           {missingDestination ? (
@@ -357,7 +405,9 @@ function RefundDetailCard({
                     </>
                   ) : (
                     <span className="akr-account-masked">
-                      ••••{selectedRefund.bankAccountSuffix}
+                      {selectedRefund.bankAccountSuffix
+                        ? '••••' + selectedRefund.bankAccountSuffix
+                        : 'Đã ẩn'}
                     </span>
                   )}
                 </dd>
@@ -395,6 +445,10 @@ function RefundDetailCard({
               <Check size={16} aria-hidden="true" />
               <span>Khoản tiền đã được chi trả hoàn tất.</span>
             </div>
+          ) : uncertain ? (
+            <p role="status">Tạm dừng xác nhận để kiểm tra kết quả chi.</p>
+          ) : missingDestination ? (
+            <p>Chưa đủ thông tin nhận hoàn.</p>
           ) : !isApproved ? (
             <p className="akr-empty-note">
               Cần hoàn thành Bước 1 (Phê duyệt) trước khi có thể tải chứng từ và xác nhận chi trả.
@@ -412,9 +466,11 @@ function RefundDetailCard({
                     ref={fileInputRef}
                     className="sr-only"
                     type="file"
+                    disabled={busy}
                     accept="image/png,image/jpeg,image/webp"
                     onChange={(e) => {
                       const file = e.target.files?.[0] || null;
+                      setEvidenceReference('');
                       setProofFile(file);
                       setProofStatus('');
                     }}
@@ -433,7 +489,7 @@ function RefundDetailCard({
                     variant="outline"
                     className="akr-upload-btn"
                     onClick={handleUploadProof}
-                    disabled={!proofFile || uploadingProof}
+                    disabled={!proofFile || busy}
                   >
                     <Plus size={15} aria-hidden="true" />
                     {uploadingProof ? 'Đang tải...' : 'Tải chứng từ'}
@@ -446,7 +502,7 @@ function RefundDetailCard({
                 )}
                 {evidenceReference && (
                   <small className="akr-hint akr-hint--success">
-                    ✓ Đã có mã chứng từ: <code>{evidenceReference.slice(0, 24)}...</code>
+                    Đã có mã chứng từ. Chọn ảnh khác để thay thế.
                   </small>
                 )}
               </div>
@@ -460,6 +516,8 @@ function RefundDetailCard({
                   id={transferRefInputId}
                   className="akr-input"
                   type="text"
+                  minLength={3}
+                  disabled={busy}
                   value={transferRef}
                   onChange={(e) => setTransferRef(e.target.value)}
                   placeholder="Ví dụ: VCB-FT-991288319"
@@ -471,8 +529,9 @@ function RefundDetailCard({
                 <Button
                   className="akr-submit-btn"
                   onClick={() => {
-                    if (!transferRef.trim()) {
-                      setActionError('Vui lòng nhập mã giao dịch ngân hàng.');
+                    if (busy || uncertain || selectedRefund.status !== 'REFUND_PENDING') return;
+                    if (transferRef.trim().length < 3) {
+                      setActionError('Mã giao dịch ngân hàng cần ít nhất 3 ký tự.');
                       return;
                     }
                     if (!evidenceReference.trim()) {
@@ -487,7 +546,13 @@ function RefundDetailCard({
                       evidenceReference: evidenceReference.trim(),
                     });
                   }}
-                  disabled={confirmMutation.isPending || !evidenceReference}
+                  disabled={
+                    busy ||
+                    uncertain ||
+                    selectedRefund.status !== 'REFUND_PENDING' ||
+                    !evidenceReference ||
+                    transferRef.trim().length < 3
+                  }
                 >
                   <Banknote size={17} aria-hidden="true" />
                   {confirmMutation.isPending ? 'Đang ghi nhận...' : 'Xác nhận đã chuyển khoản'}
@@ -512,6 +577,15 @@ export default function AdminKioskRefunds({ session }: AdminKioskRefundsProps) {
   });
 
   const refunds = refundsQuery.data || [];
+  const [filter, setFilter] = useState('all');
+  const [search, setSearch] = useState('');
+  const visibleRefunds = refunds.filter((row) => {
+    const stage = !row.hasRefundDestination ? 'missing' : row.refundApprovedBy ? 'pay' : 'approve';
+    return (
+      (filter === 'all' || filter === stage) &&
+      row.shopName.toLocaleLowerCase('vi').includes(search.trim().toLocaleLowerCase('vi'))
+    );
+  });
   const selectedRefund = refunds.find((r) => r.id === selectedRefundId) || null;
 
   const invalidate = () => {
@@ -532,7 +606,7 @@ export default function AdminKioskRefunds({ session }: AdminKioskRefundsProps) {
       {/* Compact Meta Toolbar */}
       <div className="akr-toolbar">
         <div className="akr-toolbar-count">
-          <span>Yêu cầu trong danh sách</span>
+          <span>Yêu cầu đang chờ</span>
           <strong className="akr-count-pill">
             {refundsQuery.isSuccess ? refunds.length : '—'}
           </strong>
@@ -540,18 +614,16 @@ export default function AdminKioskRefunds({ session }: AdminKioskRefundsProps) {
         <div className="akr-toolbar-right">
           <span className="akr-security-note" role="status">
             <CircleAlert size={14} aria-hidden="true" />
-            Số tài khoản được che bảo mật cho tới khi quản trị viên bấm xem.
+            Sau khi duyệt, quản lý có thể xem số tài khoản để chuyển tiền.
           </span>
-          {refundsQuery.isError && (
-            <IconActionButton
-              variant="outline"
-              className="refresh-btn"
-              onClick={() => void refundsQuery.refetch()}
-              disabled={refundsQuery.isFetching}
-              action="reload"
-              label="Làm mới"
-            />
-          )}
+          <IconActionButton
+            variant="outline"
+            className="refresh-btn"
+            onClick={() => void refundsQuery.refetch()}
+            disabled={refundsQuery.isFetching}
+            action="reload"
+            label="Làm mới"
+          />
         </div>
       </div>
 
@@ -577,6 +649,53 @@ export default function AdminKioskRefunds({ session }: AdminKioskRefundsProps) {
       )}
 
       {refunds.length > 0 && (
+        <div className="akr-filters">
+          <label>
+            Tìm theo shop
+            <input
+              className="akr-input"
+              type="search"
+              placeholder="Tên shop"
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setSelectedRefundId(null);
+              }}
+            />
+          </label>
+          <div className="akr-stage">
+            <label htmlFor="rental-refund-stage">Tiến độ</label>
+            <select
+              id="rental-refund-stage"
+              className="akr-input"
+              value={filter}
+              onChange={(e) => {
+                setFilter(e.target.value);
+                setSelectedRefundId(null);
+              }}
+            >
+              <option value="all">Tất cả</option>
+              <option value="approve">Chờ duyệt</option>
+              <option value="pay">Chờ chi</option>
+              <option value="missing">Chờ bổ sung thông tin</option>
+            </select>
+          </div>
+          <Button
+            variant="outline"
+            disabled={!search && filter === 'all'}
+            onClick={() => {
+              setSearch('');
+              setFilter('all');
+            }}
+          >
+            Xóa bộ lọc
+          </Button>
+        </div>
+      )}
+      {refunds.length > 0 && visibleRefunds.length === 0 && (
+        <p role="status">Không có hồ sơ khớp với bộ lọc.</p>
+      )}
+      {visibleRefunds.length > 0 && (
         <div className="akr-table-card">
           <div className="table-responsive">
             <table className="kiosk-data-table akr-table" aria-label="Danh sách hoàn tiền kiosk">
@@ -595,8 +714,8 @@ export default function AdminKioskRefunds({ session }: AdminKioskRefundsProps) {
                 </tr>
               </thead>
               <tbody>
-                {refunds.map((item) => {
-                  const isApproved = !!item.refundApprovedBy;
+                {visibleRefunds.map((item) => {
+                  const isApproved = !!item.refundApprovedBy && item.hasRefundDestination;
                   const isSelected = selectedRefundId === item.id;
 
                   return (
@@ -613,15 +732,18 @@ export default function AdminKioskRefunds({ session }: AdminKioskRefundsProps) {
                         </strong>
                       </td>
                       <td data-label="Tài khoản nhận">
-                        {item.bankAccountSuffix ? (
+                        {item.hasRefundDestination && item.bankAccountSuffix ? (
                           <>
                             <div className="akr-bank-name">{item.bankName}</div>
                             <div className="table-sub-text akr-tabular">
-                              ••••{item.bankAccountSuffix} ({item.bankHolder})
+                              ••••{item.bankAccountSuffix}
+                              {item.bankHolder ? ' (' + item.bankHolder + ')' : ''}
                             </div>
                           </>
                         ) : (
-                          <span className="akr-missing-pill">Chưa cung cấp</span>
+                          <span className="akr-missing-pill">
+                            {item.hasRefundDestination ? 'Đã cung cấp' : 'Chưa cung cấp'}
+                          </span>
                         )}
                       </td>
                       <td data-label="Lý do hoàn">
@@ -638,7 +760,7 @@ export default function AdminKioskRefunds({ session }: AdminKioskRefundsProps) {
                           <span className="kiosk-status-pill" data-status="APPROVED">
                             Đã duyệt (Chờ chi)
                           </span>
-                        ) : item.hasRefundDestination === false ? (
+                        ) : !item.hasRefundDestination ? (
                           <span className="kiosk-status-pill" data-status="MISSING_DESTINATION">
                             Chờ bổ sung thông tin
                           </span>

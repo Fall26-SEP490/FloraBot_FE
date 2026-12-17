@@ -13,14 +13,12 @@ import { ApiError, queryClient, request, type Session } from '@/shared/lib/api';
 import AuthShell from '../../auth/components/AuthShell';
 import { postLoginPath } from '@/features/auth/auth.utils';
 
+const requiredEmail = 'Nhập email do quản trị viên cấp.';
+const requiredPassword = 'Nhập mật khẩu của bạn.';
 const loginSchema = z.object({
   // Existing staff identifiers are validated by BE; some issued accounts use legacy email formats.
-  email: z
-    .string()
-    .trim()
-    .min(1, 'Nhập email do quản trị viên cấp.')
-    .max(320, 'Email tối đa 320 ký tự.'),
-  password: z.string().min(1, 'Nhập mật khẩu của bạn.').max(128, 'Mật khẩu tối đa 128 ký tự.'),
+  email: z.string().trim().min(1, requiredEmail).max(320, 'Email tối đa 320 ký tự.'),
+  password: z.string().min(1, requiredPassword).max(128, 'Mật khẩu tối đa 128 ký tự.'),
 });
 
 export default function AdminLoginScreen() {
@@ -74,6 +72,7 @@ export default function AdminLoginScreen() {
             autoCapitalize="none"
             spellCheck={false}
             required
+            data-required-message={requiredEmail}
             {...form.register('email')}
             aria-invalid={!!form.formState.errors.email}
             aria-describedby={form.formState.errors.email ? 'email-error' : undefined}
@@ -92,6 +91,7 @@ export default function AdminLoginScreen() {
               type={show ? 'text' : 'password'}
               autoComplete="current-password"
               required
+              data-required-message={requiredPassword}
               {...form.register('password')}
               aria-invalid={!!form.formState.errors.password}
               aria-describedby={form.formState.errors.password ? 'password-error' : undefined}

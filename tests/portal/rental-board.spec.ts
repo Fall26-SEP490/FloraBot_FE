@@ -50,7 +50,7 @@ for (const { width, role } of [
     await page.getByRole('radio', { name: 'Chọn loại tủ Standard', exact: true }).check();
     if (role === 'CUSTOMER') {
       await page.getByLabel('Tên shop hoa').fill('Shop Hoa Demo');
-      await page.getByLabel('Số điện thoại kinh doanh').fill('0901234567');
+      await page.getByLabel('Số điện thoại kinh doanh').fill('+84901234567');
       await page.getByLabel('Email liên hệ công việc').fill('shop@example.com');
       await page.getByRole('combobox', { name: /Tên ngân hàng/ }).fill('Vietcombank');
       await page.getByRole('option').first().click();
@@ -217,11 +217,17 @@ for (const width of [390, 1440]) {
               walkInSlots: 4,
               preorderSlots: 0,
               rentalStatus: 'UNRENTED',
+              managedByMe: true,
               annualRentalPrice: 1200000,
               availableForRent: true,
             }));
           }
-          return r.fulfill({ json: { id: body.action === 'type' ? 'type-4' : 'unit-0' } });
+          return r.fulfill({
+            json:
+              body.action === 'type'
+                ? { id: 'type-4' }
+                : { id: units.at(-1)?.id, ids: units.map((unit) => unit.id) },
+          });
         }
         return r.fulfill({ json: { types, units, requests: [], configured: types.length > 0 } });
       }
@@ -244,6 +250,11 @@ for (const width of [390, 1440]) {
     await dialog.getByRole('button', { name: 'Nhập tủ vào kho', exact: true }).click();
     await expect(dialog).toHaveCount(0);
     await expect(page.getByRole('table', { name: 'Danh sách tủ' })).toContainText('K-NEW-0');
+    await expect(page.getByRole('button', { name: 'Vừa nhập (2)' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    await expect(page.getByRole('button', { name: 'Tôi phụ trách (2)' })).toBeVisible();
     expect(writes).toMatchObject([
       { action: 'type', name: 'Tủ 4 ô', slots: 4, fee: 1200000 },
       { action: 'add', id: 'type-4', count: 2 },

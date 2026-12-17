@@ -397,7 +397,9 @@ test('Installation report draft survives reload without submitting it', async ({
   await page.reload();
   await page.locator('.tech-job-card').first().click();
   await expect(page.getByLabel('Nội dung báo cáo chi tiết:')).toHaveValue(report);
-  await expect(page.getByText(/Bản nháp đã lưu trong tab này/)).toBeVisible();
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Đã lưu nháp, chưa gửi.' }),
+  ).toBeVisible();
   expect(model.writes.filter((write) => write.path.endsWith('/submit'))).toHaveLength(0);
 });
 

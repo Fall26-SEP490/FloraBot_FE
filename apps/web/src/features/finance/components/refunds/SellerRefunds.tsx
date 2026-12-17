@@ -135,7 +135,7 @@ function RefundCard({ id, sellerId }: { id: string; sellerId: string }) {
       setTransferredAt('');
       setEvidenceTicket('');
       setConfirmed(false);
-      setNotice('Đã gửi chứng từ chuyển khoản để quản trị viên đối chiếu.');
+      setNotice('Đã gửi chứng từ chuyển khoản để quản lý vận hành đối chiếu.');
       await queryClient.invalidateQueries({ queryKey: ['seller-refund-detail', id] });
       await queryClient.invalidateQueries({ queryKey: ['seller-refunds', sellerId] });
     },
@@ -189,9 +189,9 @@ function RefundCard({ id, sellerId }: { id: string; sellerId: string }) {
       {item.status === 'PENDING' && (
         <p className="business-note">
           {!item.isApproved
-            ? 'Chờ Admin duyệt yêu cầu trước khi chuyển khoản cho khách.'
+            ? 'Chờ quản lý vận hành duyệt yêu cầu trước khi chuyển khoản cho khách.'
             : item.submission?.status === 'PENDING_REVIEW'
-              ? 'Đã gửi chứng từ. Chờ Admin đối chiếu để hoàn tất khoản hoàn.'
+              ? 'Đã gửi chứng từ. Chờ quản lý vận hành đối chiếu để hoàn tất khoản hoàn.'
               : !item.canAccessBank
                 ? 'Khách cần bổ sung tài khoản nhận hoàn trên biên nhận. Sau đó tải lại hồ sơ để tiếp tục.'
                 : 'Chuyển khoản cho khách và gửi chứng từ để đối chiếu.'}
@@ -219,7 +219,9 @@ function RefundCard({ id, sellerId }: { id: string; sellerId: string }) {
               : ''}
           </p>
           {item.submission.reviewReason && (
-            <p role="alert">Lý do quản trị viên từ chối chứng từ: {item.submission.reviewReason}</p>
+            <p role="alert">
+              Lý do quản lý vận hành từ chối chứng từ: {item.submission.reviewReason}
+            </p>
           )}
         </div>
       )}
