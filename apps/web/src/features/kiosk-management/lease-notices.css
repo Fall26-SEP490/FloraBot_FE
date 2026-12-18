@@ -1,0 +1,28 @@
+.lease-note {
+  padding: 1rem 1.25rem;
+  margin: 1rem 0;
+  border-radius: 14px;
+  border: 1px solid #eed49e;
+  background: #fffaee;
+  color: #563813;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.lease-note p {
+  margin: 0.4rem 0;
+}
+.lease-note a,
+.lease-note summary {
+  cursor: pointer;
+  font-weight: 650;
+  color: #155838;
+  text-decoration: underline;
+}
+.lease-note button,
+.lease-note input {
+  margin: 0.5rem;
+  max-width: 95%;
+}
+.rental-approval-location .kiosk-map-canvas {
+  height: 260px;
+}

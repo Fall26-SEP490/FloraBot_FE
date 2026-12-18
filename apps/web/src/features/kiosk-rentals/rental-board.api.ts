@@ -27,6 +27,9 @@ export type Booking = {
   name: string;
   phone: string;
   address: string;
+  lat?: number | null;
+  lng?: number | null;
+  region?: string | null;
   note: string;
   walk: number;
   state: string;

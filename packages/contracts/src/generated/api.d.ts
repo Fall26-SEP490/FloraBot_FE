@@ -2534,7 +2534,7 @@ export interface paths {
         head?: never;
         /**
          * Seller cập nhật thông tin chung của shop, kể cả khi kỳ thuê đã hết hạn
-         * @description Chỉ chủ shop có tài khoản ACTIVE và Seller ACTIVE hoặc PAST_DUE. Email liên hệ mới vẫn cần được xác minh.
+         * @description Chỉ chủ shop có tài khoản ACTIVE và Seller ACTIVE hoặc PAST_DUE. Email liên hệ mới vẫn cần được xác minh. Đích hoàn tiền thuê kiosk được lưu riêng theo từng hồ sơ.
          */
         patch: {
             parameters: {
@@ -3219,6 +3219,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /** @description Mã bó hoa được máy chủ tự tạo khi nạp thành công. QrCode chỉ giữ để tương thích ứng dụng cũ và không được sử dụng. */
         post: {
             parameters: {
                 query?: never;
@@ -3366,6 +3367,139 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["StaffPreorderFulfillResult"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sellers/{sellerId}/preorder-retrievals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Các đơn đặt trước quá hạn cần shop thu hồi hoa */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    sellerId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PreorderRetrievalItem"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sellers/{sellerId}/preorder-retrievals/{requestId}/assignment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Giao việc thu hồi hoa preorder quá hạn cho nhân viên shop */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    sellerId: string;
+                    requestId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AssignPreorderRetrievalInput"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StaffTaskResult"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sellers/{sellerId}/preorder-retrievals/{requestId}/store-pickup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Xác nhận hoa về shop, xác nhận giao, báo hoa không đạt hoặc yêu cầu hoàn tiền */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    sellerId: string;
+                    requestId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PreorderStorePickupInput"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PreorderStorePickupResult"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
                     };
                 };
             };
@@ -3539,6 +3673,75 @@ export interface paths {
                     };
                     content: {
                         "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Too Many Requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sellers/{sellerId}/preorders/{requestId}/chat/open": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Seller mở chat với khách từ chi tiết preorder
+         * @description BE tự lấy Customer và sản phẩm từ preorder thuộc Seller đang đăng nhập, tạo hoặc tiếp tục hội thoại shop-khách hiện có, cập nhật ngữ cảnh mẫu hoa và trả chatId để mở màn hình chat.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    sellerId: string;
+                    requestId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CustomerSellerChatItem"];
                     };
                 };
                 /** @description Unauthorized */
@@ -4725,6 +4928,59 @@ export interface paths {
                     content: {
                         "application/json": components["schemas"]["WebCatalogPage"];
                     };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/shop/sellers/{sellerId}/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    page?: number | string;
+                };
+                header?: never;
+                path: {
+                    sellerId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ShopFlowerReviewPage"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
                 };
             };
         };
@@ -6845,6 +7101,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
+        /** @description For later reassignment or unassignment. The creating Operations Manager is assigned automatically by the existing kiosk creation APIs. */
         put: {
             parameters: {
                 query?: never;
@@ -8625,7 +8882,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/admin/refunds": {
+    "/api/operations/refunds": {
         parameters: {
             query?: never;
             header?: never;
@@ -8664,7 +8921,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/admin/refunds/{refundId}": {
+    "/api/operations/refunds/{refundId}": {
         parameters: {
             query?: never;
             header?: never;
@@ -8701,7 +8958,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/admin/refunds/{refundId}/bank-details": {
+    "/api/operations/refunds/{refundId}/bank-details": {
         parameters: {
             query?: never;
             header?: never;
@@ -8767,6 +9024,47 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["ReceiptResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/receipts/{orderId}/pickup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    orderId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ReceiptPickupRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FlowResult"];
                     };
                 };
             };
@@ -10016,6 +10314,193 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/operations/refunds/{refundId}/evidence/upload": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    refundId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "image/png": string;
+                    "image/jpeg": string;
+                    "image/webp": string;
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EvidenceUploadResponse"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Payload Too Large */
+                413: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Unsupported Media Type */
+                415: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Too Many Requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Service Unavailable */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/operations/refunds/{refundId}/evidence": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    refundId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["IncidentEvidenceResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/operations/refunds/evidence/{attachmentId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    attachmentId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/sellers/{sellerId}/slots/{slotId}/evidence/{purpose}": {
         parameters: {
             query?: never;
@@ -10363,14 +10848,13 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/kiosk-packages": {
+    "/api/kiosk-leases": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Xem đơn giá thuê một năm cho mỗi ô kiosk */
         get: {
             parameters: {
                 query?: never;
@@ -10386,7 +10870,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["KioskSlotPricingResponse"];
+                        "application/json": components["schemas"]["JsonArray"];
                     };
                 };
             };
@@ -10399,7 +10883,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/operations/kiosk-pricing": {
+    "/api/operations/kiosks/{id}/collection": {
         parameters: {
             query?: never;
             header?: never;
@@ -10407,17 +10891,19 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Operations Manager cập nhật đơn giá thuê một năm chung cho mọi ô */
-        put: {
+        put?: never;
+        post: {
             parameters: {
                 query?: never;
                 header?: never;
-                path?: never;
+                path: {
+                    id: string;
+                };
                 cookie?: never;
             };
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["UpdateKioskSlotPricingRequest"];
+                    "application/json": components["schemas"]["CollectionInput"];
                 };
             };
             responses: {
@@ -10426,38 +10912,10 @@ export interface paths {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content: {
-                        "application/json": components["schemas"]["KioskSlotPricingResponse"];
-                    };
-                };
-                /** @description Bad Request */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemDetails"];
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
                     content?: never;
-                };
-                /** @description Conflict */
-                409: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemDetails"];
-                    };
                 };
             };
         };
-        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -11010,6 +11468,87 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/operations/kiosks/rental-inventory": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Operations Manager xem danh sách kiosk, layout, giá thuê và khả năng cho thuê */
+        get: {
+            parameters: {
+                query?: {
+                    includeArchived?: boolean;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ManagerKioskRentalInventoryResponse"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/kiosk-rental-inventory": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Xem kiosk Manager đã cấu hình và đang mở cho thuê */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["KioskRentalOfferResponse"][];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/operations/eligible-kiosks": {
         parameters: {
             query?: never;
@@ -11057,7 +11596,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Kiosk được tạo OFFLINE. Khi bật tự cấp ESP32, yêu cầu cấp MQTT/HMAC được lưu cùng transaction; provisioning PENDING/PROVISIONING/READY/FAILED tách biệt trạng thái ONLINE. Không trả bí mật ESP32 trong response đăng ký. */
+        /** @description Manager tạo kiosk mở cho thuê bằng address, coordinates, walkInSlots, preorderSlots và annualRentalPrice; giá là giá tổng năm riêng cho kiosk. Có thể tiếp tục enroll theo applicationId trong luồng cũ. Manager tạo tủ được tự gán quyền xem cấu hình ESP32; không cần Admin phân công ban đầu. Kiosk được tạo OFFLINE; provisioning state tách biệt trạng thái ONLINE. API key chỉ trả một lần, không trả bí mật ESP32 trong response. */
         post: {
             parameters: {
                 query?: never;
@@ -11664,7 +12203,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/admin/kiosk-applications/refunds": {
+    "/api/operations/kiosk-applications/refunds": {
         parameters: {
             query?: never;
             header?: never;
@@ -11699,7 +12238,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/admin/kiosk-applications/{id}/refund/bank-details": {
+    "/api/operations/kiosk-applications/{id}/refund/bank-details": {
         parameters: {
             query?: never;
             header?: never;
@@ -11736,7 +12275,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/admin/kiosk-applications/{id}/refund/evidence/upload": {
+    "/api/operations/kiosk-applications/{id}/refund/evidence/upload": {
         parameters: {
             query?: never;
             header?: never;
@@ -11851,7 +12390,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/admin/kiosk-applications/{id}/refund/proof/{attachmentId}": {
+    "/api/operations/kiosk-applications/{id}/refund/proof/{attachmentId}": {
         parameters: {
             query?: never;
             header?: never;
@@ -11887,7 +12426,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/admin/kiosk-applications/{id}/refund/approve": {
+    "/api/operations/kiosk-applications/{id}/refund/approve": {
         parameters: {
             query?: never;
             header?: never;
@@ -11922,7 +12461,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/admin/kiosk-applications/{id}/refund/confirm": {
+    "/api/operations/kiosk-applications/{id}/refund/confirm": {
         parameters: {
             query?: never;
             header?: never;
@@ -12528,6 +13067,96 @@ export interface paths {
                 };
                 /** @description Too Many Requests */
                 429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me/kiosks/{kioskId}/slot-layout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    kioskId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SellerLayout"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    kioskId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SwitchSlots"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Conflict */
+                409: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -13349,6 +13978,88 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me/kiosks/{kioskId}/slots/{slotId}/sensor-capabilities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Bật cấu hình cảm biến cho ô tủ được phân bổ cho shop */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    kioskId: string;
+                    slotId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["UpdateSensorCapabilityRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SlotSensorCapabilityResponse"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -15277,7 +15988,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Gửi thông tin xác nhận chuyển khoản hoàn tiền trực tiếp của người bán (chờ Admin duyệt) */
+        /** Gửi thông tin xác nhận chuyển khoản hoàn tiền trực tiếp của người bán (chờ quản lý vận hành duyệt) */
         post: {
             parameters: {
                 query?: never;
@@ -15356,14 +16067,14 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/admin/refunds/{refundId}/seller-submission": {
+    "/api/operations/refunds/{refundId}/seller-submission": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Admin xem chi tiết chuyển khoản hoàn tiền trực tiếp của người bán gửi duyệt */
+        /** Quản lý vận hành xem chi tiết chuyển khoản hoàn tiền trực tiếp của người bán gửi duyệt */
         get: {
             parameters: {
                 query?: never;
@@ -15392,7 +16103,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/admin/refunds/{refundId}/seller-submission/reject": {
+    "/api/operations/refunds/{refundId}/seller-submission/reject": {
         parameters: {
             query?: never;
             header?: never;
@@ -16962,70 +17673,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/admin/flows/admin_refund": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["admin_refund"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/admin/flows/create_refund": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["create_refund"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/admin/flows/approve_refund": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["approve_refund"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/admin/flows/confirm_refund": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["confirm_refund"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/admin/flows/reconcile_gateway": {
         parameters: {
             query?: never;
@@ -17052,6 +17699,70 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["reconcile_daily"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/operations/flows/admin_refund": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["admin_refund"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/operations/flows/create_refund": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["create_refund"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/operations/flows/approve_refund": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["approve_refund"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/operations/flows/confirm_refund": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["confirm_refund"];
         delete?: never;
         options?: never;
         head?: never;
@@ -17647,359 +18358,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/shop/sellers/{sellerId}/reviews": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: {
-            parameters: {
-                query?: {
-                    page?: number | string;
-                };
-                header?: never;
-                path: {
-                    sellerId: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ShopFlowerReviewPage"];
-                    };
-                };
-                /** @description Bad Request */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Not Found */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/sellers/{sellerId}/preorder-retrievals": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Các đơn đặt trước quá hạn cần shop thu hồi hoa */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    sellerId: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["PreorderRetrievalItem"][];
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/sellers/{sellerId}/preorder-retrievals/{requestId}/assignment": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Giao việc thu hồi hoa preorder quá hạn cho nhân viên shop */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    sellerId: string;
-                    requestId: string;
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["AssignPreorderRetrievalInput"];
-                };
-            };
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["StaffTaskResult"];
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/sellers/{sellerId}/preorder-retrievals/{requestId}/store-pickup": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Xác nhận hoa về shop, xác nhận giao, báo hoa không đạt hoặc yêu cầu hoàn tiền */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    sellerId: string;
-                    requestId: string;
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["PreorderStorePickupInput"];
-                };
-            };
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["PreorderStorePickupResult"];
-                    };
-                };
-                /** @description Conflict */
-                409: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemDetails"];
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/operations/kiosks/rental-inventory": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Operations Manager xem danh sách kiosk, layout, giá thuê và khả năng cho thuê */
-        get: {
-            parameters: {
-                query?: {
-                    includeArchived?: boolean;
-                };
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ManagerKioskRentalInventoryResponse"][];
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/member/kiosk-applications/{id}/refund/bank-details": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["SubmitKioskRefundDetailsRequest"];
-                };
-            };
-            responses: {
-                /** @description No Content */
-                204: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/me/kiosks/{kioskId}/slot-layout": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    kioskId: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["SellerLayout"];
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        put?: never;
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    kioskId: string;
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["SwitchSlots"];
-                };
-            };
-            responses: {
-                /** @description No Content */
-                204: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Bad Request */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Conflict */
-                409: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemDetails"];
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/kiosk-rentals": {
         parameters: {
             query?: never;
@@ -18007,6 +18365,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description Each unit includes managedByMe, true only when the current Operations Manager is assigned to that kiosk. Inventory visibility remains unchanged; use managedByMe to show ESP32 configuration actions. */
         get: {
             parameters: {
                 query?: never;
@@ -18028,6 +18387,7 @@ export interface paths {
             };
         };
         put?: never;
+        /** @description When action=add, the response contains id (the final kiosk, for compatibility) and ids (every created kiosk). Each is assigned to the creating Operations Manager and queued for MQTT provisioning when enabled, in the same transaction. The assigned Manager can use the existing ESP32 configuration endpoints; downloading still requires reauthentication and completed MQTT provisioning. */
         post: {
             parameters: {
                 query?: never;
@@ -18046,7 +18406,9 @@ export interface paths {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "application/json": components["schemas"]["RentalActionResponse"];
+                    };
                 };
                 /** @description Conflict */
                 409: {
@@ -18258,6 +18620,7 @@ export interface components {
             refundApprovedBy: null | string;
             /** Format: date-time */
             createdAt: string;
+            destinationIssue?: null | string;
         };
         AdminKioskResponse: {
             /** Format: uuid */
@@ -18291,6 +18654,7 @@ export interface components {
             bankStatus: string;
             canApprove: boolean;
             canAccessBank: boolean;
+            canReviewSellerTransfer: boolean;
         };
         AdminRefundPage: {
             items: components["schemas"]["AdminRefundResponse"][];
@@ -18529,6 +18893,13 @@ export interface components {
             /** Format: uuid */
             p_seller: string;
         };
+        AssignPreorderRetrievalInput: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            assigneeId: string;
+            instructions: string;
+        };
         AssignQualityTask: {
             /** Format: int32 */
             version: number | string;
@@ -18606,10 +18977,6 @@ export interface components {
         };
         CancelKioskApplicationRequest: {
             reason: null | string;
-            bankName?: null | string;
-            bankHolder?: null | string;
-            bankAccountNumber?: null | string;
-            contactPhone?: null | string;
         };
         CancelQualityReplacement: {
             /** Format: int32 */
@@ -18650,6 +19017,10 @@ export interface components {
         CloseCustomerAccountRequest: {
             password: string;
         };
+        CollectionInput: {
+            reason: string;
+            extend: boolean;
+        };
         CompleteKioskTerminationRequest: {
             notes: null | string;
             evidenceReference: null | string;
@@ -18685,39 +19056,17 @@ export interface components {
         };
         CreateAdditionalKioskApplicationRequest: {
             /** Format: uuid */
-            packageId: null | string;
-            installationAddress: string;
-            /** Format: double */
-            latitude: null | number | string;
-            /** Format: double */
-            longitude: null | number | string;
-            /** Format: int32 */
-            walkInSlots?: null | number | string;
-            /** Format: int32 */
-            preorderSlots?: null | number | string;
-            /** Format: int32 */
-            pricingVersion?: null | number | string;
+            kioskId: string;
         };
         CreateKioskApplicationRequest: {
             /** Format: uuid */
-            packageId: null | string;
+            kioskId: string;
             shopName: string;
             phone: string;
             contactEmail: string;
-            installationAddress: string;
-            /** Format: double */
-            latitude: null | number | string;
-            /** Format: double */
-            longitude: null | number | string;
             bankName: string;
             bankHolder: string;
             bankAccountNumber: string;
-            /** Format: int32 */
-            walkInSlots?: null | number | string;
-            /** Format: int32 */
-            preorderSlots?: null | number | string;
-            /** Format: int32 */
-            pricingVersion?: null | number | string;
         };
         CreateKioskTerminationRequest: {
             reason: string;
@@ -18934,6 +19283,17 @@ export interface components {
             slotCount?: null | number | string;
             /** Format: uuid */
             applicationId?: null | string;
+            address?: null | string;
+            /** Format: double */
+            latitude?: null | number | string;
+            /** Format: double */
+            longitude?: null | number | string;
+            /** Format: int32 */
+            walkInSlots?: null | number | string;
+            /** Format: int32 */
+            preorderSlots?: null | number | string;
+            /** Format: int64 */
+            annualRentalPrice?: null | number | string;
         };
         EnrollKioskResponse: {
             /** Format: uuid */
@@ -18957,6 +19317,8 @@ export interface components {
             /** Format: uuid */
             applicationId?: null | string;
             provisioning?: null | components["schemas"]["Esp32ProvisioningStatus"];
+            /** Format: int64 */
+            annualRentalPrice?: null | number | string;
         };
         Esp32ConfigDownloadRequest: {
             password: null | string;
@@ -19201,7 +19563,9 @@ export interface components {
             slotCode: string;
             status: string;
         };
+        JsonArray: unknown[];
         JsonElement: unknown;
+        JsonObject: Record<string, never>;
         KioskAccessoryResponse: {
             /** Format: uuid */
             id: string;
@@ -19420,6 +19784,27 @@ export interface components {
             status: string;
             paymentLinkPath: string;
         };
+        KioskRentalOfferResponse: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            name: string;
+            address: string;
+            region: string;
+            status: string;
+            /** Format: int32 */
+            totalSlots: number | string;
+            /** Format: int32 */
+            walkInSlots: number | string;
+            /** Format: int32 */
+            preorderSlots: number | string;
+            /** Format: int64 */
+            annualRentalPrice: number | string;
+            /** Format: double */
+            latitude: null | number | string;
+            /** Format: double */
+            longitude: null | number | string;
+        };
         KioskSalesSummary: {
             /** Format: uuid */
             kioskId: string;
@@ -19429,30 +19814,6 @@ export interface components {
             grossPaid: number | string;
             /** Format: int32 */
             orderCount: number | string;
-        };
-        KioskSlotPricingResponse: {
-            /** Format: int64 */
-            annualSlotPrice: null | number | string;
-            /** Format: int32 */
-            version: number | string;
-            configured: boolean;
-            /** Format: date-time */
-            updatedAt: null | string;
-            /**
-             * Format: int32
-             * @default 12
-             */
-            termMonths: number | string;
-            /**
-             * Format: int32
-             * @default 1
-             */
-            minSlots: number | string;
-            /**
-             * Format: int32
-             * @default 50
-             */
-            maxSlots: number | string;
         };
         KioskTerminationPage: {
             items: components["schemas"]["KioskTerminationResponse"][];
@@ -19573,6 +19934,31 @@ export interface components {
             bouquetId: null | string;
             /** Format: date-time */
             expiresAt: string;
+        };
+        ManagerKioskRentalInventoryResponse: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            name: string;
+            address: string;
+            region: string;
+            status: string;
+            /** Format: int32 */
+            totalSlots: number | string;
+            /** Format: int32 */
+            walkInSlots: number | string;
+            /** Format: int32 */
+            preorderSlots: number | string;
+            /** Format: int64 */
+            annualRentalPrice: null | number | string;
+            availableForRent: boolean;
+            /** Format: double */
+            latitude: null | number | string;
+            /** Format: double */
+            longitude: null | number | string;
+            canEdit: boolean;
+            rentalStatus: string;
+            shopName: null | string;
         };
         ManualUnlockRetryEnrollmentRequest: {
             enabled: boolean;
@@ -19833,6 +20219,48 @@ export interface components {
             orderStatus: string;
             commandStatus: string;
         };
+        PreorderRetrievalItem: {
+            /** Format: uuid */
+            requestId: string;
+            /** Format: uuid */
+            orderId: string;
+            orderCode: string;
+            productName: string;
+            kioskName: string;
+            slotCode: string;
+            customerName: string;
+            state: string;
+            /** Format: uuid */
+            taskId: null | string;
+            /** Format: uuid */
+            assigneeId: null | string;
+            assigneeName: null | string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: uuid */
+            kioskId: string;
+            /** Format: uuid */
+            slotId: string;
+            /** Format: uuid */
+            bouquetId: string;
+            /** Format: uuid */
+            selfSessionId: null | string;
+            shopAddress: null | string;
+            /** Format: date-time */
+            storePickupBefore: null | string;
+            reviewReason: null | string;
+        };
+        PreorderStorePickupInput: {
+            action: string;
+            address: null | string;
+            hours: null | string;
+            code: null | string;
+            reason: null | string;
+        };
+        PreorderStorePickupResult: {
+            /** Format: uuid */
+            orderId: string;
+        };
         ProblemDetails: {
             type?: null | string;
             title?: null | string;
@@ -20077,6 +20505,9 @@ export interface components {
             orderId: string;
             trackingToken: string;
         };
+        ReceiptPickupRequest: {
+            trackingToken: string;
+        };
         ReceiptRefundSummary: {
             /** Format: int64 */
             pendingAmount: number | string;
@@ -20205,6 +20636,11 @@ export interface components {
             /** Format: uuid */
             removedBouquetId: string;
             zone: null | string;
+        };
+        RentalActionResponse: {
+            /** Format: uuid */
+            id: string;
+            ids?: null | string[];
         };
         ReorderProductPhotosRequest: {
             photoIds: string[];
@@ -20468,6 +20904,23 @@ export interface components {
             locationComplete: boolean;
             canEditLocation: boolean;
         };
+        SellerLayout: {
+            revision: string;
+            blocked: null | string;
+            /** Format: int32 */
+            waiting: number | string;
+            otherPreorder: boolean;
+            slots: components["schemas"]["SellerLayoutSlot"][];
+        };
+        SellerLayoutSlot: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            zone: null | string;
+            /** Format: int64 */
+            version: number | string;
+            reason: null | string;
+        };
         SellerLoyaltySettingsResponse: {
             /** Format: uuid */
             sellerId: string;
@@ -20685,13 +21138,10 @@ export interface components {
             sensorEnabled: boolean;
             /** @default false */
             sensorReady: boolean;
-            /**
-             * Format: date-time
-             * @default null
-             */
-            faultReportedAt: null | string;
             /** @default false */
             manualRetryEnabled: boolean;
+            /** Format: date-time */
+            faultReportedAt?: null | string;
         };
         SellerStaffChatItem: {
             /** Format: uuid */
@@ -20818,11 +21268,6 @@ export interface components {
             productId: string;
             status: string;
         };
-        SetSellerBankRequest: {
-            p_bank: string;
-            p_account_enc: string;
-            p_holder: string;
-        };
         SetSellerStatusRequest: {
             /** Format: uuid */
             p_seller: string;
@@ -20830,6 +21275,33 @@ export interface components {
         };
         SetSellerToneRequest: {
             p_tone: string;
+        };
+        ShopFlowerReview: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            productId: string;
+            productName: string;
+            /** Format: int16 */
+            stars: number | string;
+            comment: null | string;
+            photoUrl: null | string;
+            /** Format: date-time */
+            createdAt: string;
+            reviewerName: string;
+        };
+        ShopFlowerReviewPage: {
+            /** Format: uuid */
+            sellerId: string;
+            shopName: string;
+            /** Format: double */
+            shopAverage: null | number | string;
+            /** Format: int64 */
+            shopCount: number | string;
+            items: components["schemas"]["ShopFlowerReview"][];
+            /** Format: int32 */
+            page: number | string;
+            hasMore: boolean;
         };
         ShopLoyaltyBalanceItem: {
             /** Format: uuid */
@@ -20993,6 +21465,10 @@ export interface components {
             status: string;
             sessionStage: null | string;
             sessionSubstate: null | string;
+            currentFlowerName: null | string;
+            currentFlowerPhoto: null | string;
+            targetFlowerName: null | string;
+            targetFlowerPhoto: null | string;
         };
         StaffPreorderCandidate: {
             /** Format: uuid */
@@ -21198,6 +21674,11 @@ export interface components {
             reminderStatus?: null | string;
             terminationReason?: null | string;
         };
+        SwitchSlots: {
+            slotIds: string[];
+            zone: string;
+            revision: string;
+        };
         TechnicalRepairApproval: {
             /** Format: date-time */
             expiresAt: string;
@@ -21304,11 +21785,43 @@ export interface components {
             longitude: null | number | string;
             reason?: null | string;
         };
-        UpdateKioskSlotPricingRequest: {
-            /** Format: int64 */
-            annualSlotPrice: number | string;
+        UpdateManagerKioskRequest: {
+            name: string;
+            address: string;
+            region: string;
+            /** Format: double */
+            latitude: number | string;
+            /** Format: double */
+            longitude: number | string;
             /** Format: int32 */
-            expectedVersion: number | string;
+            walkInSlots: number | string;
+            /** Format: int32 */
+            preorderSlots: number | string;
+            /** Format: int64 */
+            annualRentalPrice: number | string;
+        };
+        UpdateManagerKioskResponse: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            name: string;
+            address: string;
+            region: string;
+            status: string;
+            /** Format: int32 */
+            totalSlots: number | string;
+            /** Format: int32 */
+            walkInSlots: number | string;
+            /** Format: int32 */
+            preorderSlots: number | string;
+            /** Format: int64 */
+            annualRentalPrice: number | string;
+            /** Format: double */
+            latitude: null | number | string;
+            /** Format: double */
+            longitude: null | number | string;
+            /** Format: date-time */
+            updatedAt: string;
         };
         UpdateProductPriceRequest: {
             /** Format: uuid */
@@ -21575,174 +22088,6 @@ export interface components {
             version: number | string;
             reason: string;
         };
-        ShopFlowerReview: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            productId: string;
-            productName: string;
-            /** Format: int16 */
-            stars: number | string;
-            comment: null | string;
-            photoUrl: null | string;
-            /** Format: date-time */
-            createdAt: string;
-            reviewerName: string;
-        };
-        ShopFlowerReviewPage: {
-            /** Format: uuid */
-            sellerId: string;
-            shopName: string;
-            /** Format: double */
-            shopAverage: null | number | string;
-            /** Format: int64 */
-            shopCount: number | string;
-            items: components["schemas"]["ShopFlowerReview"][];
-            /** Format: int32 */
-            page: number | string;
-            hasMore: boolean;
-        };
-        AssignPreorderRetrievalInput: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            assigneeId: string;
-            instructions: string;
-        };
-        PreorderRetrievalItem: {
-            /** Format: uuid */
-            requestId: string;
-            /** Format: uuid */
-            orderId: string;
-            orderCode: string;
-            productName: string;
-            kioskName: string;
-            slotCode: string;
-            customerName: string;
-            state: string;
-            /** Format: uuid */
-            taskId: null | string;
-            /** Format: uuid */
-            assigneeId: null | string;
-            assigneeName: null | string;
-            /** Format: date-time */
-            createdAt: string;
-            /** Format: uuid */
-            kioskId: string;
-            /** Format: uuid */
-            slotId: string;
-            /** Format: uuid */
-            bouquetId: string;
-            /** Format: uuid */
-            selfSessionId: null | string;
-            shopAddress: null | string;
-            /** Format: date-time */
-            storePickupBefore: null | string;
-            reviewReason: null | string;
-        };
-        PreorderStorePickupInput: {
-            action: string;
-            address: null | string;
-            hours: null | string;
-            code: null | string;
-            reason: null | string;
-        };
-        PreorderStorePickupResult: {
-            /** Format: uuid */
-            orderId: string;
-        };
-        ManagerKioskRentalInventoryResponse: {
-            /** Format: uuid */
-            id: string;
-            code: string;
-            name: string;
-            address: string;
-            region: string;
-            status: string;
-            /** Format: int32 */
-            totalSlots: number | string;
-            /** Format: int32 */
-            walkInSlots: number | string;
-            /** Format: int32 */
-            preorderSlots: number | string;
-            /** Format: int64 */
-            annualRentalPrice: null | number | string;
-            availableForRent: boolean;
-            /** Format: double */
-            latitude: null | number | string;
-            /** Format: double */
-            longitude: null | number | string;
-            canEdit: boolean;
-            rentalStatus: string;
-            shopName: null | string;
-        };
-        UpdateManagerKioskRequest: {
-            name: string;
-            address: string;
-            region: string;
-            /** Format: double */
-            latitude: number | string;
-            /** Format: double */
-            longitude: number | string;
-            /** Format: int32 */
-            walkInSlots: number | string;
-            /** Format: int32 */
-            preorderSlots: number | string;
-            /** Format: int64 */
-            annualRentalPrice: number | string;
-        };
-        UpdateManagerKioskResponse: {
-            /** Format: uuid */
-            id: string;
-            code: string;
-            name: string;
-            address: string;
-            region: string;
-            status: string;
-            /** Format: int32 */
-            totalSlots: number | string;
-            /** Format: int32 */
-            walkInSlots: number | string;
-            /** Format: int32 */
-            preorderSlots: number | string;
-            /** Format: int64 */
-            annualRentalPrice: number | string;
-            /** Format: double */
-            latitude: null | number | string;
-            /** Format: double */
-            longitude: null | number | string;
-            /** Format: date-time */
-            updatedAt: string;
-        };
-        SubmitKioskRefundDetailsRequest: {
-            bankName: string;
-            bankHolder: string;
-            bankAccountNumber: string;
-            contactPhone: string;
-        };
-        SellerLayoutSlot: {
-            /** Format: uuid */
-            id: string;
-            code: string;
-            zone: null | string;
-            /** Format: int64 */
-            version: number | string;
-            reason: null | string;
-        };
-        SellerLayout: {
-            revision: string;
-            blocked: null | string;
-            /** Format: int32 */
-            waiting: number | string;
-            otherPreorder: boolean;
-            slots: components["schemas"]["SellerLayoutSlot"][];
-        };
-        SwitchSlots: {
-            slotIds: string[];
-            zone: string;
-            revision: string;
-        };
-        JsonObject: Record<string, never>;
     };
     responses: never;
     parameters: never;
@@ -22506,6 +22851,54 @@ export interface operations {
             };
         };
     };
+    reconcile_gateway: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReconcileGatewayRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GatewayReconciliationResult"];
+                };
+            };
+        };
+    };
+    reconcile_daily: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReconcileDailyRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DailyReconciliationResult"];
+                };
+            };
+        };
+    };
     admin_refund: {
         parameters: {
             query?: never;
@@ -22598,54 +22991,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FlowResult"];
-                };
-            };
-        };
-    };
-    reconcile_gateway: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ReconcileGatewayRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["GatewayReconciliationResult"];
-                };
-            };
-        };
-    };
-    reconcile_daily: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ReconcileDailyRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DailyReconciliationResult"];
                 };
             };
         };

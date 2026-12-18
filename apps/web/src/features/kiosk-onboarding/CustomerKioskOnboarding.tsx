@@ -52,6 +52,7 @@ function CustomerKioskContent({
   });
   const [walk, setWalk] = useState(0);
   const [address, setAddress] = useState('');
+  const [pin, setPin] = useState<{ latitude: number; longitude: number } | null>(null);
   const [desiredName, setDesiredName] = useState('');
   const [rentalPhone, setRentalPhone] = useState('');
   const offers = {
@@ -86,6 +87,7 @@ function CustomerKioskContent({
     : null;
   const form = useKioskApplicationForm(additional);
   const canSubmit = Boolean(
+    (!additional || pin) &&
     !offers.isError &&
     !offers.isFetching &&
     selected &&
@@ -126,6 +128,8 @@ function CustomerKioskContent({
       id: selected.id,
       name: desiredName.trim(),
       address: address.trim(),
+      lat: pin?.latitude,
+      lng: pin?.longitude,
       phone,
       walk: selected.walkInSlots,
       ...(!additional
@@ -502,7 +506,18 @@ function CustomerKioskContent({
                             minLength={2}
                           />
                         </div>
-                        <RentalAddressPicker address={address} onChange={setAddress} />
+                        <RentalAddressPicker
+                          address={address}
+                          onChange={(v, p) => {
+                            setAddress(v);
+                            setPin(p ?? null);
+                          }}
+                        />
+                        {additional && !pin && (
+                          <p role="status">
+                            Chọn địa chỉ gợi ý hoặc ghim vị trí để quản lý xác nhận nhanh hơn.
+                          </p>
+                        )}
                         {additional && (
                           <div className="kiosk-form-field">
                             <label htmlFor="rental-phone">Điện thoại</label>

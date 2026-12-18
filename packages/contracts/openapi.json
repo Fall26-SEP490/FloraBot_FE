@@ -2538,7 +2538,7 @@
           "Identity"
         ],
         "summary": "Seller cập nhật thông tin chung của shop, kể cả khi kỳ thuê đã hết hạn",
-        "description": "Chỉ chủ shop có tài khoản ACTIVE và Seller ACTIVE hoặc PAST_DUE. Email liên hệ mới vẫn cần được xác minh.",
+        "description": "Chỉ chủ shop có tài khoản ACTIVE và Seller ACTIVE hoặc PAST_DUE. Email liên hệ mới vẫn cần được xác minh. Đích hoàn tiền thuê kiosk được lưu riêng theo từng hồ sơ.",
         "requestBody": {
           "content": {
             "application/json": {
@@ -3117,6 +3117,7 @@
         "tags": [
           "FloraBot.Api"
         ],
+        "description": "Mã bó hoa được máy chủ tự tạo khi nạp thành công. QrCode chỉ giữ để tương thích ứng dụng cũ và không được sử dụng.",
         "parameters": [
           {
             "name": "sellerId",
@@ -3292,6 +3293,150 @@
         }
       }
     },
+    "/api/sellers/{sellerId}/preorder-retrievals": {
+      "get": {
+        "tags": [
+          "Ordering"
+        ],
+        "summary": "Các đơn đặt trước quá hạn cần shop thu hồi hoa",
+        "parameters": [
+          {
+            "name": "sellerId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PreorderRetrievalItem"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sellers/{sellerId}/preorder-retrievals/{requestId}/assignment": {
+      "post": {
+        "tags": [
+          "Ordering"
+        ],
+        "summary": "Giao việc thu hồi hoa preorder quá hạn cho nhân viên shop",
+        "parameters": [
+          {
+            "name": "sellerId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "requestId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssignPreorderRetrievalInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffTaskResult"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sellers/{sellerId}/preorder-retrievals/{requestId}/store-pickup": {
+      "post": {
+        "tags": [
+          "Ordering"
+        ],
+        "summary": "Xác nhận hoa về shop, xác nhận giao, báo hoa không đạt hoặc yêu cầu hoàn tiền",
+        "parameters": [
+          {
+            "name": "sellerId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "requestId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PreorderStorePickupInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreorderStorePickupResult"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/me/preorders/{requestId}/pickup-otp": {
       "post": {
         "tags": [
@@ -3445,6 +3590,77 @@
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sellers/{sellerId}/preorders/{requestId}/chat/open": {
+      "post": {
+        "tags": [
+          "Customer Seller Chat"
+        ],
+        "summary": "Seller mở chat với khách từ chi tiết preorder",
+        "description": "BE tự lấy Customer và sản phẩm từ preorder thuộc Seller đang đăng nhập, tạo hoặc tiếp tục hội thoại shop-khách hiện có, cập nhật ngữ cảnh mẫu hoa và trả chatId để mở màn hình chat.",
+        "parameters": [
+          {
+            "name": "sellerId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "requestId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerSellerChatItem"
                 }
               }
             }
@@ -4693,6 +4909,54 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/shop/sellers/{sellerId}/reviews": {
+      "get": {
+        "tags": [
+          "Flower reviews"
+        ],
+        "parameters": [
+          {
+            "name": "sellerId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShopFlowerReviewPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "404": {
+            "description": "Not Found"
           }
         }
       }
@@ -6665,6 +6929,7 @@
         "tags": [
           "KioskOps"
         ],
+        "description": "For later reassignment or unassignment. The creating Operations Manager is assigned automatically by the existing kiosk creation APIs.",
         "parameters": [
           {
             "name": "kioskId",
@@ -8537,7 +8802,7 @@
         }
       }
     },
-    "/api/admin/refunds": {
+    "/api/operations/refunds": {
       "get": {
         "tags": [
           "FloraBot.Api"
@@ -8585,7 +8850,7 @@
         }
       }
     },
-    "/api/admin/refunds/{refundId}": {
+    "/api/operations/refunds/{refundId}": {
       "get": {
         "tags": [
           "FloraBot.Api"
@@ -8615,7 +8880,7 @@
         }
       }
     },
-    "/api/admin/refunds/{refundId}/bank-details": {
+    "/api/operations/refunds/{refundId}/bank-details": {
       "post": {
         "tags": [
           "FloraBot.Api"
@@ -8667,6 +8932,46 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ReceiptResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/receipts/{orderId}/pickup": {
+      "post": {
+        "tags": [
+          "FloraBot.Api"
+        ],
+        "parameters": [
+          {
+            "name": "orderId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReceiptPickupRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FlowResult"
                 }
               }
             }
@@ -9984,6 +10289,192 @@
         }
       }
     },
+    "/api/operations/refunds/{refundId}/evidence/upload": {
+      "post": {
+        "tags": [
+          "FloraBot.Api"
+        ],
+        "parameters": [
+          {
+            "name": "refundId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "image/png": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "image/jpeg": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "image/webp": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EvidenceUploadResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Payload Too Large",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Unsupported Media Type",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/operations/refunds/{refundId}/evidence": {
+      "get": {
+        "tags": [
+          "FloraBot.Api"
+        ],
+        "parameters": [
+          {
+            "name": "refundId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IncidentEvidenceResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/operations/refunds/evidence/{attachmentId}": {
+      "get": {
+        "tags": [
+          "FloraBot.Api"
+        ],
+        "parameters": [
+          {
+            "name": "attachmentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/sellers/{sellerId}/slots/{slotId}/evidence/{purpose}": {
       "post": {
         "tags": [
@@ -10355,19 +10846,18 @@
         }
       }
     },
-    "/api/kiosk-packages": {
+    "/api/kiosk-leases": {
       "get": {
         "tags": [
-          "Identity"
+          "FloraBot.Api"
         ],
-        "summary": "Xem đơn giá thuê một năm cho mỗi ô kiosk",
         "responses": {
           "200": {
             "description": "OK",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/KioskSlotPricingResponse"
+                  "$ref": "#/components/schemas/JsonArray"
                 }
               }
             }
@@ -10375,17 +10865,27 @@
         }
       }
     },
-    "/api/operations/kiosk-pricing": {
-      "put": {
+    "/api/operations/kiosks/{id}/collection": {
+      "post": {
         "tags": [
-          "KioskOps"
+          "FloraBot.Api"
         ],
-        "summary": "Operations Manager cập nhật đơn giá thuê một năm chung cho mọi ô",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/UpdateKioskSlotPricingRequest"
+                "$ref": "#/components/schemas/CollectionInput"
               }
             }
           },
@@ -10393,37 +10893,7 @@
         },
         "responses": {
           "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/KioskSlotPricingResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "409": {
-            "description": "Conflict",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
+            "description": "OK"
           }
         }
       }
@@ -10923,6 +11393,65 @@
         }
       }
     },
+    "/api/operations/kiosks/rental-inventory": {
+      "get": {
+        "tags": [
+          "KioskOnboarding"
+        ],
+        "summary": "Operations Manager xem danh sách kiosk, layout, giá thuê và khả năng cho thuê",
+        "parameters": [
+          {
+            "name": "includeArchived",
+            "in": "query",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ManagerKioskRentalInventoryResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/kiosk-rental-inventory": {
+      "get": {
+        "tags": [
+          "KioskOnboarding"
+        ],
+        "summary": "Xem kiosk Manager đã cấu hình và đang mở cho thuê",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/KioskRentalOfferResponse"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
     "/api/operations/eligible-kiosks": {
       "get": {
         "tags": [
@@ -10968,7 +11497,7 @@
         "tags": [
           "KioskOnboarding"
         ],
-        "description": "Kiosk được tạo OFFLINE. Khi bật tự cấp ESP32, yêu cầu cấp MQTT/HMAC được lưu cùng transaction; provisioning PENDING/PROVISIONING/READY/FAILED tách biệt trạng thái ONLINE. Không trả bí mật ESP32 trong response đăng ký.",
+        "description": "Manager tạo kiosk mở cho thuê bằng address, coordinates, walkInSlots, preorderSlots và annualRentalPrice; giá là giá tổng năm riêng cho kiosk. Có thể tiếp tục enroll theo applicationId trong luồng cũ. Manager tạo tủ được tự gán quyền xem cấu hình ESP32; không cần Admin phân công ban đầu. Kiosk được tạo OFFLINE; provisioning state tách biệt trạng thái ONLINE. API key chỉ trả một lần, không trả bí mật ESP32 trong response.",
         "requestBody": {
           "content": {
             "application/json": {
@@ -10994,69 +11523,6 @@
       }
     },
     "/api/operations/kiosks/{id}": {
-      "delete": {
-        "tags": [
-          "KioskOnboarding"
-        ],
-        "summary": "Lưu trữ kiosk OFFLINE đã kết thúc thuê",
-        "description": "Lưu trữ mềm: chỉ Operations Manager được thao tác khi kiosk OFFLINE, không còn Seller/lease, tồn kho, đơn hàng hoặc công việc đang chờ. Kiosk được chuyển sang DISABLED; dữ liệu, đơn hàng, thanh toán và nhật ký lịch sử được giữ nguyên. Trả 409 nếu còn điều kiện chưa hoàn tất.",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "No Content"
-          },
-          "401": {
-            "description": "Unauthorized",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Forbidden",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not Found",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Conflict",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          }
-        }
-      },
       "put": {
         "tags": [
           "KioskOnboarding"
@@ -11097,6 +11563,69 @@
           },
           "400": {
             "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "KioskOnboarding"
+        ],
+        "summary": "Lưu trữ kiosk OFFLINE đã kết thúc thuê",
+        "description": "Lưu trữ mềm: chỉ Operations Manager được thao tác khi kiosk OFFLINE, không còn Seller/lease, tồn kho, đơn hàng hoặc công việc đang chờ. Kiosk được chuyển sang DISABLED; dữ liệu, đơn hàng, thanh toán và nhật ký lịch sử được giữ nguyên. Trả 409 nếu còn điều kiện chưa hoàn tất.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -11558,7 +12087,7 @@
         }
       }
     },
-    "/api/admin/kiosk-applications/refunds": {
+    "/api/operations/kiosk-applications/refunds": {
       "get": {
         "tags": [
           "KioskOnboarding"
@@ -11580,7 +12109,7 @@
         }
       }
     },
-    "/api/admin/kiosk-applications/{id}/refund/bank-details": {
+    "/api/operations/kiosk-applications/{id}/refund/bank-details": {
       "post": {
         "tags": [
           "KioskOnboarding"
@@ -11610,7 +12139,7 @@
         }
       }
     },
-    "/api/admin/kiosk-applications/{id}/refund/evidence/upload": {
+    "/api/operations/kiosk-applications/{id}/refund/evidence/upload": {
       "post": {
         "tags": [
           "FloraBot.Api"
@@ -11743,7 +12272,7 @@
         }
       }
     },
-    "/api/admin/kiosk-applications/{id}/refund/proof/{attachmentId}": {
+    "/api/operations/kiosk-applications/{id}/refund/proof/{attachmentId}": {
       "get": {
         "tags": [
           "KioskOnboarding"
@@ -11775,7 +12304,7 @@
         }
       }
     },
-    "/api/admin/kiosk-applications/{id}/refund/approve": {
+    "/api/operations/kiosk-applications/{id}/refund/approve": {
       "post": {
         "tags": [
           "KioskOnboarding"
@@ -11798,7 +12327,7 @@
         }
       }
     },
-    "/api/admin/kiosk-applications/{id}/refund/confirm": {
+    "/api/operations/kiosk-applications/{id}/refund/confirm": {
       "post": {
         "tags": [
           "KioskOnboarding"
@@ -12416,6 +12945,86 @@
           },
           "429": {
             "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/me/kiosks/{kioskId}/slot-layout": {
+      "get": {
+        "tags": [
+          "KioskOps"
+        ],
+        "parameters": [
+          {
+            "name": "kioskId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SellerLayout"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "KioskOps"
+        ],
+        "parameters": [
+          {
+            "name": "kioskId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SwitchSlots"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "Conflict",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -13195,6 +13804,85 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/SlotMaintenanceSessionResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      }
+    },
+    "/api/me/kiosks/{kioskId}/slots/{slotId}/sensor-capabilities": {
+      "put": {
+        "tags": [
+          "KioskOps"
+        ],
+        "summary": "Bật cấu hình cảm biến cho ô tủ được phân bổ cho shop",
+        "parameters": [
+          {
+            "name": "kioskId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "slotId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateSensorCapabilityRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SlotSensorCapabilityResponse"
                 }
               }
             }
@@ -15215,7 +15903,7 @@
         "tags": [
           "Payment"
         ],
-        "summary": "Gửi thông tin xác nhận chuyển khoản hoàn tiền trực tiếp của người bán (chờ Admin duyệt)",
+        "summary": "Gửi thông tin xác nhận chuyển khoản hoàn tiền trực tiếp của người bán (chờ quản lý vận hành duyệt)",
         "parameters": [
           {
             "name": "sellerId",
@@ -15310,12 +15998,12 @@
         }
       }
     },
-    "/api/admin/refunds/{refundId}/seller-submission": {
+    "/api/operations/refunds/{refundId}/seller-submission": {
       "get": {
         "tags": [
           "Payment"
         ],
-        "summary": "Admin xem chi tiết chuyển khoản hoàn tiền trực tiếp của người bán gửi duyệt",
+        "summary": "Quản lý vận hành xem chi tiết chuyển khoản hoàn tiền trực tiếp của người bán gửi duyệt",
         "parameters": [
           {
             "name": "refundId",
@@ -15334,7 +16022,7 @@
         }
       }
     },
-    "/api/admin/refunds/{refundId}/seller-submission/reject": {
+    "/api/operations/refunds/{refundId}/seller-submission/reject": {
       "post": {
         "tags": [
           "Payment"
@@ -17581,126 +18269,6 @@
         }
       }
     },
-    "/api/admin/flows/admin_refund": {
-      "post": {
-        "tags": [
-          "Payment"
-        ],
-        "operationId": "admin_refund",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/AdminRefundRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/FlowResult"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/admin/flows/create_refund": {
-      "post": {
-        "tags": [
-          "Payment"
-        ],
-        "operationId": "create_refund",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateRefundRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/FlowResult"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/admin/flows/approve_refund": {
-      "post": {
-        "tags": [
-          "Payment"
-        ],
-        "operationId": "approve_refund",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ApproveRefundRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/FlowResult"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/admin/flows/confirm_refund": {
-      "post": {
-        "tags": [
-          "Payment"
-        ],
-        "operationId": "confirm_refund",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ConfirmRefundRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/FlowResult"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/admin/flows/reconcile_gateway": {
       "post": {
         "tags": [
@@ -17754,6 +18322,126 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/DailyReconciliationResult"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/operations/flows/admin_refund": {
+      "post": {
+        "tags": [
+          "Payment"
+        ],
+        "operationId": "admin_refund",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminRefundRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FlowResult"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/operations/flows/create_refund": {
+      "post": {
+        "tags": [
+          "Payment"
+        ],
+        "operationId": "create_refund",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateRefundRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FlowResult"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/operations/flows/approve_refund": {
+      "post": {
+        "tags": [
+          "Payment"
+        ],
+        "operationId": "approve_refund",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApproveRefundRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FlowResult"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/operations/flows/confirm_refund": {
+      "post": {
+        "tags": [
+          "Payment"
+        ],
+        "operationId": "confirm_refund",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmRefundRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FlowResult"
                 }
               }
             }
@@ -18315,349 +19003,12 @@
         }
       }
     },
-    "/api/shop/sellers/{sellerId}/reviews": {
-      "get": {
-        "tags": [
-          "Flower reviews"
-        ],
-        "parameters": [
-          {
-            "name": "sellerId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          {
-            "name": "page",
-            "in": "query",
-            "schema": {
-              "pattern": "^-?(?:0|[1-9]\\d*)$",
-              "type": [
-                "integer",
-                "string"
-              ],
-              "format": "int32"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ShopFlowerReviewPage"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad Request"
-          },
-          "404": {
-            "description": "Not Found"
-          }
-        }
-      }
-    },
-    "/api/sellers/{sellerId}/preorder-retrievals": {
-      "get": {
-        "tags": [
-          "Ordering"
-        ],
-        "summary": "Các đơn đặt trước quá hạn cần shop thu hồi hoa",
-        "parameters": [
-          {
-            "name": "sellerId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/PreorderRetrievalItem"
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/sellers/{sellerId}/preorder-retrievals/{requestId}/assignment": {
-      "post": {
-        "tags": [
-          "Ordering"
-        ],
-        "summary": "Giao việc thu hồi hoa preorder quá hạn cho nhân viên shop",
-        "parameters": [
-          {
-            "name": "sellerId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          {
-            "name": "requestId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/AssignPreorderRetrievalInput"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/StaffTaskResult"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/sellers/{sellerId}/preorder-retrievals/{requestId}/store-pickup": {
-      "post": {
-        "tags": [
-          "Ordering"
-        ],
-        "summary": "Xác nhận hoa về shop, xác nhận giao, báo hoa không đạt hoặc yêu cầu hoàn tiền",
-        "parameters": [
-          {
-            "name": "sellerId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          {
-            "name": "requestId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PreorderStorePickupInput"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PreorderStorePickupResult"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Conflict",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/operations/kiosks/rental-inventory": {
-      "get": {
-        "tags": [
-          "KioskOnboarding"
-        ],
-        "summary": "Operations Manager xem danh sách kiosk, layout, giá thuê và khả năng cho thuê",
-        "parameters": [
-          {
-            "name": "includeArchived",
-            "in": "query",
-            "schema": {
-              "type": "boolean",
-              "default": false
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/ManagerKioskRentalInventoryResponse"
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/member/kiosk-applications/{id}/refund/bank-details": {
-      "post": {
-        "tags": [
-          "KioskOnboarding"
-        ],
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/SubmitKioskRefundDetailsRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "204": {
-            "description": "No Content"
-          }
-        }
-      }
-    },
-    "/api/me/kiosks/{kioskId}/slot-layout": {
-      "get": {
-        "tags": [
-          "KioskOps"
-        ],
-        "parameters": [
-          {
-            "name": "kioskId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SellerLayout"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Forbidden"
-          }
-        }
-      },
-      "post": {
-        "tags": [
-          "KioskOps"
-        ],
-        "parameters": [
-          {
-            "name": "kioskId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/SwitchSlots"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "204": {
-            "description": "No Content"
-          },
-          "400": {
-            "description": "Bad Request"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "409": {
-            "description": "Conflict",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/kiosk-rentals": {
       "get": {
         "tags": [
           "KioskOnboarding"
         ],
+        "description": "Each unit includes managedByMe, true only when the current Operations Manager is assigned to that kiosk. Inventory visibility remains unchanged; use managedByMe to show ESP32 configuration actions.",
         "responses": {
           "200": {
             "description": "OK",
@@ -18675,6 +19026,7 @@
         "tags": [
           "KioskOnboarding"
         ],
+        "description": "When action=add, the response contains id (the final kiosk, for compatibility) and ids (every created kiosk). Each is assigned to the creating Operations Manager and queued for MQTT provisioning when enabled, in the same transaction. The assigned Manager can use the existing ESP32 configuration endpoints; downloading still requires reauthentication and completed MQTT provisioning.",
         "requestBody": {
           "content": {
             "application/json": {
@@ -18687,7 +19039,14 @@
         },
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RentalActionResponse"
+                }
+              }
+            }
           },
           "409": {
             "description": "Conflict",
@@ -19491,6 +19850,12 @@
           "createdAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "destinationIssue": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         },
         "additionalProperties": false
@@ -19607,7 +19972,8 @@
           "refund",
           "bankStatus",
           "canApprove",
-          "canAccessBank"
+          "canAccessBank",
+          "canReviewSellerTransfer"
         ],
         "type": "object",
         "properties": {
@@ -19621,6 +19987,9 @@
             "type": "boolean"
           },
           "canAccessBank": {
+            "type": "boolean"
+          },
+          "canReviewSellerTransfer": {
             "type": "boolean"
           }
         },
@@ -20565,6 +20934,28 @@
         },
         "additionalProperties": false
       },
+      "AssignPreorderRetrievalInput": {
+        "required": [
+          "id",
+          "assigneeId",
+          "instructions"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "assigneeId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "instructions": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
       "AssignQualityTask": {
         "required": [
           "version",
@@ -20849,30 +21240,6 @@
               "null",
               "string"
             ]
-          },
-          "bankName": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
-          "bankHolder": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
-          "bankAccountNumber": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
-          "contactPhone": {
-            "type": [
-              "null",
-              "string"
-            ]
           }
         },
         "additionalProperties": false
@@ -21032,6 +21399,22 @@
         },
         "additionalProperties": false
       },
+      "CollectionInput": {
+        "required": [
+          "reason",
+          "extend"
+        ],
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string"
+          },
+          "extend": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
       "CompleteKioskTerminationRequest": {
         "required": [
           "notes",
@@ -21173,91 +21556,31 @@
       },
       "CreateAdditionalKioskApplicationRequest": {
         "required": [
-          "packageId",
-          "installationAddress",
-          "latitude",
-          "longitude"
+          "kioskId"
         ],
         "type": "object",
         "properties": {
-          "packageId": {
-            "type": [
-              "null",
-              "string"
-            ],
+          "kioskId": {
+            "type": "string",
             "format": "uuid"
-          },
-          "installationAddress": {
-            "type": "string"
-          },
-          "latitude": {
-            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
-            "type": [
-              "null",
-              "number",
-              "string"
-            ],
-            "format": "double"
-          },
-          "longitude": {
-            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
-            "type": [
-              "null",
-              "number",
-              "string"
-            ],
-            "format": "double"
-          },
-          "walkInSlots": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "null",
-              "integer",
-              "string"
-            ],
-            "format": "int32"
-          },
-          "preorderSlots": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "null",
-              "integer",
-              "string"
-            ],
-            "format": "int32"
-          },
-          "pricingVersion": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "null",
-              "integer",
-              "string"
-            ],
-            "format": "int32"
           }
         },
         "additionalProperties": false
       },
       "CreateKioskApplicationRequest": {
         "required": [
-          "packageId",
+          "kioskId",
           "shopName",
           "phone",
           "contactEmail",
-          "installationAddress",
-          "latitude",
-          "longitude",
           "bankName",
           "bankHolder",
           "bankAccountNumber"
         ],
         "type": "object",
         "properties": {
-          "packageId": {
-            "type": [
-              "null",
-              "string"
-            ],
+          "kioskId": {
+            "type": "string",
             "format": "uuid"
           },
           "shopName": {
@@ -21269,27 +21592,6 @@
           "contactEmail": {
             "type": "string"
           },
-          "installationAddress": {
-            "type": "string"
-          },
-          "latitude": {
-            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
-            "type": [
-              "null",
-              "number",
-              "string"
-            ],
-            "format": "double"
-          },
-          "longitude": {
-            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
-            "type": [
-              "null",
-              "number",
-              "string"
-            ],
-            "format": "double"
-          },
           "bankName": {
             "type": "string"
           },
@@ -21298,33 +21600,6 @@
           },
           "bankAccountNumber": {
             "type": "string"
-          },
-          "walkInSlots": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "null",
-              "integer",
-              "string"
-            ],
-            "format": "int32"
-          },
-          "preorderSlots": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "null",
-              "integer",
-              "string"
-            ],
-            "format": "int32"
-          },
-          "pricingVersion": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "null",
-              "integer",
-              "string"
-            ],
-            "format": "int32"
           }
         },
         "additionalProperties": false
@@ -22178,6 +22453,57 @@
               "string"
             ],
             "format": "uuid"
+          },
+          "address": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "latitude": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "longitude": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "walkInSlots": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "preorderSlots": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "annualRentalPrice": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int64"
           }
         },
         "additionalProperties": false
@@ -22251,6 +22577,15 @@
                 "$ref": "#/components/schemas/Esp32ProvisioningStatus"
               }
             ]
+          },
+          "annualRentalPrice": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int64"
           }
         },
         "additionalProperties": false
@@ -23286,7 +23621,13 @@
         },
         "additionalProperties": false
       },
-      "JsonElement": {},
+      "JsonArray": {
+        "type": "array"
+      },
+      "JsonElement": { },
+      "JsonObject": {
+        "type": "object"
+      },
       "KioskAccessoryResponse": {
         "required": [
           "id",
@@ -23720,7 +24061,7 @@
               "format": "uuid"
             }
           },
-          "p_accessories": {},
+          "p_accessories": { },
           "p_points": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
@@ -24184,6 +24525,95 @@
         },
         "additionalProperties": false
       },
+      "KioskRentalOfferResponse": {
+        "required": [
+          "id",
+          "code",
+          "name",
+          "address",
+          "region",
+          "status",
+          "totalSlots",
+          "walkInSlots",
+          "preorderSlots",
+          "annualRentalPrice",
+          "latitude",
+          "longitude"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "address": {
+            "type": "string"
+          },
+          "region": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "totalSlots": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "walkInSlots": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "preorderSlots": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "annualRentalPrice": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "latitude": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "longitude": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          }
+        },
+        "additionalProperties": false
+      },
       "KioskSalesSummary": {
         "required": [
           "kioskId",
@@ -24219,72 +24649,6 @@
               "string"
             ],
             "format": "int32"
-          }
-        },
-        "additionalProperties": false
-      },
-      "KioskSlotPricingResponse": {
-        "required": [
-          "annualSlotPrice",
-          "version",
-          "configured",
-          "updatedAt"
-        ],
-        "type": "object",
-        "properties": {
-          "annualSlotPrice": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "null",
-              "integer",
-              "string"
-            ],
-            "format": "int64"
-          },
-          "version": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "format": "int32"
-          },
-          "configured": {
-            "type": "boolean"
-          },
-          "updatedAt": {
-            "type": [
-              "null",
-              "string"
-            ],
-            "format": "date-time"
-          },
-          "termMonths": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "format": "int32",
-            "default": 12
-          },
-          "minSlots": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "format": "int32",
-            "default": 1
-          },
-          "maxSlots": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "format": "int32",
-            "default": 50
           }
         },
         "additionalProperties": false
@@ -24737,6 +25101,115 @@
           "expiresAt": {
             "type": "string",
             "format": "date-time"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ManagerKioskRentalInventoryResponse": {
+        "required": [
+          "id",
+          "code",
+          "name",
+          "address",
+          "region",
+          "status",
+          "totalSlots",
+          "walkInSlots",
+          "preorderSlots",
+          "annualRentalPrice",
+          "availableForRent",
+          "latitude",
+          "longitude",
+          "canEdit",
+          "rentalStatus",
+          "shopName"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "address": {
+            "type": "string"
+          },
+          "region": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "totalSlots": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "walkInSlots": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "preorderSlots": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "annualRentalPrice": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "availableForRent": {
+            "type": "boolean"
+          },
+          "latitude": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "longitude": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "canEdit": {
+            "type": "boolean"
+          },
+          "rentalStatus": {
+            "type": "string"
+          },
+          "shopName": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         },
         "additionalProperties": false
@@ -25764,6 +26237,174 @@
         },
         "additionalProperties": false
       },
+      "PreorderRetrievalItem": {
+        "required": [
+          "requestId",
+          "orderId",
+          "orderCode",
+          "productName",
+          "kioskName",
+          "slotCode",
+          "customerName",
+          "state",
+          "taskId",
+          "assigneeId",
+          "assigneeName",
+          "createdAt",
+          "kioskId",
+          "slotId",
+          "bouquetId",
+          "selfSessionId",
+          "shopAddress",
+          "storePickupBefore",
+          "reviewReason"
+        ],
+        "type": "object",
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "orderId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "orderCode": {
+            "type": "string"
+          },
+          "productName": {
+            "type": "string"
+          },
+          "kioskName": {
+            "type": "string"
+          },
+          "slotCode": {
+            "type": "string"
+          },
+          "customerName": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "taskId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "assigneeId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "assigneeName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "kioskId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "slotId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "bouquetId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "selfSessionId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "shopAddress": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "storePickupBefore": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "reviewReason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "PreorderStorePickupInput": {
+        "required": [
+          "action",
+          "address",
+          "hours",
+          "code",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string"
+          },
+          "address": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "hours": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "code": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "PreorderStorePickupResult": {
+        "required": [
+          "orderId"
+        ],
+        "type": "object",
+        "properties": {
+          "orderId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "additionalProperties": false
+      },
       "ProblemDetails": {
         "type": "object",
         "properties": {
@@ -26721,6 +27362,18 @@
         },
         "additionalProperties": false
       },
+      "ReceiptPickupRequest": {
+        "required": [
+          "trackingToken"
+        ],
+        "type": "object",
+        "properties": {
+          "trackingToken": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
       "ReceiptRefundSummary": {
         "required": [
           "pendingAmount",
@@ -26909,7 +27562,7 @@
             "type": "string",
             "format": "date"
           },
-          "p_statement": {}
+          "p_statement": { }
         },
         "additionalProperties": false
       },
@@ -27211,6 +27864,29 @@
               "null",
               "string"
             ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "RentalActionResponse": {
+        "required": [
+          "id"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ids": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
           }
         },
         "additionalProperties": false
@@ -28289,6 +28965,85 @@
         },
         "additionalProperties": false
       },
+      "SellerLayout": {
+        "required": [
+          "revision",
+          "blocked",
+          "waiting",
+          "otherPreorder",
+          "slots"
+        ],
+        "type": "object",
+        "properties": {
+          "revision": {
+            "type": "string"
+          },
+          "blocked": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "waiting": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "otherPreorder": {
+            "type": "boolean"
+          },
+          "slots": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SellerLayoutSlot"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "SellerLayoutSlot": {
+        "required": [
+          "id",
+          "code",
+          "zone",
+          "version",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "zone": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "version": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
       "SellerLoyaltySettingsResponse": {
         "required": [
           "sellerId",
@@ -28485,7 +29240,7 @@
               "string"
             ]
           },
-          "receiverSnapshotMasked": {},
+          "receiverSnapshotMasked": { },
           "paidAt": {
             "type": [
               "null",
@@ -29159,17 +29914,16 @@
             "type": "boolean",
             "default": false
           },
+          "manualRetryEnabled": {
+            "type": "boolean",
+            "default": false
+          },
           "faultReportedAt": {
             "type": [
               "null",
               "string"
             ],
-            "format": "date-time",
-            "default": null
-          },
-          "manualRetryEnabled": {
-            "type": "boolean",
-            "default": false
+            "format": "date-time"
           }
         },
         "additionalProperties": false
@@ -29689,26 +30443,6 @@
         },
         "additionalProperties": false
       },
-      "SetSellerBankRequest": {
-        "required": [
-          "p_bank",
-          "p_account_enc",
-          "p_holder"
-        ],
-        "type": "object",
-        "properties": {
-          "p_bank": {
-            "type": "string"
-          },
-          "p_account_enc": {
-            "type": "string"
-          },
-          "p_holder": {
-            "type": "string"
-          }
-        },
-        "additionalProperties": false
-      },
       "SetSellerStatusRequest": {
         "required": [
           "p_seller",
@@ -29734,6 +30468,116 @@
         "properties": {
           "p_tone": {
             "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ShopFlowerReview": {
+        "required": [
+          "id",
+          "productId",
+          "productName",
+          "stars",
+          "comment",
+          "photoUrl",
+          "createdAt",
+          "reviewerName"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "productId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "productName": {
+            "type": "string"
+          },
+          "stars": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int16"
+          },
+          "comment": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "photoUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reviewerName": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ShopFlowerReviewPage": {
+        "required": [
+          "sellerId",
+          "shopName",
+          "shopAverage",
+          "shopCount",
+          "items",
+          "page",
+          "hasMore"
+        ],
+        "type": "object",
+        "properties": {
+          "sellerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "shopName": {
+            "type": "string"
+          },
+          "shopAverage": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "shopCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShopFlowerReview"
+            }
+          },
+          "page": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "hasMore": {
+            "type": "boolean"
           }
         },
         "additionalProperties": false
@@ -30293,7 +31137,11 @@
           "instructions",
           "status",
           "sessionStage",
-          "sessionSubstate"
+          "sessionSubstate",
+          "currentFlowerName",
+          "currentFlowerPhoto",
+          "targetFlowerName",
+          "targetFlowerPhoto"
         ],
         "type": "object",
         "properties": {
@@ -30342,6 +31190,30 @@
             ]
           },
           "sessionSubstate": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "currentFlowerName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "currentFlowerPhoto": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "targetFlowerName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "targetFlowerPhoto": {
             "type": [
               "null",
               "string"
@@ -31144,6 +32016,30 @@
         },
         "additionalProperties": false
       },
+      "SwitchSlots": {
+        "required": [
+          "slotIds",
+          "zone",
+          "revision"
+        ],
+        "type": "object",
+        "properties": {
+          "slotIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "zone": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
       "TechnicalRepairApproval": {
         "required": [
           "expiresAt"
@@ -31603,14 +32499,133 @@
         },
         "additionalProperties": false
       },
-      "UpdateKioskSlotPricingRequest": {
+      "UpdateManagerKioskRequest": {
         "required": [
-          "annualSlotPrice",
-          "expectedVersion"
+          "name",
+          "address",
+          "region",
+          "latitude",
+          "longitude",
+          "walkInSlots",
+          "preorderSlots",
+          "annualRentalPrice"
         ],
         "type": "object",
         "properties": {
-          "annualSlotPrice": {
+          "name": {
+            "type": "string"
+          },
+          "address": {
+            "type": "string"
+          },
+          "region": {
+            "type": "string"
+          },
+          "latitude": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "longitude": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "walkInSlots": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "preorderSlots": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "annualRentalPrice": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          }
+        },
+        "additionalProperties": false
+      },
+      "UpdateManagerKioskResponse": {
+        "required": [
+          "id",
+          "code",
+          "name",
+          "address",
+          "region",
+          "status",
+          "totalSlots",
+          "walkInSlots",
+          "preorderSlots",
+          "annualRentalPrice",
+          "latitude",
+          "longitude",
+          "updatedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "address": {
+            "type": "string"
+          },
+          "region": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "totalSlots": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "walkInSlots": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "preorderSlots": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "annualRentalPrice": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
               "integer",
@@ -31618,13 +32633,27 @@
             ],
             "format": "int64"
           },
-          "expectedVersion": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
+          "latitude": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
             "type": [
-              "integer",
+              "null",
+              "number",
               "string"
             ],
-            "format": "int32"
+            "format": "double"
+          },
+          "longitude": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
           }
         },
         "additionalProperties": false
@@ -32789,704 +33818,6 @@
           }
         },
         "additionalProperties": false
-      },
-      "ShopFlowerReview": {
-        "required": [
-          "id",
-          "productId",
-          "productName",
-          "stars",
-          "comment",
-          "photoUrl",
-          "createdAt",
-          "reviewerName"
-        ],
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "productId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "productName": {
-            "type": "string"
-          },
-          "stars": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "format": "int16"
-          },
-          "comment": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
-          "photoUrl": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "reviewerName": {
-            "type": "string"
-          }
-        },
-        "additionalProperties": false
-      },
-      "ShopFlowerReviewPage": {
-        "required": [
-          "sellerId",
-          "shopName",
-          "shopAverage",
-          "shopCount",
-          "items",
-          "page",
-          "hasMore"
-        ],
-        "type": "object",
-        "properties": {
-          "sellerId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "shopName": {
-            "type": "string"
-          },
-          "shopAverage": {
-            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
-            "type": [
-              "null",
-              "number",
-              "string"
-            ],
-            "format": "double"
-          },
-          "shopCount": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "format": "int64"
-          },
-          "items": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ShopFlowerReview"
-            }
-          },
-          "page": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "format": "int32"
-          },
-          "hasMore": {
-            "type": "boolean"
-          }
-        },
-        "additionalProperties": false
-      },
-      "AssignPreorderRetrievalInput": {
-        "required": [
-          "id",
-          "assigneeId",
-          "instructions"
-        ],
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "assigneeId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "instructions": {
-            "type": "string"
-          }
-        },
-        "additionalProperties": false
-      },
-      "PreorderRetrievalItem": {
-        "required": [
-          "requestId",
-          "orderId",
-          "orderCode",
-          "productName",
-          "kioskName",
-          "slotCode",
-          "customerName",
-          "state",
-          "taskId",
-          "assigneeId",
-          "assigneeName",
-          "createdAt",
-          "kioskId",
-          "slotId",
-          "bouquetId",
-          "selfSessionId",
-          "shopAddress",
-          "storePickupBefore",
-          "reviewReason"
-        ],
-        "type": "object",
-        "properties": {
-          "requestId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "orderId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "orderCode": {
-            "type": "string"
-          },
-          "productName": {
-            "type": "string"
-          },
-          "kioskName": {
-            "type": "string"
-          },
-          "slotCode": {
-            "type": "string"
-          },
-          "customerName": {
-            "type": "string"
-          },
-          "state": {
-            "type": "string"
-          },
-          "taskId": {
-            "type": [
-              "null",
-              "string"
-            ],
-            "format": "uuid"
-          },
-          "assigneeId": {
-            "type": [
-              "null",
-              "string"
-            ],
-            "format": "uuid"
-          },
-          "assigneeName": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "kioskId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "slotId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "bouquetId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "selfSessionId": {
-            "type": [
-              "null",
-              "string"
-            ],
-            "format": "uuid"
-          },
-          "shopAddress": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
-          "storePickupBefore": {
-            "type": [
-              "null",
-              "string"
-            ],
-            "format": "date-time"
-          },
-          "reviewReason": {
-            "type": [
-              "null",
-              "string"
-            ]
-          }
-        },
-        "additionalProperties": false
-      },
-      "PreorderStorePickupInput": {
-        "required": [
-          "action",
-          "address",
-          "hours",
-          "code",
-          "reason"
-        ],
-        "type": "object",
-        "properties": {
-          "action": {
-            "type": "string"
-          },
-          "address": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
-          "hours": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
-          "code": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
-          "reason": {
-            "type": [
-              "null",
-              "string"
-            ]
-          }
-        },
-        "additionalProperties": false
-      },
-      "PreorderStorePickupResult": {
-        "required": [
-          "orderId"
-        ],
-        "type": "object",
-        "properties": {
-          "orderId": {
-            "type": "string",
-            "format": "uuid"
-          }
-        },
-        "additionalProperties": false
-      },
-      "ManagerKioskRentalInventoryResponse": {
-        "required": [
-          "id",
-          "code",
-          "name",
-          "address",
-          "region",
-          "status",
-          "totalSlots",
-          "walkInSlots",
-          "preorderSlots",
-          "annualRentalPrice",
-          "availableForRent",
-          "latitude",
-          "longitude",
-          "canEdit",
-          "rentalStatus",
-          "shopName"
-        ],
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "code": {
-            "type": "string"
-          },
-          "name": {
-            "type": "string"
-          },
-          "address": {
-            "type": "string"
-          },
-          "region": {
-            "type": "string"
-          },
-          "status": {
-            "type": "string"
-          },
-          "totalSlots": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "format": "int32"
-          },
-          "walkInSlots": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "format": "int32"
-          },
-          "preorderSlots": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "format": "int32"
-          },
-          "annualRentalPrice": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "null",
-              "integer",
-              "string"
-            ],
-            "format": "int64"
-          },
-          "availableForRent": {
-            "type": "boolean"
-          },
-          "latitude": {
-            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
-            "type": [
-              "null",
-              "number",
-              "string"
-            ],
-            "format": "double"
-          },
-          "longitude": {
-            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
-            "type": [
-              "null",
-              "number",
-              "string"
-            ],
-            "format": "double"
-          },
-          "canEdit": {
-            "type": "boolean"
-          },
-          "rentalStatus": {
-            "type": "string"
-          },
-          "shopName": {
-            "type": [
-              "null",
-              "string"
-            ]
-          }
-        },
-        "additionalProperties": false
-      },
-      "UpdateManagerKioskRequest": {
-        "required": [
-          "name",
-          "address",
-          "region",
-          "latitude",
-          "longitude",
-          "walkInSlots",
-          "preorderSlots",
-          "annualRentalPrice"
-        ],
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string"
-          },
-          "address": {
-            "type": "string"
-          },
-          "region": {
-            "type": "string"
-          },
-          "latitude": {
-            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
-            "type": [
-              "number",
-              "string"
-            ],
-            "format": "double"
-          },
-          "longitude": {
-            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
-            "type": [
-              "number",
-              "string"
-            ],
-            "format": "double"
-          },
-          "walkInSlots": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "format": "int32"
-          },
-          "preorderSlots": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "format": "int32"
-          },
-          "annualRentalPrice": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "format": "int64"
-          }
-        },
-        "additionalProperties": false
-      },
-      "UpdateManagerKioskResponse": {
-        "required": [
-          "id",
-          "code",
-          "name",
-          "address",
-          "region",
-          "status",
-          "totalSlots",
-          "walkInSlots",
-          "preorderSlots",
-          "annualRentalPrice",
-          "latitude",
-          "longitude",
-          "updatedAt"
-        ],
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "code": {
-            "type": "string"
-          },
-          "name": {
-            "type": "string"
-          },
-          "address": {
-            "type": "string"
-          },
-          "region": {
-            "type": "string"
-          },
-          "status": {
-            "type": "string"
-          },
-          "totalSlots": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "format": "int32"
-          },
-          "walkInSlots": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "format": "int32"
-          },
-          "preorderSlots": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "format": "int32"
-          },
-          "annualRentalPrice": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "format": "int64"
-          },
-          "latitude": {
-            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
-            "type": [
-              "null",
-              "number",
-              "string"
-            ],
-            "format": "double"
-          },
-          "longitude": {
-            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
-            "type": [
-              "null",
-              "number",
-              "string"
-            ],
-            "format": "double"
-          },
-          "updatedAt": {
-            "type": "string",
-            "format": "date-time"
-          }
-        },
-        "additionalProperties": false
-      },
-      "SubmitKioskRefundDetailsRequest": {
-        "required": [
-          "bankName",
-          "bankHolder",
-          "bankAccountNumber",
-          "contactPhone"
-        ],
-        "type": "object",
-        "properties": {
-          "bankName": {
-            "type": "string"
-          },
-          "bankHolder": {
-            "type": "string"
-          },
-          "bankAccountNumber": {
-            "type": "string"
-          },
-          "contactPhone": {
-            "type": "string"
-          }
-        },
-        "additionalProperties": false
-      },
-      "SellerLayoutSlot": {
-        "required": [
-          "id",
-          "code",
-          "zone",
-          "version",
-          "reason"
-        ],
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "code": {
-            "type": "string"
-          },
-          "zone": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
-          "version": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "format": "int64"
-          },
-          "reason": {
-            "type": [
-              "null",
-              "string"
-            ]
-          }
-        },
-        "additionalProperties": false
-      },
-      "SellerLayout": {
-        "required": [
-          "revision",
-          "blocked",
-          "waiting",
-          "otherPreorder",
-          "slots"
-        ],
-        "type": "object",
-        "properties": {
-          "revision": {
-            "type": "string"
-          },
-          "blocked": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
-          "waiting": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "format": "int32"
-          },
-          "otherPreorder": {
-            "type": "boolean"
-          },
-          "slots": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/SellerLayoutSlot"
-            }
-          }
-        },
-        "additionalProperties": false
-      },
-      "SwitchSlots": {
-        "required": [
-          "slotIds",
-          "zone",
-          "revision"
-        ],
-        "type": "object",
-        "properties": {
-          "slotIds": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          "zone": {
-            "type": "string"
-          },
-          "revision": {
-            "type": "string"
-          }
-        },
-        "additionalProperties": false
-      },
-      "JsonObject": {
-        "type": "object"
       }
     }
   },
@@ -33511,6 +33842,9 @@
     },
     {
       "name": "Seller Staff Chat"
+    },
+    {
+      "name": "Flower reviews"
     },
     {
       "name": "Catalog"
@@ -33568,9 +33902,6 @@
     },
     {
       "name": "MobileAuth"
-    },
-    {
-      "name": "Flower reviews"
     },
     {
       "name": "Admin reports"

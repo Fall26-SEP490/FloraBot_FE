@@ -137,94 +137,112 @@ for (const { width, role } of [
   });
 }
 
-test('Manager confirms a suggested installation address and snapshots the current whole-kiosk fee', async ({
-  page,
-}) => {
-  let body: Record<string, unknown> | undefined;
-  page.on('dialog', (d) => d.accept());
-  await page.route('**/api/**', (r) => {
-    const path = new URL(r.request().url()).pathname;
-    if (path === '/api/auth/me')
-      return r.fulfill({ json: { id: 'manager', name: 'Manager', role: 'OPERATIONS_MANAGER' } });
-    if (path === '/api/operations/kiosk-applications')
-      return r.fulfill({ json: { items: [], page: 1, hasMore: false } });
-    if (path === '/api/kiosk-rentals') {
-      if (r.request().method() === 'POST') {
-        body = r.request().postDataJSON();
-        return r.fulfill({ json: { id: 'request-1' } });
-      }
-      return r.fulfill({
-        json: {
-          configured: true,
-          types: [
-            { id: 'type-1', name: 'Tủ 4 ô', slots: 4, fee: 1200000, available: 1, enabled: true },
-          ],
-          units: [{ id: 'unit-1', typeId: 'type-1', code: 'K-01', state: 'STOCK' }],
-          requests: [
-            {
-              id: 'request-1',
-              typeId: 'type-1',
-              typeName: 'Tủ 4 ô',
-              state: 'WAITING',
-              address: 'Địa chỉ mong muốn',
-              phone: '0901234567',
-              walk: 2,
-              shop: 'Hoa An',
+for (const mapped of [true, false]) {
+  test(
+    'Manager confirms a suggested installation address and snapshots the current whole-kiosk fee ' +
+      String(mapped),
+    async ({ page }) => {
+      let body: Record<string, unknown> | undefined;
+      page.on('dialog', (d) => d.accept());
+      await page.route('**/api/**', (r) => {
+        const path = new URL(r.request().url()).pathname;
+        if (path === '/api/auth/me')
+          return r.fulfill({
+            json: { id: 'manager', name: 'Manager', role: 'OPERATIONS_MANAGER' },
+          });
+        if (path === '/api/operations/kiosk-applications')
+          return r.fulfill({ json: { items: [], page: 1, hasMore: false } });
+        if (path === '/api/kiosk-rentals') {
+          if (r.request().method() === 'POST') {
+            body = r.request().postDataJSON();
+            return r.fulfill({ json: { id: 'request-1' } });
+          }
+          return r.fulfill({
+            json: {
+              configured: true,
+              types: [
+                {
+                  id: 'type-1',
+                  name: 'Tủ 4 ô',
+                  slots: 4,
+                  fee: 1200000,
+                  available: 1,
+                  enabled: true,
+                },
+              ],
+              units: [{ id: 'unit-1', typeId: 'type-1', code: 'K-01', state: 'STOCK' }],
+              requests: [
+                {
+                  id: 'request-1',
+                  typeId: 'type-1',
+                  typeName: 'Tủ 4 ô',
+                  state: 'WAITING',
+                  address: 'Địa chỉ mong muốn',
+                  ...(mapped ? { lat: 10.78, lng: 106.69, region: 'HCM' } : {}),
+                  phone: '0901234567',
+                  walk: 2,
+                  shop: 'Hoa An',
+                },
+              ],
             },
-          ],
-        },
+          });
+        }
+        return r.fulfill({ json: [] });
       });
-    }
-    return r.fulfill({ json: [] });
-  });
-  await page.route(/rsapi\.goong\.io\/Place\/AutoComplete/, (r) =>
-    r.fulfill({
-      json: {
-        status: 'OK',
-        predictions: [{ place_id: 'p', description: '12 Nguyễn Huệ, Hồ Chí Minh' }],
-      },
-    }),
+      await page.route(/rsapi\.goong\.io\/Place\/AutoComplete/, (r) =>
+        r.fulfill({
+          json: {
+            status: 'OK',
+            predictions: [{ place_id: 'p', description: '12 Nguyễn Huệ, Hồ Chí Minh' }],
+          },
+        }),
+      );
+      await page.route(/rsapi\.goong\.io\/Place\/Detail/, (r) =>
+        r.fulfill({
+          json: {
+            status: 'OK',
+            result: {
+              formatted_address: '12 Nguyễn Huệ, Hồ Chí Minh',
+              geometry: { location: { lat: 10.78, lng: 106.69 } },
+            },
+          },
+        }),
+      );
+      await page.goto('/operations/installations');
+      await page.getByRole('button', { name: 'Yêu cầu thuê (1)' }).click();
+      const board = page.locator('.rent-board');
+      await board.getByText('Duyệt và cấp tủ', { exact: true }).click();
+      await board.getByLabel('Tủ trong kho').selectOption('unit-1');
+      const approve = board.getByRole('button', { name: 'Duyệt · 1.200.000 đ / năm' });
+      if (mapped) {
+        await expect(approve).toBeEnabled();
+      } else {
+        await expect(approve).toBeDisabled();
+        const address = board.getByRole('combobox', { name: 'Địa chỉ kiosk' });
+        await address.fill('Nguyễn Huệ');
+        await board.getByRole('option', { name: '12 Nguyễn Huệ, Hồ Chí Minh' }).click();
+        await expect(approve).toBeEnabled();
+        await address.fill('Địa chỉ khác');
+        await expect(approve).toBeDisabled();
+        await board.getByRole('option', { name: '12 Nguyễn Huệ, Hồ Chí Minh' }).click();
+      }
+      await approve.click();
+      await expect
+        .poll(() => body)
+        .toMatchObject({
+          action: 'approve',
+          id: 'request-1',
+          unit: 'unit-1',
+          fee: 1200000,
+          address: mapped ? 'Địa chỉ mong muốn' : '12 Nguyễn Huệ, Hồ Chí Minh',
+          lat: '10.78',
+          lng: '106.69',
+          region: 'HCM',
+        });
+      await expect(board.getByLabel(/Vĩ độ|Kinh độ/)).toHaveCount(0);
+    },
   );
-  await page.route(/rsapi\.goong\.io\/Place\/Detail/, (r) =>
-    r.fulfill({
-      json: {
-        status: 'OK',
-        result: {
-          formatted_address: '12 Nguyễn Huệ, Hồ Chí Minh',
-          geometry: { location: { lat: 10.78, lng: 106.69 } },
-        },
-      },
-    }),
-  );
-  await page.goto('/operations/installations');
-  await page.getByRole('button', { name: 'Yêu cầu thuê (1)' }).click();
-  const board = page.locator('.rent-board');
-  await board.getByText('Duyệt và cấp tủ', { exact: true }).click();
-  await board.getByLabel('Tủ trong kho').selectOption('unit-1');
-  const approve = board.getByRole('button', { name: 'Duyệt · 1.200.000 đ / năm' });
-  await expect(approve).toBeDisabled();
-  const address = board.getByRole('combobox', { name: 'Địa chỉ kiosk' });
-  await address.fill('Nguyễn Huệ');
-  await board.getByRole('option', { name: '12 Nguyễn Huệ, Hồ Chí Minh' }).click();
-  await expect(approve).toBeEnabled();
-  await address.fill('Địa chỉ khác');
-  await expect(approve).toBeDisabled();
-  await board.getByRole('option', { name: '12 Nguyễn Huệ, Hồ Chí Minh' }).click();
-  await approve.click();
-  await expect
-    .poll(() => body)
-    .toMatchObject({
-      action: 'approve',
-      id: 'request-1',
-      unit: 'unit-1',
-      fee: 1200000,
-      address: '12 Nguyễn Huệ, Hồ Chí Minh',
-      lat: '10.78',
-      lng: '106.69',
-      region: 'HCM',
-    });
-  await expect(board.getByLabel(/Vĩ độ|Kinh độ/)).toHaveCount(0);
-});
+}
 
 for (const width of [390, 1440]) {
   test('Manager creates stock through the familiar modal at ' + width, async ({ page }) => {

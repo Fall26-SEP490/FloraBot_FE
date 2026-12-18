@@ -14,7 +14,7 @@ export function RentalAddressPicker({
   onChange,
 }: {
   address: string;
-  onChange: (value: string) => void;
+  onChange: (value: string, pin?: { latitude: number; longitude: number } | null) => void;
 }) {
   const [mapOpen, setMapOpen] = useState(false);
   const [pin, setPin] = useState<{ latitude: number; longitude: number } | null>(null);
@@ -28,7 +28,7 @@ export function RentalAddressPicker({
     request.current?.abort();
     setLookup('idle');
     setPin(point);
-    onChange(value);
+    onChange(value, point);
   }
 
   async function selectPin(latitude: number, longitude: number) {
@@ -43,7 +43,7 @@ export function RentalAddressPicker({
       const value = await fetchGoongAddressAtPoint(latitude, longitude, controller.signal);
       if (controller.signal.aborted) return;
       if (value.length > 200) throw new Error('Địa chỉ vượt quá 200 ký tự.');
-      onChange(value);
+      onChange(value, { latitude, longitude });
       setLookup('idle');
     } catch {
       if (!controller.signal.aborted) setLookup('error');

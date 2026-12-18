@@ -15,7 +15,6 @@ export type KioskApplicationStatus =
   | 'REFUNDED';
 
 // Generated OpenAPI Schemas (25 DTOs)
-export type KioskSlotPricingResponse = components['schemas']['KioskSlotPricingResponse'];
 
 export interface CreateKioskApplicationRequest {
   kioskId: string;

@@ -72,7 +72,10 @@ export default function RentalBoard({
         setNotice('Hãy nhập lý do từ chối.');
         return;
       }
-      if (selectedAction === 'approve' && (!fields.lat || !fields.lng)) return;
+      if (['request', 'approve'].includes(selectedAction) && (!fields.lat || !fields.lng)) {
+        setNotice('Chọn địa chỉ từ danh sách gợi ý để xác nhận vị trí.');
+        return;
+      }
       if (
         ['approve', 'RETIRED', 'cancel', 'STOCK', 'add', 'REPAIR', 'reject', 'type'].includes(
           action,
@@ -273,7 +276,13 @@ export default function RentalBoard({
                             ))}
                           </select>
                         </label>
-                        <RentalApprovalLocation address={r.address} fee={t.fee} />
+                        <RentalApprovalLocation
+                          address={r.address}
+                          lat={r.lat}
+                          lng={r.lng}
+                          region={r.region}
+                          fee={t.fee}
+                        />
                       </form>
                     ) : (
                       <p>
@@ -521,10 +530,7 @@ export default function RentalBoard({
                           Tên tủ mong muốn
                           <input name="name" minLength={2} placeholder={p.name} />
                         </label>
-                        <label>
-                          Địa chỉ muốn lắp
-                          <input name="address" required maxLength={200} />
-                        </label>
+                        <RentalApprovalLocation />
                         <label>
                           Điện thoại
                           <input name="phone" type="tel" pattern="0[35789][0-9]{8}" required />

@@ -99,6 +99,7 @@ const AccountManagement = dynamic(() => import('../../account-management/Account
   loading: () => <WorkspaceSectionSkeleton />,
 });
 
+import { LeaseNotices } from '../../kiosk-management/LeaseNotices';
 function SubscriptionBanner({ session, section }: { session: Session; section?: string }) {
   const { t } = useTranslation();
   const [now, setNow] = useState(() => Date.now());
@@ -257,6 +258,9 @@ export default function SellerWorkspace({ section = 'overview' }: { section?: st
             </nav>
           )}
           <SubscriptionBanner session={session.data} section={section} />
+          {['overview', 'terminations', 'subscriptions'].includes(section ?? '') && (
+            <LeaseNotices scope={session.data.sellerId ?? session.data.id} />
+          )}
           {section === 'overview' && <DashboardOverview session={session.data} />}
           {section === 'complaints' && session.data.sellerId && (
             <QualityComplaintQueue sellerId={session.data.sellerId} />

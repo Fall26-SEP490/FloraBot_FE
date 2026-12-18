@@ -1,36 +1,76 @@
 import { useState } from 'react';
-import Select from '@/shared/components/Select';
-import { KIOSK_REGIONS } from '../../installations/installations.constants';
 import { KioskAddressField } from '../../kiosk-location/components/KioskAddressField';
+import KioskPickerMap from '../../kiosk-location/components/KioskPickerMap';
 
-export function RentalApprovalLocation({ address, fee }: { address: string; fee: number }) {
-  const [location, setLocation] = useState({ address, lat: '', lng: '' });
-  const located = Boolean(location.lat && location.lng);
+export function RentalApprovalLocation({
+  address = '',
+  lat,
+  lng,
+  region,
+  fee,
+}: {
+  address?: string;
+  lat?: number | null;
+  lng?: number | null;
+  region?: string | null;
+  fee?: number;
+}) {
+  const [point, setPoint] = useState({ address, lat: lat ?? null, lng: lng ?? null });
+  const located = point.lat !== null && point.lng !== null;
+  const parts = point.address
+    .split(',')
+    .map((x) => x.trim())
+    .filter((x) => !/^việt nam$|^vietnam$/i.test(x));
+  const area = /hồ chí minh|ho chi minh/i.test(point.address)
+    ? 'HCM'
+    : /hà nội|ha noi/i.test(point.address)
+      ? 'HN'
+      : /đà nẵng|da nang/i.test(point.address)
+        ? 'DN'
+        : (parts.at(-1) ?? '');
+  const [custom, setCustom] = useState(region ?? '');
   return (
     <div className="rental-approval-location">
       <KioskAddressField
-        value={location.address}
+        label={fee ? 'Địa chỉ kiosk' : 'Địa chỉ muốn lắp'}
+        value={point.address}
         located={located}
-        onChange={(address) => setLocation({ address, lat: '', lng: '' })}
-        onSelect={(address, lat, lng) =>
-          setLocation({ address, lat: String(lat), lng: String(lng) })
-        }
+        onChange={(address) => {
+          setPoint({ address, lat: null, lng: null });
+          setCustom('');
+        }}
+        onSelect={(address, lat, lng) => {
+          setPoint({ address, lat, lng });
+          setCustom('');
+        }}
       />
-      <input type="hidden" name="address" value={location.address} />
-      <input type="hidden" name="lat" value={location.lat} />
-      <input type="hidden" name="lng" value={location.lng} />
-      <label>
-        Khu vực
-        <Select name="region" required defaultValue="HCM">
-          {KIOSK_REGIONS.map((r) => (
-            <option key={r.value} value={r.value}>
-              {r.label}
-            </option>
-          ))}
-        </Select>
-      </label>
-      <button disabled={!located}>Duyệt · {fee.toLocaleString('vi-VN')} đ / năm</button>
-      {!located && <p role="status">Chọn địa chỉ từ gợi ý để xác nhận vị trí trước khi duyệt.</p>}
+      <input type="hidden" name="address" value={point.address} />
+      <input type="hidden" name="lat" value={point.lat ?? ''} />
+      <input type="hidden" name="lng" value={point.lng ?? ''} />
+      {located && (
+        <>
+          <KioskPickerMap
+            latitude={point.lat}
+            longitude={point.lng}
+            scrollZoom={false}
+            onLocationSelect={(lat, lng) => setPoint({ ...point, lat, lng })}
+          />
+          <label>
+            Khu vực
+            <input
+              required
+              maxLength={50}
+              name="region"
+              value={custom || area}
+              onChange={(e) => setCustom(e.target.value)}
+            />
+          </label>
+        </>
+      )}
+      {!located && <p role="status">Chọn địa chỉ từ gợi ý để xác nhận trên bản đồ.</p>}
+      {fee !== undefined && (
+        <button disabled={!located}>Duyệt · {fee.toLocaleString('vi-VN')} đ / năm</button>
+      )}
     </div>
   );
 }

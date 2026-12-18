@@ -18,6 +18,7 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { Button, MapPin } from '@florabot/ui';
 import type { components } from '../../../../../packages/contracts/src/generated/api';
 import EvidenceUpload from '@/shared/components/EvidenceUpload';
+import { useLeases, ReturnWarning, blockers, LeaseNotices } from './LeaseNotices';
 import { ApiError, queryClient, request, type Session } from '@/shared/lib/api';
 import StaffEvidence from '../task-management/components/StaffEvidence';
 import StaffTaskDetails from '../task-management/components/StaffTaskDetails';
@@ -80,6 +81,9 @@ function SellerTerminationCard({ kiosk, sellerId }: { kiosk: SellerKioskItem; se
   const [reason, setReason] = useState('');
   const [withdrawReason, setWithdrawReason] = useState('');
   const [notice, setNotice] = useState('');
+  const checks = useLeases(sellerId, detailOpen);
+  const lease = checks.data?.find((x) => x.id === kiosk.id);
+  const blocked = lease && blockers(lease).length > 0;
   const key = ['seller-termination', sellerId, kiosk.id];
   const current = useQuery({
     queryKey: key,
@@ -308,49 +312,62 @@ function SellerTerminationCard({ kiosk, sellerId }: { kiosk: SellerKioskItem; se
                 </div>
               ) : null}
 
-              {!hasRequest && isFormOpen && (
-                <form
-                  className="seller-termination-form-panel"
-                  onSubmit={(event) => {
-                    event.preventDefault();
-                    if (reason.trim().length >= 10) {
-                      create.mutate();
-                    }
-                  }}
-                >
-                  <label htmlFor={`termination-reason-${kiosk.id}`}>
-                    Lý do chấm dứt thuê{' '}
-                    <span className="rental-required" aria-hidden="true">
-                      *
-                    </span>
-                  </label>
-                  <textarea
-                    id={`termination-reason-${kiosk.id}`}
-                    minLength={10}
-                    maxLength={2000}
-                    required
-                    rows={3}
-                    placeholder="Mô tả lý do bạn muốn dừng thuê kiosk này…"
-                    value={reason}
-                    onChange={(event) => setReason(event.target.value)}
-                  />
-                  <div className="seller-termination-form-actions">
-                    <Button type="submit" disabled={create.isPending || reason.trim().length < 10}>
-                      {create.isPending ? 'Đang gửi…' : 'Gửi yêu cầu'}
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={() => {
-                        setIsFormOpen(false);
-                        setReason('');
-                      }}
-                    >
-                      Hủy bỏ
-                    </Button>
-                  </div>
-                </form>
-              )}
+              {!hasRequest &&
+                isFormOpen &&
+                (checks.isPending ? (
+                  <p>Đang kiểm tra tủ…</p>
+                ) : checks.isError || !lease ? (
+                  <button type="button" onClick={() => void checks.refetch()}>
+                    Chưa kiểm tra được tủ. Thử lại
+                  </button>
+                ) : blocked ? (
+                  <ReturnWarning row={lease} />
+                ) : (
+                  <form
+                    className="seller-termination-form-panel"
+                    onSubmit={(event) => {
+                      event.preventDefault();
+                      if (reason.trim().length >= 10) {
+                        create.mutate();
+                      }
+                    }}
+                  >
+                    <label htmlFor={`termination-reason-${kiosk.id}`}>
+                      Lý do chấm dứt thuê{' '}
+                      <span className="rental-required" aria-hidden="true">
+                        *
+                      </span>
+                    </label>
+                    <textarea
+                      id={`termination-reason-${kiosk.id}`}
+                      minLength={10}
+                      maxLength={2000}
+                      required
+                      rows={3}
+                      placeholder="Mô tả lý do bạn muốn dừng thuê kiosk này…"
+                      value={reason}
+                      onChange={(event) => setReason(event.target.value)}
+                    />
+                    <div className="seller-termination-form-actions">
+                      <Button
+                        type="submit"
+                        disabled={create.isPending || reason.trim().length < 10}
+                      >
+                        {create.isPending ? 'Đang gửi…' : 'Gửi yêu cầu'}
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => {
+                          setIsFormOpen(false);
+                          setReason('');
+                        }}
+                      >
+                        Hủy bỏ
+                      </Button>
+                    </div>
+                  </form>
+                ))}
               {notice && !isFormOpen && !isWithdrawOpen && (
                 <p role="status" className="seller-termination-notice">
                   {notice}
@@ -1248,6 +1265,7 @@ export function OperationsTerminations() {
   });
   return (
     <>
+      <LeaseNotices manager scope="operations" />
       <section className="business-panel">
         <div className="business-heading">
           <div>

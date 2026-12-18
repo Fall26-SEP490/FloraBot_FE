@@ -370,8 +370,13 @@ function RefundDetailCard({
 
           {missingDestination ? (
             <p className="akr-empty-note">
-              Shop chưa cung cấp tài khoản nhận hoàn. Khi shop bổ sung xong, thông tin ngân hàng sẽ
-              hiển thị tại đây.
+              {selectedRefund.bankAccountSuffix && (
+                <strong>
+                  {selectedRefund.bankName} · ••••{selectedRefund.bankAccountSuffix}{' '}
+                </strong>
+              )}
+              {selectedRefund.destinationIssue ||
+                'Chủ shop cần kiểm tra thông tin ngân hàng cá nhân.'}
             </p>
           ) : (
             <dl className="akr-receipt-dl" role={revealedBank ? 'status' : undefined}>
@@ -449,7 +454,7 @@ function RefundDetailCard({
           ) : uncertain ? (
             <p role="status">Tạm dừng xác nhận để kiểm tra kết quả chi.</p>
           ) : missingDestination ? (
-            <p>Chưa đủ thông tin nhận hoàn.</p>
+            <p>{selectedRefund.destinationIssue || 'Chưa đủ thông tin nhận hoàn.'}</p>
           ) : !isApproved ? (
             <p className="akr-empty-note">
               Cần hoàn thành Bước 1 (Phê duyệt) trước khi có thể tải chứng từ và xác nhận chi trả.
@@ -733,7 +738,7 @@ export default function AdminKioskRefunds({ session }: AdminKioskRefundsProps) {
                         </strong>
                       </td>
                       <td data-label="Tài khoản nhận">
-                        {item.hasRefundDestination && item.bankAccountSuffix ? (
+                        {item.bankAccountSuffix ? (
                           <>
                             <div className="akr-bank-name">{item.bankName}</div>
                             <div className="table-sub-text akr-tabular">

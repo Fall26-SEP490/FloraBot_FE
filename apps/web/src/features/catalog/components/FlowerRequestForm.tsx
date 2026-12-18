@@ -103,6 +103,11 @@ export function FlowerRequestForm({
     },
   });
 
+  const [pickupDay, setPickupDay] = useState('');
+  const [pickupTime, setPickupTime] = useState('');
+  const pickupISO = isoDay(pickupDay);
+  const pickup = pickupISO && pickupTime ? `${pickupISO}T${pickupTime}` : '';
+  const pickupDateForEstimate = pickup ? new Date(`${pickup}:00+07:00`) : null;
   const candidateKiosks = (kiosks.data ?? []).filter((entry) => !isPreorderSoldOut(entry));
   const kioskAvailability = useQuery({
     queryKey: [
@@ -110,13 +115,17 @@ export function FlowerRequestForm({
       item.productId,
       item.sellerId,
       candidateKiosks.map((k) => k.kioskId).sort(),
+      pickup,
     ],
     enabled: candidateKiosks.length > 0,
     queryFn: async () => {
       const checks = await Promise.allSettled(
         candidateKiosks.map(async (entry) => {
           const resp = await request<AvailabilityResponse>(
-            `/kiosks/${entry.kioskId}/preorder-availability`,
+            `/kiosks/${entry.kioskId}/preorder-availability` +
+              (pickupDateForEstimate && isValidPickupTime(pickupDateForEstimate)
+                ? `?pickupAt=${encodeURIComponent(pickupDateForEstimate.toISOString())}`
+                : ''),
           );
           return { entry, resp };
         }),
@@ -264,11 +273,6 @@ export function FlowerRequestForm({
       { timeout: 10_000, maximumAge: 30_000 },
     );
   }
-  const [pickupDay, setPickupDay] = useState('');
-  const [pickupTime, setPickupTime] = useState('');
-  const pickupISO = isoDay(pickupDay);
-  const pickup = pickupISO && pickupTime ? `${pickupISO}T${pickupTime}` : '';
-  const pickupDateForEstimate = pickup ? new Date(`${pickup}:00+07:00`) : null;
   const availability = useQuery({
     queryKey: ['preorder-availability', kioskId, pickup],
     enabled: Boolean(kioskId && pickupDateForEstimate && isValidPickupTime(pickupDateForEstimate)),
