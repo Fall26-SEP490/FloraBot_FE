@@ -377,7 +377,7 @@ for (const width of [390, 1440]) {
     await expect(dialog.getByText('K-TRIAL-01', { exact: true })).toHaveCount(0);
     await dialog.getByLabel('Tìm kiosk').fill('không có thiết bị này');
     await expect(dialog.getByRole('heading', { name: 'Không tìm thấy tủ phù hợp' })).toBeVisible();
-    await dialog.getByRole('button', { name: 'Xóa bộ lọc' }).click();
+    await dialog.getByRole('button', { name: 'Đặt lại bộ lọc' }).click();
     await expect(dialog.getByText('K-TRIAL-01', { exact: true })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true,

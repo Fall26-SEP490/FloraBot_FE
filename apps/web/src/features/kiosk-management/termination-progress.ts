@@ -71,3 +71,15 @@ export function terminationNextStep(input: {
     attention: false,
   };
 }
+
+// flow.manage_collection adds this prefix. KioskTerminationResponse has no collection flag.
+export function handoverRequirements(
+  reason: string | null | undefined,
+  notes: string,
+  evidence: string,
+) {
+  const inventoryRequired = Boolean(reason?.startsWith('[Thu hồi hết hạn] '));
+  const remaining = inventoryRequired ? Math.max(0, 10 - Array.from(notes.trim()).length) : 0;
+  const missingPhoto = inventoryRequired && !evidence.trim();
+  return { inventoryRequired, remaining, missingPhoto, ready: !remaining && !missingPhoto };
+}

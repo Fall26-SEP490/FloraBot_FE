@@ -258,15 +258,14 @@
       }
       & td:first-child :is(strong, code),
       & .inventory-tenant {
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
+        white-space: normal;
+        overflow-wrap: anywhere;
       }
       & td:first-child code {
         margin-top: 2px;
       }
       & td.inventory-row-actions {
-        white-space: nowrap;
+        white-space: normal;
         text-align: right;
       }
       & td.inventory-row-actions button + button {
@@ -274,7 +273,7 @@
       }
     }
   }
-  @media (min-width: 701px) and (max-width: 1050px) {
+  @media (min-width: 701px) and (max-width: 1200px) {
     & .inventory-page .inventory-table {
       & :is(th, td) {
         padding-inline: 6px;
@@ -346,15 +345,15 @@
       width: auto;
     }
     & .operations-directory-table {
-      min-width: 760px;
+      min-width: 0;
       table-layout: auto;
     }
     & .operations-directory-table :is(td, th):not(:first-child) {
       width: auto;
-      white-space: nowrap;
+      white-space: normal;
     }
     & .operations-directory-table :is(td, th):first-child {
-      width: 40%;
+      width: 28%;
     }
     & .operations-directory-table :is(td, th):last-child {
       text-align: right;

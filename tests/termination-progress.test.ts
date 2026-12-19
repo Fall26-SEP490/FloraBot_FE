@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { terminationNextStep } from '../apps/web/src/features/kiosk-management/termination-progress';
+import {
+  handoverRequirements,
+  terminationNextStep,
+} from '../apps/web/src/features/kiosk-management/termination-progress';
 
 describe('Termination guidance keeps handover and archive distinct', () => {
   it('does not tell Manager to archive when the technician has only submitted a report', () => {
@@ -57,5 +60,18 @@ describe('Termination guidance keeps handover and archive distinct', () => {
         .action,
     ).toBe('Phân công tháo dỡ');
     expect(terminationNextStep({ status: 'CANCELLED', archived: false }).attention).toBe(false);
+  });
+});
+
+describe('Manager inventory handover', () => {
+  const reason = '[Thu hồi hết hạn] Đã liên hệ shop';
+  it('keeps seller handover optional', () => {
+    expect(handoverRequirements('Shop muốn trả tủ', '', '').ready).toBe(true);
+  });
+  it('requires an uploaded photo and ten trimmed characters for overdue collection', () => {
+    expect(handoverRequirements(reason, '1234567890', '').ready).toBe(false);
+    expect(handoverRequirements(reason, ' 123456789 ', 'ticket').ready).toBe(false);
+    expect(handoverRequirements(reason, '12345678🌷', 'ticket').ready).toBe(false);
+    expect(handoverRequirements(reason, ' 1234567890 ', 'ticket').ready).toBe(true);
   });
 });
