@@ -4,6 +4,7 @@ import { WorkspaceSectionSkeleton } from '@/shared/components/PageSkeleton';
 import React, { useEffect, useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@florabot/ui';
@@ -147,6 +148,14 @@ function PortalUpdates() {
 
 export default function SellerWorkspace({ section = 'overview' }: { section?: string }) {
   const { t } = useTranslation();
+  const params = useSearchParams();
+  const view = params.get('view');
+  const rentalView =
+    !params.get('renewalId') && (view === 'history' || view === 'refunds') ? view : 'current';
+  const activeTab =
+    section === 'subscriptions' && rentalView !== 'current'
+      ? `subscriptions?view=${rentalView}`
+      : section;
   const session = useQuery(sessionQuery);
   const shop = useQuery(sellerShopProfileQuery(session.data));
   const logout = useMutation({
@@ -250,7 +259,7 @@ export default function SellerWorkspace({ section = 'overview' }: { section?: st
                 <Link
                   key={tabKey}
                   href={`/seller/${tabKey}`}
-                  aria-current={section === tabKey ? 'page' : undefined}
+                  aria-current={activeTab === tabKey ? 'page' : undefined}
                 >
                   {tabLabel}
                 </Link>
@@ -280,7 +289,9 @@ export default function SellerWorkspace({ section = 'overview' }: { section?: st
           )}
           {section === 'products' && <Products session={session.data} />}
           {section === 'kiosks' && <SellerKiosks session={session.data} />}
-          {section === 'subscriptions' && <Subscriptions session={session.data} />}
+          {section === 'subscriptions' && (
+            <Subscriptions session={session.data} view={rentalView} />
+          )}
           {section === 'stock' && <SellerStock session={session.data} />}
           {section === 'accessories' && <SellerAccessories session={session.data} />}
           {section === 'commerce' && <SellerCommerce session={session.data} />}

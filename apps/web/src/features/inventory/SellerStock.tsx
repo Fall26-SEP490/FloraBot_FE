@@ -1,4 +1,3 @@
-import { Lock } from '@florabot/ui';
 import SlotSwitcher from './SlotSwitcher';
 import SellerPagination from '@/shared/components/SellerPagination';
 import RefreshRegion from '@/shared/components/RefreshRegion';
@@ -6,7 +5,7 @@ import IconActionButton from '@/shared/components/IconActionButton';
 import Link from 'next/link';
 
 import { CustomSelect } from '@/shared/components/CustomSelect';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useMutation, useQueries, useQuery } from '@tanstack/react-query';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -297,7 +296,6 @@ export default function SellerStock({ session }: { session: Session }) {
   const [stockView, setStockView] = useState<'slots' | 'history'>('slots');
   const [slotFilter, setSlotFilter] = useState<SlotFilter>('ALL');
   const [slotSearch, setSlotSearch] = useState('');
-  const [message, setMessage] = useState('');
   const [mapOpen, setMapOpen] = useState(false);
   const [stockReason, setStockReason] = useState('Nạp hoa bán trực tiếp');
   const [detailSlotId, setDetailSlotId] = useState<string | null>(null);
@@ -316,10 +314,6 @@ export default function SellerStock({ session }: { session: Session }) {
     setSensorSettingsOpen(false);
     setDetailSlotId(null);
   }, []);
-  const notice = useRef<HTMLParagraphElement>(null);
-  useEffect(() => {
-    if (message) notice.current?.focus();
-  }, [message]);
   const form = useForm<z.infer<typeof schema>>({
     resolver: zodResolver(schema),
     mode: 'onSubmit',
@@ -429,20 +423,13 @@ export default function SellerStock({ session }: { session: Session }) {
       return { kind: 'legacy' as const };
     },
     onSuccess: (result, values) => {
-      const slot = slots.data?.find((item) => item.id === values.slotId);
-      const product = products.data?.find((item) => item.id === values.productId);
       if (result.kind === 'maintenance') {
         setLoadSession({
           kioskId: selectedKioskId,
           slotId: values.slotId,
           sessionId: result.sessionId,
         });
-        setMessage(`Đã gửi yêu cầu mở ô ${slot?.slotCode || ''}. Xem tiến độ trong chi tiết ô.`);
         setDetailSlotId(values.slotId);
-      } else {
-        setMessage(
-          `Đã ghi nhận ${product?.name || 'bó hoa'} vào ô ${slot?.slotCode || ''} tại ${slot?.kioskName || 'kiosk đã chọn'}. ${zoneLabels[slot ? slotZone(slot) : 'UNKNOWN']}. Mã bó hoa được hệ thống tạo tự động.`,
-        );
       }
       form.reset({ slotId: '', productId: values.productId });
     },
@@ -564,7 +551,6 @@ export default function SellerStock({ session }: { session: Session }) {
                     form.reset({ slotId: '', productId: '' });
                     stock.reset();
                     setStockReason('Nạp hoa bán trực tiếp');
-                    setMessage('');
                   }}
                   options={
                     availableKiosks.length
@@ -667,10 +653,6 @@ export default function SellerStock({ session }: { session: Session }) {
             Các kiosk của shop hiện đã bị vô hiệu hóa.
           </p>
         )}
-        <p role="status" ref={notice} tabIndex={-1}>
-          {message}
-        </p>
-
         {selectedKioskId && (
           <nav className="stock-view-tabs" aria-label="Nội dung quản lý tủ">
             <button
@@ -792,13 +774,6 @@ export default function SellerStock({ session }: { session: Session }) {
                                 aria-label={`Xem chi tiết ô ${slot.slotCode}`}
                               >
                                 {slot.slotCode}
-                                {(slot.bouquetId || slot.status === 'STOCKED') && (
-                                  <Lock
-                                    className="slot-flower-lock"
-                                    size={22}
-                                    aria-label="Có hoa trong ô"
-                                  />
-                                )}
                               </button>
                             </th>
                             <td>
