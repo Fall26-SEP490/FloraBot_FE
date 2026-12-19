@@ -20,7 +20,7 @@ export default function ReceiptPaper({
           <img src="/favicon-rose.png" alt="" width={38} height={38} />
         </span>
         <strong>FloraBot</strong>
-        <p>BIÊN NHẬN ĐƠN HOA</p>
+        <p>Biên nhận đơn hoa</p>
       </header>
       <div className="receipt-paper-meta">
         <div>

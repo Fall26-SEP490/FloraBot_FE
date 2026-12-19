@@ -8,6 +8,7 @@ import {
   Wrench,
 } from '@florabot/ui';
 import type { KioskApplicationResponse } from '../../installations/installations.types';
+import { formatDateVN } from '../../installations/installations.utils';
 
 interface ApplicationStatusActionsProps {
   appData: KioskApplicationResponse;
@@ -61,15 +62,14 @@ export function ApplicationStatusActions({
             <CalendarDays size={18} />
           </span>
           <div className="ue-focus-copy">
-            <h3>Lịch lắp đặt đã ấn định</h3>
-            <p className="ue-focus-sub">Đảm bảo điểm đặt có nguồn điện trước giờ hẹn.</p>
+            <h3>Lịch lắp đặt</h3>
           </div>
         </div>
-        <dl className="kiosk-detail-list ue-schedule-grid">
+        <dl className="ue-schedule-grid">
           <div>
-            <dt>Ngày dự kiến</dt>
+            <dt>Ngày hẹn</dt>
             <dd className="kiosk-summary-tabular">
-              <strong>{appData.scheduledDate || 'Đang cập nhật'}</strong>
+              <strong>{formatDateVN(appData.scheduledDate)}</strong>
             </dd>
           </div>
           <div>
@@ -80,15 +80,14 @@ export function ApplicationStatusActions({
           </div>
           <div>
             <dt>Mã tủ</dt>
-            <dd>
-              <code>{appData.assignedKioskCode || 'Đang cấp phát'}</code>
-            </dd>
+            <dd>{appData.assignedKioskCode || 'Đang cấp phát'}</dd>
           </div>
           <div>
             <dt>Kỹ thuật viên</dt>
             <dd>{appData.assignedTechnicianName || 'Kỹ thuật viên FloraBot'}</dd>
           </div>
         </dl>
+        <p className="ue-schedule-note">Vui lòng chuẩn bị nguồn điện tại điểm lắp trước giờ hẹn.</p>
       </div>
     );
   }

@@ -3,7 +3,7 @@
 import React from 'react';
 import dynamic from 'next/dynamic';
 import type { PortalScreen } from './portal.types';
-import { PortalGuard } from './PortalGuard';
+import { LoginGuard, PortalGuard } from './PortalGuard';
 
 const AdminLoginScreen = dynamic(() => import('./screens/AdminLoginScreen'), {
   loading: () => (
@@ -110,7 +110,11 @@ export function PortalScreenRouter({
 }) {
   switch (screen) {
     case 'admin-login':
-      return <AdminLoginScreen />;
+      return (
+        <LoginGuard>
+          <AdminLoginScreen />
+        </LoginGuard>
+      );
     case 'receipt':
       return <Receipt />;
     case 'complaint':
@@ -118,7 +122,11 @@ export function PortalScreenRouter({
     case 'guest-history':
       return <GuestHistory />;
     case 'login':
-      return <MemberAuth mode="login" />;
+      return (
+        <LoginGuard>
+          <MemberAuth mode="login" />
+        </LoginGuard>
+      );
     case 'register':
       return <MemberAuth mode="register" />;
     case 'forgot':

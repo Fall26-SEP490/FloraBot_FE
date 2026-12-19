@@ -237,12 +237,16 @@ function ReceiptContent({
             <ArrowLeft size={16} aria-hidden="true" /> Quay lại biên nhận
           </ReceiptContextLink>
         ) : null}
-        <h1>{complaintOnly ? 'Phản ánh chất lượng hoa' : 'Biên nhận của bạn'}</h1>
-        <p>
-          {complaintOnly
-            ? 'Gửi tình trạng bó hoa bạn đã nhận để shop kiểm tra và hỗ trợ.'
-            : 'Xem thông tin đơn, trạng thái nhận hoa và khoản hoàn.'}
-        </p>
+        <h1 className={!complaintOnly && !showLookup ? 'sr-only' : undefined}>
+          {complaintOnly ? 'Phản ánh chất lượng hoa' : 'Biên nhận của bạn'}
+        </h1>
+        {(complaintOnly || showLookup) && (
+          <p>
+            {complaintOnly
+              ? 'Gửi tình trạng bó hoa bạn đã nhận để shop kiểm tra và hỗ trợ.'
+              : 'Xem thông tin đơn, trạng thái nhận hoa và khoản hoàn.'}
+          </p>
+        )}
       </header>
       {complaintOnly && openingLink && (
         <div className="complaint-state complaint-state-standalone">

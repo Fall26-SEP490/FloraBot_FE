@@ -273,6 +273,18 @@
   padding: 0;
 }
 
+.receipt-page.receipt-view:not(:has(> .receipt-lookup)) {
+  max-width: 860px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.receipt-view:not(:has(> .receipt-lookup)) > .receipt-result {
+  grid-column: 1;
+}
+.receipt-view:not(:has(> .receipt-lookup)) .complaint-back {
+  margin: 0;
+}
+
 .receipt-view .receipt-lookup h2 {
   margin: 0 0 0.4rem;
   font-family: var(--font-display);
@@ -368,7 +380,7 @@
 /* Editorial receipt & complaint summary sheet (Koya Goods inspired) */
 .receipt-paper {
   min-width: 0;
-  padding: clamp(1.5rem, 4vw, 2.75rem);
+  padding: clamp(20px, 3vw, 32px);
   border: 1px solid #e4e9e2;
   border-radius: 12px;
   background: #ffffff;
@@ -381,10 +393,11 @@
 
 .receipt-paper-brand {
   display: flex;
-  flex-direction: column;
+  gap: 8px;
   align-items: center;
-  text-align: center;
-  margin-bottom: 2rem;
+  margin-bottom: 20px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid #dfe6dd;
 }
 
 .receipt-paper-emblem {
@@ -393,7 +406,7 @@
   justify-content: center;
   width: 38px;
   height: 38px;
-  margin-bottom: 0.65rem;
+  flex: none;
   color: #183e2b;
 }
 .receipt-paper-emblem img {
@@ -411,19 +424,19 @@
 }
 
 .receipt-page .receipt-paper-brand p {
-  margin: 0.35rem 0 0;
-  color: #536659;
-  font-size: 0.6875rem;
-  font-weight: 600;
-  letter-spacing: 0.14em;
+  margin: 0 0 0 auto;
+  text-align: right;
+  color: #183e2b;
+  font-size: clamp(15px, 2vw, 18px);
+  font-weight: 700;
 }
 
 /* 2-column airy metadata grid */
 .receipt-paper-meta {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1.15rem 2rem;
-  margin-bottom: 2rem;
+  gap: 14px 24px;
+  margin-bottom: 20px;
 }
 
 .receipt-paper-meta > div {
@@ -474,7 +487,8 @@
   grid-template-columns: 2.25rem minmax(0, 1fr) 2.75rem 6rem 6.25rem;
   align-items: center;
   gap: 0.75rem;
-  padding: 0 0 0.65rem;
+  padding: 10px 0;
+  background: #f3f7f1;
   border-bottom: 1px solid #dfe6dd;
   color: #55685b;
   font-size: 0.75rem;
@@ -604,8 +618,8 @@
 
 /* Left-aligned quiet stationery footer */
 .receipt-paper-footer {
-  margin-top: 2.25rem;
-  padding-top: 1.15rem;
+  margin-top: 18px;
+  padding-top: 14px;
   border-top: 1px solid #eef2ec;
   text-align: left;
   color: #55685b;
@@ -1492,7 +1506,11 @@
   }
 
   .receipt-paper-brand {
-    margin-bottom: 1.5rem;
+    margin-bottom: 16px;
+  }
+
+  .receipt-paper-brand strong {
+    font-size: 19px;
   }
 
   .receipt-paper-meta {

@@ -841,8 +841,7 @@ html {
 .guide-hero {
   display: grid;
   justify-items: center;
-  margin: 0 auto 0.75rem;
-  padding: clamp(0.5rem, 2vw, 1.25rem) 0 clamp(1.5rem, 3vw, 2.25rem);
+  margin: 0 auto;
   text-align: center;
 }
 
@@ -853,21 +852,18 @@ html {
 }
 
 .guide-hero-copy h1 {
-  max-width: 24ch;
-  margin: 0 0 0.85rem;
+  margin: 0;
   color: #113421;
-  font-size: clamp(1.85rem, 3.2vw, 2.5rem);
+  font-size: clamp(24px, 2.4vw, 34px);
   font-weight: 700;
   line-height: 1.25;
   letter-spacing: -0.015em;
 }
 
-.guide-hero-lead {
-  max-width: 52ch;
-  margin: 0;
-  color: #3a5641;
-  font-size: 1rem;
-  line-height: 1.6;
+.guide-fullwidth-page .guide-hero-actions .button {
+  min-height: 44px;
+  padding: 8px 18px;
+  font-size: 15px;
 }
 
 .guide-hero-actions {
@@ -875,7 +871,7 @@ html {
   flex-wrap: wrap;
   justify-content: center;
   gap: 0.75rem;
-  margin-top: 1.35rem;
+  margin-top: 16px;
 }
 
 .guide-badge {
@@ -992,9 +988,6 @@ html {
 }
 
 .guide-cta-primary {
-  min-height: 46px;
-  padding: 0.65rem 1.4rem !important;
-  font-size: 0.95rem !important;
   font-weight: 700 !important;
   border-radius: 999px !important;
   display: inline-flex;
@@ -1010,9 +1003,6 @@ html {
 }
 
 .guide-cta-outline {
-  min-height: 46px;
-  padding: 0.65rem 1.3rem !important;
-  font-size: 0.95rem !important;
   font-weight: 600 !important;
   border-radius: 999px !important;
   display: inline-flex;
@@ -1036,7 +1026,7 @@ html {
   max-width: 1200px;
   width: 100%;
   margin: 0 auto;
-  padding: clamp(2rem, 3.5vw, 3rem) 1.5rem;
+  padding: clamp(24px, 2.5vw, 36px) clamp(16px, 3vw, 28px);
 }
 
 .guide-hero-section {
@@ -1052,7 +1042,7 @@ html {
 .guide-methods-section h2,
 .guide-process-wrap-section h2,
 .guide-support-section h2 {
-  font-size: clamp(1.35rem, 2.2vw, 1.7rem);
+  font-size: clamp(21px, 2vw, 26px);
   font-weight: 700;
   color: #113421;
   letter-spacing: -0.015em;
@@ -1069,7 +1059,7 @@ html {
 }
 
 .guide-process-section {
-  padding-bottom: 2.25rem !important;
+  padding-bottom: 0;
 }
 
 .guide-process-header {
@@ -1363,11 +1353,13 @@ html {
     justify-items: start;
   }
 
-  .guide-hero-copy h1 {
-    max-width: 15ch;
+  .guide-fullwidth-page .guide-hero-actions .button {
+    padding-inline: 12px;
+    font-size: 14px;
   }
 
   .guide-hero-actions {
+    gap: 8px;
     justify-content: flex-start;
   }
 

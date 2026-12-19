@@ -44,7 +44,7 @@ export function CustomerPurchaseCard({
                   </strong>
                   <span className={styles.itemSub}>
                     <Clock size={12} aria-hidden="true" />
-                    <span>Giao dịch mua trực tiếp tại tủ kiosk · {when(order.createdAt)}</span>
+                    <span>{when(order.createdAt)}</span>
                   </span>
                 </span>
               </span>

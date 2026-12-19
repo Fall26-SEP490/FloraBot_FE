@@ -73,8 +73,8 @@ function SiteHeader() {
       '/phan-anh',
       '/lich-su-mua',
     ].includes(pathname),
-    retryOnMount: false,
-    refetchOnWindowFocus: false,
+    retryOnMount: true,
+    refetchOnWindowFocus: 'always',
   });
   const shop = useQuery(sellerShopProfileQuery(session.data));
   const accountLinks: UserMenuLink[] = session.data
@@ -217,7 +217,7 @@ function SiteHeader() {
         </nav>
 
         <div className="site-header-right">
-          {session.data ? (
+          {session.data && !session.isError ? (
             <UserMenu
               className="site-account"
               menuId="site-user-menu"
@@ -230,6 +230,8 @@ function SiteHeader() {
               onOpen={() => setOpenedPath(null)}
               onOpenChange={(open) => setOpenedAccountPath(open ? pathname : null)}
             />
+          ) : session.isFetching ? (
+            <div className="site-account" aria-busy="true" />
           ) : (
             <div className="site-account">
               <Link className="site-account-link" href="/dang-nhap" prefetch={false}>

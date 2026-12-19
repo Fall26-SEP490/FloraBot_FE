@@ -99,7 +99,6 @@ export default function GuideFlowTabs() {
       <div className="guide-process-header">
         <div className="guide-process-heading-wrap">
           <h2 id="steps-heading">Quy trình đặt & nhận hoa</h2>
-          <p>Chọn đúng hình thức mua để xem các bước tương ứng.</p>
         </div>
 
         <div className="guide-tabs" role="tablist" aria-label="Chọn quy trình mua hoa">

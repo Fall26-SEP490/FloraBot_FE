@@ -1,4 +1,5 @@
 import { Check } from '@florabot/ui';
+import { formatDateVN } from '../../installations/installations.utils';
 import type { KioskApplicationResponse } from '../../installations/installations.types';
 
 interface ApplicationTimelineProps {
@@ -70,7 +71,7 @@ export function ApplicationTimeline({ status, scheduledDate }: ApplicationTimeli
         {
           number: 3,
           title: 'Lên lịch',
-          sub: scheduledDate ? `${scheduledDate}` : 'Chờ lịch',
+          sub: scheduledDate ? formatDateVN(scheduledDate) : 'Chờ lịch',
           state:
             status === 'CONFIRMED' || status === 'SCHEDULED'
               ? 'current'

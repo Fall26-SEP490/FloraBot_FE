@@ -8,6 +8,31 @@ import { Button, ShieldCheck } from '@florabot/ui';
 import styles from '@/shared/components/page-states.module.css';
 import { ApiError, isTransientSessionError, sessionQuery } from '@/shared/lib/api';
 import { accountPath } from '@/features/portal/config/roleRoutes';
+import { postLoginPath } from '@/features/auth/auth.utils';
+
+export function LoginGuard({ children }: { children: React.ReactNode }) {
+  const router = useRouter();
+  const session = useQuery({
+    ...sessionQuery,
+    retryOnMount: true,
+    refetchOnMount: 'always',
+    refetchOnWindowFocus: 'always',
+    retry: false,
+  });
+  const role = session.isSuccess && !session.isFetching ? session.data?.role : undefined;
+  useEffect(() => {
+    if (role) router.replace(postLoginPath(role, window.location.search));
+  }, [role, router]);
+
+  if (session.isPending || role || (session.isFetching && session.data)) {
+    return (
+      <main id="main" className={styles.sessionLoading}>
+        <p role="status">Đang kiểm tra phiên đăng nhập…</p>
+      </main>
+    );
+  }
+  return children;
+}
 
 export function PortalGuard({
   requiredRole,

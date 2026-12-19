@@ -62,12 +62,6 @@
   flex-direction: column;
   gap: 16px;
 }
-.kiosk-onboarding-container
-  .kiosk-registration-layout:not(.kiosk-registration-layout--additional)
-  .kiosk-lease-sidebar {
-  position: sticky;
-  top: 88px;
-}
 .kiosk-onboarding-container .kiosk-form-section.is-additional {
   position: sticky;
   top: 88px;
@@ -79,6 +73,154 @@
   border: 1px solid #dce5dd;
   border-radius: 12px;
   box-shadow: none;
+}
+.lease-registration-content:not([hidden]) {
+  display: contents;
+}
+.lease-customer-tabs {
+  display: flex;
+  padding: 6px 12px 0;
+  background: white;
+  border: 1px solid #dce5dd;
+  border-radius: 12px 12px 0 0;
+}
+.lease-tabbed .lease-registration-content:not([hidden]),
+.lease-tabbed .ue-terminal-card {
+  display: block;
+  background: white;
+  border: 1px solid #dce5dd;
+  border-top: 0;
+  border-radius: 0 0 12px 12px;
+  margin: 0;
+}
+.lease-tabbed .lease-registration-content :is(.kiosk-packages-section, .kiosk-form-section) {
+  border: 0;
+  background: transparent;
+}
+.lease-tabbed .kiosk-registration-layout {
+  gap: 0;
+}
+.lease-tabbed .kiosk-registration-layout > .kiosk-form-section {
+  align-self: stretch;
+  border-inline-start: 1px solid #dce5dd;
+  border-radius: 0;
+}
+.lease-customer-tabs button {
+  flex: 0 1 160px;
+  min-height: 44px;
+  margin-bottom: -1px;
+  padding: 10px 6px;
+  background: transparent;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  color: #496454;
+  font: inherit;
+  font-size: 15px;
+  cursor: pointer;
+}
+.lease-customer-tabs button[aria-pressed='true'] {
+  border-color: #19543a;
+  color: #153e2c;
+  font-weight: 700;
+}
+.lease-pending {
+  color: #183e2b;
+  overflow-wrap: anywhere;
+}
+.lease-pending-heading,
+.lease-pending-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.lease-pending-heading h2 {
+  margin: 0;
+  font-size: 20px;
+  line-height: 1.35;
+  font-weight: 700;
+}
+.lease-pending-heading span,
+.lease-pending-details dt {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  line-height: 1.5;
+  font-weight: 600;
+}
+.lease-pending-heading span {
+  flex: none;
+  background: #fff5db;
+  color: #865005;
+  padding: 4px 10px;
+  border-radius: 8px;
+}
+.lease-pending-details {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr;
+  gap: 16px 28px;
+  margin: 20px 0 16px;
+}
+.lease-pending-details dt,
+.lease-pending-actions p {
+  color: #526b5e;
+}
+.lease-pending-details dd {
+  margin: 5px 0 0;
+  font-size: 16px;
+  line-height: 1.5;
+}
+.lease-pending-details strong {
+  display: block;
+  font-weight: 600;
+}
+.lease-pending-actions {
+  border-top: 1px solid #dce5dd;
+  padding-top: 14px;
+}
+.lease-pending-actions p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.lease-pending-actions button {
+  flex: none;
+  min-height: 44px;
+  padding: 8px 16px;
+  border-radius: 8px;
+  font-size: 14px;
+  color: #a52b25;
+  border-color: #e7c9c5;
+}
+.lease-pending-actions button:hover:not(:disabled) {
+  background: #fff5f4;
+  color: #90231e;
+  border-color: #cb8d85;
+}
+@media (max-width: 800px) {
+  .lease-pending-details {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px 12px;
+  }
+  .lease-pending-details > div:first-child {
+    grid-column: 1 / -1;
+  }
+  .lease-pending-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .lease-pending-heading {
+    align-items: flex-start;
+  }
+}
+@media (max-width: 360px) {
+  .lease-pending-details {
+    grid-template-columns: 1fr;
+  }
+  .lease-pending-heading {
+    flex-wrap: wrap;
+  }
 }
 .lease-section-heading {
   display: flex;
@@ -96,10 +238,15 @@
   font-size: 12px;
   font-weight: 700;
 }
-.lease-section-heading h2 {
+.lease-section-heading h2,
+.kiosk-onboarding-container .kiosk-form-section .section-title-wrap h2 {
   margin: 0 0 5px;
-  font-size: 17px;
+  font-size: 20px;
+  font-weight: 700;
   line-height: 1.4;
+}
+.kiosk-onboarding-container .kiosk-registration-layout .kiosk-form-section {
+  padding-top: 20px;
 }
 .lease-section-heading p {
   color: #5c7063;
@@ -288,9 +435,6 @@
   letter-spacing: 0.1em;
   color: #4b6b55;
   margin-bottom: 10px;
-}
-.kiosk-onboarding-container .section-title-wrap h2 {
-  font-size: 24px;
 }
 .kiosk-onboarding-container .section-title-wrap p {
   font-size: 13px;
@@ -533,9 +677,6 @@
     grid-template-columns: 1fr;
     gap: 20px;
   }
-  .kiosk-lease-sidebar {
-    position: static;
-  }
   .kiosk-onboarding-container .slot-demand-inputs {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -707,18 +848,26 @@
 
 /* Horizontal 3-step guide strip below kiosk list */
 .kiosk-onboarding-container .kiosk-registration-guide {
+  position: static;
   padding: 16px 20px;
   background: #ffffff;
   border: 1px solid #dce5dd;
   border-radius: var(--radius-workspace-panel, 12px);
 }
 
+.lease-tabbed .kiosk-lease-sidebar .kiosk-registration-guide {
+  margin: 0 20px 20px;
+  padding: 16px 0 0;
+  border: 0;
+  border-top: 1px solid #dce5dd;
+  border-radius: 0;
+}
 .kiosk-onboarding-container .kiosk-registration-guide h2 {
-  margin: 0 0 12px;
-  font-size: 13px;
+  margin: 0 0 10px;
+  font-size: 15px;
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  text-transform: none;
+  letter-spacing: normal;
   color: #556a5d;
 }
 
@@ -927,10 +1076,6 @@
   color: var(--color-status-danger-ink, #842323);
 }
 
-.ue-terminal-status--muted {
-  color: var(--color-workspace-muted, #476451);
-}
-
 .kiosk-onboarding-container .kiosk-onboarding-header--minimal {
   margin-bottom: 18px;
   padding-bottom: 0;
@@ -994,14 +1139,16 @@
 }
 
 @media (max-width: 960px) {
+  .lease-tabbed .kiosk-registration-layout > .kiosk-form-section {
+    border-inline-start: 0;
+    border-top: 1px solid #dce5dd;
+  }
+
   .kiosk-onboarding-container .kiosk-registration-layout,
   .kiosk-onboarding-container .kiosk-registration-layout--additional {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .kiosk-onboarding-container
-    .kiosk-registration-layout:not(.kiosk-registration-layout--additional)
-    .kiosk-lease-sidebar,
   .kiosk-onboarding-container .kiosk-form-section.is-additional {
     position: static;
   }

@@ -322,6 +322,11 @@ test.describe('Coordinator onboarding acceptance boundaries', () => {
     });
 
     await page.goto('/thue-kiosk');
+    const cancelled = page.getByRole('button', { name: 'Hồ sơ đã hủy' });
+    await expect(cancelled).toHaveAttribute('aria-pressed', 'false');
+    await expect(page.getByText('Kiểm tra thanh toán muộn')).toBeHidden();
+    await cancelled.click();
+    await expect(page.locator('.kiosk-registration-layout')).toBeHidden();
     await expect(page.getByText(/Hồ sơ trước \(Shop Đã Hủy Cần Đối Soát\): Đã hủy/)).toBeVisible();
     const reconcileBtn = page.getByRole('button', { name: 'Kiểm tra thanh toán muộn' });
     await expect(reconcileBtn).toBeVisible();

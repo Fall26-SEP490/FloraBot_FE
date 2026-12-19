@@ -2244,7 +2244,7 @@ export default function WebRequests({
                   <span className="sr-only">Tìm đơn hàng trong trang</span>
                   <input
                     type="search"
-                    placeholder="Bạn có thể tìm theo tên Shop, mã đơn hàng hoặc tên bó hoa"
+                    placeholder="Mã đơn, shop, bó hoa"
                     value={search}
                     onChange={(event) => setSearch(event.target.value)}
                   />
