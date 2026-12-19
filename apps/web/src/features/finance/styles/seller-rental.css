@@ -45,6 +45,34 @@
     align-self: center;
     margin: 0 !important;
   }
+  & .rental-empty {
+    display: grid;
+    justify-items: center;
+    gap: 6px;
+    padding: 28px 16px;
+    text-align: center;
+    border-radius: 10px;
+    background: #f6f9f5;
+    color: #52695e;
+  }
+  & .rental-empty svg {
+    box-sizing: content-box;
+    padding: 10px;
+    border-radius: 50%;
+    background: #e4efe2;
+    color: #245b3d;
+    margin-bottom: 6px;
+  }
+  & .rental-empty h3 {
+    margin: 0;
+    font-size: 16px;
+    color: #183d30;
+  }
+  & .rental-empty p {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.5;
+  }
   & .business-facts {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -558,6 +586,7 @@
     font-size: 12px;
     font-weight: 500;
   }
+  & .seller-termination-badge[data-status='COMPLETED'],
   & .seller-termination-badge.is-active {
     color: #166534;
     background: #dcfce7;
@@ -570,12 +599,19 @@
     color: #1e40af;
     background: #eff6ff;
   }
-  &
-    .seller-termination-badge:is(
-      [data-status='COMPLETED'],
-      [data-status='CANCELLED'],
-      [data-status='REJECTED']
-    ) {
+  & .seller-termination-badge[data-status='IN_PROGRESS'] {
+    color: #9a3412;
+    background: #ffedd5;
+  }
+  & .seller-termination-badge[data-status='SUBMITTED'] {
+    color: #6b21a8;
+    background: #f3e8ff;
+  }
+  & .seller-termination-badge[data-status='CANCELLED'] {
+    color: #475569;
+    background: #f1f5f9;
+  }
+  & .seller-termination-badge[data-status='REJECTED'] {
     color: #b02e2e;
     background: #fff0f0;
   }

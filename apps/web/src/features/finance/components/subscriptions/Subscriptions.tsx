@@ -583,26 +583,30 @@ export default function Subscriptions({
             </div>
           </div>
 
-          <div className="business-facts">
-            <div>
-              <span>Hạn kỳ thuê gần nhất</span>
-              <strong>{expiryText}</strong>
+          {orderedKiosks.length > 0 && (
+            <div className="business-facts">
+              <div>
+                <span>Hạn kỳ thuê gần nhất</span>
+                <strong>{expiryText}</strong>
+              </div>
+              <div>
+                <span>Số kiosk đang vận hành</span>
+                <strong>{kiosks.data ? `${kiosks.data.length} tủ` : '—'}</strong>
+              </div>
+              <div>
+                <span>Chu kỳ gia hạn</span>
+                <strong>12 tháng / kỳ</strong>
+              </div>
             </div>
-            <div>
-              <span>Số kiosk đang vận hành</span>
-              <strong>{kiosks.data ? `${kiosks.data.length} tủ` : '—'}</strong>
-            </div>
-            <div>
-              <span>Chu kỳ gia hạn</span>
-              <strong>12 tháng / kỳ</strong>
-            </div>
-          </div>
+          )}
 
           {session.sellerId && (
             <div className="subscription-kiosk-section">
-              <div className="subscription-section-head">
-                <h3>Các kiosk đang thuê</h3>
-              </div>
+              {orderedKiosks.length > 0 && (
+                <div className="subscription-section-head">
+                  <h3>Các kiosk đang thuê</h3>
+                </div>
+              )}
 
               {kiosks.isPending && <p role="status">Đang tải danh sách kiosk của shop…</p>}
               {kiosks.isError && (
@@ -613,8 +617,12 @@ export default function Subscriptions({
                   </Button>
                 </div>
               )}
-              {kiosks.data && kiosks.data.length === 0 && (
-                <p className="seller-empty-state">Shop hiện chưa có kiosk nào đang hoạt động.</p>
+              {kiosks.isSuccess && kiosks.data.length === 0 && (
+                <div className="rental-empty">
+                  <MapPin size={24} aria-hidden="true" />
+                  <h3>Chưa có kiosk đang thuê</h3>
+                  <p>Khi kiosk được bàn giao, bạn có thể xem kỳ thuê và gia hạn tại đây.</p>
+                </div>
               )}
               {subscriptionsQuery.isError && (
                 <div role="alert">
