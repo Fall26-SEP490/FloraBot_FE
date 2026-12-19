@@ -2,7 +2,7 @@
 import { WorkspaceSectionSkeleton } from '@/shared/components/PageSkeleton';
 
 import React, { useEffect, useState } from 'react';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { skipToken, useMutation, useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import dynamic from 'next/dynamic';
@@ -108,12 +108,21 @@ function SubscriptionBanner({ session, section }: { session: Session; section?: 
     const timer = window.setInterval(() => setNow(Date.now()), 60_000);
     return () => window.clearInterval(timer);
   }, []);
+  const { data: managedKiosks } = useQuery<unknown[]>({
+    queryKey: ['seller-kiosks', session.sellerId],
+    queryFn: skipToken,
+  });
   const status = session.sellerStatus || 'UNKNOWN';
   const expiry = session.packageExpiresAt
     ? new Date(`${session.packageExpiresAt}T00:00:00+07:00`)
     : null;
   const days = expiry ? (expiry.getTime() - now) / 86400000 : Infinity;
   if (status === 'ACTIVE' && days > 7) return null;
+  if (
+    ['ACTIVE', 'PAST_DUE'].includes(status) &&
+    (section === 'terminations' || (section === 'subscriptions' && !managedKiosks?.length))
+  )
+    return null;
   const key =
     status === 'ACTIVE'
       ? 'EXPIRING'

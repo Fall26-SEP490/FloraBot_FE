@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   handoverRequirements,
+  sellerTerminationStage,
   terminationNextStep,
 } from '../apps/web/src/features/kiosk-management/termination-progress';
 
@@ -73,5 +74,25 @@ describe('Manager inventory handover', () => {
     expect(handoverRequirements(reason, ' 123456789 ', 'ticket').ready).toBe(false);
     expect(handoverRequirements(reason, '12345678🌷', 'ticket').ready).toBe(false);
     expect(handoverRequirements(reason, ' 1234567890 ', 'ticket').ready).toBe(true);
+  });
+});
+
+describe('Seller termination status', () => {
+  it.each([
+    ['ACCEPTED', null, 'Chờ phân công kỹ thuật viên'],
+    ['ACCEPTED', 'CANCELLED', 'Chờ phân công kỹ thuật viên'],
+    ['ACCEPTED', 'ASSIGNED', 'Đã phân công kỹ thuật viên'],
+    ['ACCEPTED', 'IN_PROGRESS', 'Đang tháo dỡ'],
+    ['ACCEPTED', 'SUBMITTED', 'Chờ xác nhận bàn giao'],
+    ['COMPLETED', 'SUBMITTED', 'Đã chấm dứt'],
+    ['CANCELLED', 'CANCELLED', 'Đã rút yêu cầu'],
+  ])('%s / %s', (status, removalTaskStatus, label) => {
+    expect(
+      sellerTerminationStage({
+        status,
+        removalTaskStatus,
+        lifecycleStatus: 'DISMANTLING_PENDING_ASSIGNMENT',
+      }).label,
+    ).toBe(label);
   });
 });

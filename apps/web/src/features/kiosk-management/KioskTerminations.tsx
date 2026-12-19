@@ -29,7 +29,11 @@ import StaffTaskDetails from '../task-management/components/StaffTaskDetails';
 import type { StaffDirectoryMember, TaskDetail } from '../task-management/task-management.types';
 import type { KioskLocationChangeResponse, SellerKioskItem } from './kiosk-management.types';
 import '../finance/styles/commerce-subscriptions.css';
-import { handoverRequirements, terminationNextStep } from './termination-progress';
+import {
+  handoverRequirements,
+  sellerTerminationStage,
+  terminationNextStep,
+} from './termination-progress';
 import { requiresOutcomeCheck } from '@/shared/lib/mutation-outcome';
 import './styles/operations-usability.css';
 
@@ -134,6 +138,7 @@ function SellerTerminationCard({ kiosk, sellerId }: { kiosk: SellerKioskItem; se
   });
 
   const hasRequest = Boolean(current.data);
+  const stage = current.data ? sellerTerminationStage(current.data) : null;
   const isPendingReview = current.data?.status === 'REQUESTED';
 
   return (
@@ -155,22 +160,13 @@ function SellerTerminationCard({ kiosk, sellerId }: { kiosk: SellerKioskItem; se
         </td>
         <td data-label="Địa chỉ">{kiosk.address || '—'}</td>
         <td data-label="Trạng thái">
-          <span className="seller-termination-badge" data-status={current.data?.status}>
+          <span className="seller-termination-badge" data-status={stage?.code}>
             {current.isPending
               ? 'Đang tải…'
               : current.isError
                 ? 'Chưa tải được'
-                : current.data
-                  ? statusLabel[current.data.status] || current.data.status
-                  : 'Đang thuê'}
+                : (stage?.label ?? 'Đang thuê')}
           </span>
-        </td>
-        <td data-label="Tiến độ bàn giao">
-          {current.data
-            ? lifecycleLabel[current.data.lifecycleStatus || ''] ||
-              removalTaskLabel[current.data.removalTaskStatus || ''] ||
-              '—'
-            : '—'}
         </td>
         <td data-label="Thao tác">
           <button
@@ -198,8 +194,8 @@ function SellerTerminationCard({ kiosk, sellerId }: { kiosk: SellerKioskItem; se
                   <div className="seller-termination-badges">
                     <span className="subscription-kiosk-code">Mã: {kiosk.code}</span>
                     {current.data ? (
-                      <span className="seller-termination-badge" data-status={current.data.status}>
-                        {statusLabel[current.data.status] || current.data.status}
+                      <span className="seller-termination-badge" data-status={stage?.code}>
+                        {stage?.label}
                       </span>
                     ) : (
                       <span className="seller-termination-badge is-active">Đang thuê vận hành</span>
@@ -420,7 +416,7 @@ export function SellerTerminations({ session }: { session: Session }) {
         <div className="seller-terminations-head">
           <div>
             <h2>Kiosk đang thuê</h2>
-            <p>Shop quản lý kiosk đến khi hoàn tất bàn giao.</p>
+            {!!kiosks.data?.length && <p>Shop quản lý kiosk đến khi hoàn tất bàn giao.</p>}
           </div>
           <IconActionButton
             action="reload"
@@ -447,7 +443,6 @@ export function SellerTerminations({ session }: { session: Session }) {
                   <th>Kiosk</th>
                   <th>Địa chỉ</th>
                   <th>Trạng thái</th>
-                  <th>Tiến độ bàn giao</th>
                   <th>Thao tác</th>
                 </tr>
               </thead>
@@ -459,7 +454,11 @@ export function SellerTerminations({ session }: { session: Session }) {
             </table>
           </div>
         ) : (
-          <p className="seller-empty-state">Shop chưa có kiosk đang quản lý.</p>
+          <div className="rental-empty">
+            <MapPin size={24} aria-hidden="true" />
+            <h3>Không có kiosk để chấm dứt thuê</h3>
+            <p>Shop hiện không quản lý kiosk nào.</p>
+          </div>
         )}
       </section>
     </RefreshRegion>

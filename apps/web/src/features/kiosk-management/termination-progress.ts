@@ -1,3 +1,27 @@
+export function sellerTerminationStage(input: {
+  status: string;
+  removalTaskStatus?: string | null;
+  lifecycleStatus?: string;
+}) {
+  const { status, removalTaskStatus: task, lifecycleStatus: lifecycle } = input;
+  if (status === 'REQUESTED') return { code: status, label: 'Chờ duyệt chấm dứt' };
+  if (status === 'COMPLETED') return { code: status, label: 'Đã chấm dứt' };
+  if (status === 'REJECTED') return { code: status, label: 'Đã từ chối' };
+  if (status === 'CANCELLED') return { code: status, label: 'Đã rút yêu cầu' };
+  if (status !== 'ACCEPTED') return { code: status, label: 'Chưa rõ trạng thái' };
+
+  if (task === 'ASSIGNED') return { code: status, label: 'Đã phân công kỹ thuật viên' };
+  if (task === 'CANCELLED') return { code: status, label: 'Chờ phân công kỹ thuật viên' };
+  if (task === 'SUBMITTED' || lifecycle === 'AWAITING_MANAGER_CONFIRMATION')
+    return { code: 'SUBMITTED', label: 'Chờ xác nhận bàn giao' };
+  if (task === 'COMPLETED') return { code: status, label: 'Đã xác nhận tháo dỡ' };
+  if (task === 'IN_PROGRESS') return { code: 'IN_PROGRESS', label: 'Đang tháo dỡ' };
+  if (lifecycle === 'DISMANTLING') return { code: status, label: 'Đang xử lý tháo dỡ' };
+  if (lifecycle === 'DISMANTLING_PENDING_ASSIGNMENT' || (!task && !lifecycle))
+    return { code: status, label: 'Chờ phân công kỹ thuật viên' };
+  return { code: status, label: 'Đã chấp thuận' };
+}
+
 export function terminationNextStep(input: {
   status: string;
   removalTaskStatus?: string | null;
