@@ -72,7 +72,7 @@ export default function RentalBoard({
         setNotice('Hãy nhập lý do từ chối.');
         return;
       }
-      if (['request', 'approve'].includes(selectedAction) && (!fields.lat || !fields.lng)) {
+      if (selectedAction === 'request' && (!fields.lat || !fields.lng)) {
         setNotice('Chọn địa chỉ từ danh sách gợi ý để xác nhận vị trí.');
         return;
       }
@@ -223,6 +223,12 @@ export default function RentalBoard({
         )}
         {(view === 'types' ? [] : matching).map((r) => {
           const t = types.find((p) => p.id === r.typeId);
+          const located =
+            Boolean(r.address?.trim()) &&
+            r.lat != null &&
+            r.lng != null &&
+            Number.isFinite(Number(r.lat)) &&
+            Number.isFinite(Number(r.lng));
           const stock = units.filter((k) => k.typeId === r.typeId && k.state === 'STOCK');
           return (
             <article className="rent-request" key={r.id}>
@@ -236,12 +242,12 @@ export default function RentalBoard({
                   <dd>{r.phone}</dd>
                 </div>
                 <div>
-                  <dt>Địa chỉ đề xuất</dt>
+                  <dt>Địa chỉ đăng ký</dt>
                   <dd>{r.address}</dd>
                 </div>
                 {r.name && (
                   <div>
-                    <dt>Tên tủ đề xuất</dt>
+                    <dt>Tên tủ đăng ký</dt>
                     <dd>{r.name}</dd>
                   </div>
                 )}
@@ -276,13 +282,17 @@ export default function RentalBoard({
                             ))}
                           </select>
                         </label>
-                        <RentalApprovalLocation
-                          address={r.address}
-                          lat={r.lat}
-                          lng={r.lng}
-                          region={r.region}
-                          fee={t.fee}
-                        />
+                        {located ? (
+                          <p>Địa chỉ và vị trí lắp đặt được giữ nguyên theo hồ sơ đăng ký.</p>
+                        ) : (
+                          <p role="status">
+                            Hồ sơ thiếu vị trí lắp đặt. Hãy từ chối và yêu cầu người đăng ký chọn
+                            địa chỉ trên bản đồ rồi gửi lại.
+                          </p>
+                        )}
+                        <button type="submit" disabled={!located || save.isPending}>
+                          Duyệt · {t.fee.toLocaleString('vi-VN')} đ / năm
+                        </button>
                       </form>
                     ) : (
                       <p>

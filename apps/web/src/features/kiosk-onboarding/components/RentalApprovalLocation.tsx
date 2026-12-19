@@ -2,20 +2,12 @@ import { useState } from 'react';
 import { KioskAddressField } from '../../kiosk-location/components/KioskAddressField';
 import KioskPickerMap from '../../kiosk-location/components/KioskPickerMap';
 
-export function RentalApprovalLocation({
-  address = '',
-  lat,
-  lng,
-  region,
-  fee,
-}: {
-  address?: string;
-  lat?: number | null;
-  lng?: number | null;
-  region?: string | null;
-  fee?: number;
-}) {
-  const [point, setPoint] = useState({ address, lat: lat ?? null, lng: lng ?? null });
+export function RentalApprovalLocation() {
+  const [point, setPoint] = useState<{ address: string; lat: number | null; lng: number | null }>({
+    address: '',
+    lat: null,
+    lng: null,
+  });
   const located = point.lat !== null && point.lng !== null;
   const parts = point.address
     .split(',')
@@ -28,11 +20,11 @@ export function RentalApprovalLocation({
       : /đà nẵng|da nang/i.test(point.address)
         ? 'DN'
         : (parts.at(-1) ?? '');
-  const [custom, setCustom] = useState(region ?? '');
+  const [custom, setCustom] = useState('');
   return (
     <div className="rental-approval-location">
       <KioskAddressField
-        label={fee ? 'Địa chỉ kiosk' : 'Địa chỉ muốn lắp'}
+        label="Địa chỉ muốn lắp"
         value={point.address}
         located={located}
         onChange={(address) => {
@@ -68,9 +60,6 @@ export function RentalApprovalLocation({
         </>
       )}
       {!located && <p role="status">Chọn địa chỉ từ gợi ý để xác nhận trên bản đồ.</p>}
-      {fee !== undefined && (
-        <button disabled={!located}>Duyệt · {fee.toLocaleString('vi-VN')} đ / năm</button>
-      )}
     </div>
   );
 }

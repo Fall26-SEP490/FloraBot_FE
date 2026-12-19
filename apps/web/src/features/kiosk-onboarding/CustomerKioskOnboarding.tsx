@@ -87,7 +87,7 @@ function CustomerKioskContent({
     : null;
   const form = useKioskApplicationForm(additional);
   const canSubmit = Boolean(
-    (!additional || pin) &&
+    pin &&
     !offers.isError &&
     !offers.isFetching &&
     selected &&
@@ -513,9 +513,10 @@ function CustomerKioskContent({
                             setPin(p ?? null);
                           }}
                         />
-                        {additional && !pin && (
+                        {!pin && (
                           <p role="status">
-                            Chọn địa chỉ gợi ý hoặc ghim vị trí để quản lý xác nhận nhanh hơn.
+                            Chọn địa chỉ từ gợi ý hoặc ghim vị trí trên bản đồ để gửi hồ sơ. Quản lý
+                            sẽ dùng đúng vị trí bạn chọn.
                           </p>
                         )}
                         {additional && (

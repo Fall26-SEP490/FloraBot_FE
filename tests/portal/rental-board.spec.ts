@@ -101,12 +101,10 @@ for (const { width, role } of [
       await expect(address).toHaveValue(mappedAddress);
       await expect(page.getByText(/Chưa lấy được địa chỉ tại ghim/)).toHaveCount(0);
       await page.getByRole('button', { name: 'Ẩn bản đồ' }).click();
-    } else if (role === 'SELLER') {
+    } else {
       await address.fill('Nguyễn Huệ');
       await page.getByRole('option', { name: mappedAddress }).click();
       await expect(address).toHaveValue(mappedAddress);
-    } else {
-      await address.fill('Quận 9');
     }
     await page.getByLabel('Phân chia ô').selectOption('2');
     await page.getByRole('checkbox', { name: 'Tôi đã kiểm tra tủ và phí thuê.' }).check();
@@ -123,7 +121,7 @@ for (const { width, role } of [
       id: 'b',
       action: 'request',
       walk: 2,
-      address: role === 'SELLER' ? mappedAddress : 'Quận 9',
+      address: mappedAddress,
       phone: '0901234567',
     });
     if (role === 'CUSTOMER')
@@ -139,8 +137,7 @@ for (const { width, role } of [
 
 for (const mapped of [true, false]) {
   test(
-    'Manager confirms a suggested installation address and snapshots the current whole-kiosk fee ' +
-      String(mapped),
+    'Manager cannot change rental details, mapped address ' + String(mapped),
     async ({ page }) => {
       let body: Record<string, unknown> | undefined;
       page.on('dialog', (d) => d.accept());
@@ -189,56 +186,29 @@ for (const mapped of [true, false]) {
         }
         return r.fulfill({ json: [] });
       });
-      await page.route(/rsapi\.goong\.io\/Place\/AutoComplete/, (r) =>
-        r.fulfill({
-          json: {
-            status: 'OK',
-            predictions: [{ place_id: 'p', description: '12 Nguyễn Huệ, Hồ Chí Minh' }],
-          },
-        }),
-      );
-      await page.route(/rsapi\.goong\.io\/Place\/Detail/, (r) =>
-        r.fulfill({
-          json: {
-            status: 'OK',
-            result: {
-              formatted_address: '12 Nguyễn Huệ, Hồ Chí Minh',
-              geometry: { location: { lat: 10.78, lng: 106.69 } },
-            },
-          },
-        }),
-      );
       await page.goto('/operations/installations');
       await page.getByRole('button', { name: 'Yêu cầu thuê (1)' }).click();
       const board = page.locator('.rent-board');
       await board.getByText('Duyệt và cấp tủ', { exact: true }).click();
       await board.getByLabel('Tủ trong kho').selectOption('unit-1');
       const approve = board.getByRole('button', { name: 'Duyệt · 1.200.000 đ / năm' });
-      if (mapped) {
-        await expect(approve).toBeEnabled();
-      } else {
+      await expect(board.getByText('Địa chỉ mong muốn', { exact: true })).toBeVisible();
+      await expect(
+        board.locator(
+          'input[name="address"], input[name="lat"], input[name="lng"], input[name="region"], input[name="phone"]',
+        ),
+      ).toHaveCount(0);
+      await expect(board.getByRole('combobox', { name: 'Địa chỉ kiosk' })).toHaveCount(0);
+      if (!mapped) {
         await expect(approve).toBeDisabled();
-        const address = board.getByRole('combobox', { name: 'Địa chỉ kiosk' });
-        await address.fill('Nguyễn Huệ');
-        await board.getByRole('option', { name: '12 Nguyễn Huệ, Hồ Chí Minh' }).click();
-        await expect(approve).toBeEnabled();
-        await address.fill('Địa chỉ khác');
-        await expect(approve).toBeDisabled();
-        await board.getByRole('option', { name: '12 Nguyễn Huệ, Hồ Chí Minh' }).click();
+        await expect(board.getByText(/Hồ sơ thiếu vị trí/)).toBeVisible();
+        expect(body).toBeUndefined();
+        return;
       }
       await approve.click();
       await expect
         .poll(() => body)
-        .toMatchObject({
-          action: 'approve',
-          id: 'request-1',
-          unit: 'unit-1',
-          fee: 1200000,
-          address: mapped ? 'Địa chỉ mong muốn' : '12 Nguyễn Huệ, Hồ Chí Minh',
-          lat: '10.78',
-          lng: '106.69',
-          region: 'HCM',
-        });
+        .toEqual({ action: 'approve', id: 'request-1', unit: 'unit-1', fee: 1200000 });
       await expect(board.getByLabel(/Vĩ độ|Kinh độ/)).toHaveCount(0);
     },
   );
