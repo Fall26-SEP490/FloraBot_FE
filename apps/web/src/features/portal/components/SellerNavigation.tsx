@@ -126,6 +126,8 @@ export const sellerNavHubs: readonly { title: string; items: readonly SellerNavH
         sections: ['subscriptions', 'terminations'],
         tabs: [
           ['subscriptions', 'Gói thuê & gia hạn'],
+          ['subscriptions?view=history', 'Lịch sử thuê'],
+          ['subscriptions?view=refunds', 'Hồ sơ hoàn tiền'],
           ['terminations', 'Chấm dứt thuê kiosk'],
         ],
       },

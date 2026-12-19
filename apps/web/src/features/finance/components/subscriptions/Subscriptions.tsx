@@ -1,4 +1,8 @@
-﻿'use client';
+'use client';
+import {
+  latestRentalFirst,
+  sellerSubscriptionsQuery,
+} from '@/features/finance/seller-subscriptions';
 import { useKioskApplication } from '../../../kiosk-onboarding/hooks/useKioskApplication';
 import { ApplicationSummaryDetails } from '../../../kiosk-onboarding/components/ApplicationSummaryDetails';
 import IconActionButton from '@/shared/components/IconActionButton';
@@ -23,7 +27,6 @@ import { rentalMoney } from '../../../kiosk-pricing/kiosk-pricing';
 import { rememberPaymentReturn } from '../../../orders/payment-return';
 import '../../styles/commerce-subscriptions.css';
 
-type SubscriptionOverviewResponse = components['schemas']['SubscriptionOverviewResponse'];
 type SubscriptionResponse = components['schemas']['SubscriptionResponse'];
 
 type KioskRenewalResponse = components['schemas']['KioskRenewalResponse'];
@@ -180,18 +183,18 @@ function KioskRenewalCard({
           }
         }}
       >
-        <td>
+        <td data-label="Kiosk">
           <strong>{kiosk.name || kiosk.code}</strong>
           <small>Mã: {kiosk.code}</small>
         </td>
-        <td>{kiosk.slotCount ?? '—'}</td>
-        <td>
+        <td data-label="Số ô">{kiosk.slotCount ?? '—'}</td>
+        <td data-label="Ngày hết hạn">
           {currentSub
             ? `${new Date(currentSub.periodTo).toLocaleDateString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })}`
             : '—'}
         </td>
-        <td>{currentSub ? rentalMoney(currentSub.price) : '—'}</td>
-        <td>
+        <td data-label="Phí kỳ thuê">{currentSub ? rentalMoney(currentSub.price) : '—'}</td>
+        <td data-label="Trạng thái">
           <span
             className="subscription-status"
             data-status={renewal ? 'PENDING_PAYMENT' : currentSub?.status}
@@ -203,7 +206,7 @@ function KioskRenewalCard({
                 : 'Chưa có kỳ thuê'}
           </span>
         </td>
-        <td>
+        <td data-label="Thao tác">
           <button
             type="button"
             className="button button-outline"
@@ -438,40 +441,55 @@ function RefundHistory({ session }: { session: Session }) {
   const previous = (board.data?.requests ?? []).filter(
     (r) => r.status === 'REFUNDED' && (!current || r.applicationId !== current.id),
   );
-  if (!current && previous.length === 0 && !board.isError && !applicationQuery.isError) return null;
+  const empty = !current && previous.length === 0;
   return (
-    <section className="business-panel subscription-history">
+    <section className="business-panel rental-refunds">
       <div className="subscription-section-head">
-        <h3>Hồ sơ đã hoàn tiền</h3>
+        <h2>Hồ sơ đã hoàn tiền</h2>
       </div>
+      {empty && (board.isPending || applicationQuery.isPending) && (
+        <p role="status">Đang tải hồ sơ…</p>
+      )}
+      {empty && board.isSuccess && applicationQuery.isSuccess && <p>Chưa có hồ sơ đã hoàn tiền.</p>}
       {current && (
-        <div>
-          <strong>
-            {current.shopName} · {rentalMoney(Number(current.annualFee))}
-          </strong>
-          <p>
-            Đã hoàn tiền{current.bankName ? ' về ' + current.bankName : ''}
-            {current.bankAccountSuffix ? ' •••• ' + current.bankAccountSuffix : ''}
-          </p>
-          <p>
-            Hồ sơ {current.id.slice(0, 8)} · Ngày đăng ký{' '}
-            {new Date(current.createdAt).toLocaleDateString('vi-VN', {
-              timeZone: 'Asia/Ho_Chi_Minh',
-            })}
-          </p>
+        <article className="refund-entry">
+          <div className="refund-heading">
+            <div>
+              <strong>{current.shopName}</strong>
+              <small>
+                Hồ sơ {current.id.slice(0, 8)} · Đăng ký{' '}
+                {new Date(current.createdAt).toLocaleDateString('vi-VN', {
+                  timeZone: 'Asia/Ho_Chi_Minh',
+                })}
+              </small>
+            </div>
+            <div className="refund-value">
+              <strong>{rentalMoney(Number(current.annualFee))}</strong>
+              <small>
+                Đã hoàn{current.bankName ? ' về ' + current.bankName : ''}
+                {current.bankAccountSuffix ? ' •••• ' + current.bankAccountSuffix : ''}
+              </small>
+            </div>
+          </div>
           <ApplicationSummaryDetails
             appData={current}
-            summaryLabel="Chi tiết hồ sơ đã hoàn tiền"
+            summaryLabel="Chi tiết hồ sơ"
             showRefundNote={false}
-            className="kiosk-app-summary-details--terminal"
           />
-        </div>
+        </article>
       )}
       {previous.map((r) => (
-        <p key={r.id}>
-          <strong>{r.name || r.typeName}</strong> · {(r.applicationId || r.id).slice(0, 8)} ·{' '}
-          {r.address} · Đã hoàn tiền
-        </p>
+        <article className="refund-entry" key={r.id}>
+          <div className="refund-heading">
+            <div>
+              <strong>{r.name || r.typeName}</strong>
+              <small>
+                Hồ sơ {(r.applicationId || r.id).slice(0, 8)} · {r.address}
+              </small>
+            </div>
+            <strong className="refund-value">Đã hoàn tiền</strong>
+          </div>
+        </article>
       ))}
       {(board.isError || applicationQuery.isError) && (
         <p role="status">
@@ -491,7 +509,13 @@ function RefundHistory({ session }: { session: Session }) {
   );
 }
 
-export default function Subscriptions({ session }: { session: Session }) {
+export default function Subscriptions({
+  session,
+  view = 'current',
+}: {
+  session: Session;
+  view?: 'current' | 'history' | 'refunds';
+}) {
   const returnedRenewalId = useSearchParams().get('renewalId');
   const kiosks = useQuery({
     queryKey: ['seller-kiosks', session.sellerId],
@@ -506,10 +530,7 @@ export default function Subscriptions({ session }: { session: Session }) {
   });
 
   const subscriptionsQuery = useQuery({
-    queryKey: ['seller-subscriptions-overview', session.sellerId],
-    queryFn: () =>
-      request<SubscriptionOverviewResponse>(`/sellers/${session.sellerId}/subscriptions`),
-    enabled: Boolean(session.sellerId),
+    ...sellerSubscriptionsQuery(session.sellerId),
     refetchInterval: (q) =>
       q.state.data?.subscriptions.some(
         (s) => s.id === returnedRenewalId && s.status === 'PENDING_PAYMENT',
@@ -518,9 +539,12 @@ export default function Subscriptions({ session }: { session: Session }) {
         : false,
   });
 
-  const subList = [...(subscriptionsQuery.data?.subscriptions ?? [])].sort((a, b) =>
-    b.periodFrom.localeCompare(a.periodFrom),
-  );
+  // The API returns newest creations first. A renewal can start in a later year.
+  const history = subscriptionsQuery.data?.subscriptions ?? [];
+  const orderedKiosks = latestRentalFirst(kiosks.data ?? [], history);
+
+  // Keep period order for selecting the applicable term inside each kiosk.
+  const subList = [...history].sort((a, b) => b.periodFrom.localeCompare(a.periodFrom));
   const nearestExpiry = subList
     .filter((s) => s.status === 'ACTIVE')
     .map((s) => s.periodTo)
@@ -531,123 +555,133 @@ export default function Subscriptions({ session }: { session: Session }) {
 
   return (
     <RefreshRegion className="seller-rental">
-      <section id="subscriptions" className="subscriptions business-panel" tabIndex={-1}>
-        <div className="subscription-hero">
-          <div>
-            <h2>Kỳ thuê kiosk</h2>
-          </div>
-          <div className="subscription-cta-group">
-            <Link href="/thue-kiosk" className="button button-primary">
-              Thuê thêm kiosk mới
-            </Link>
-            <IconActionButton
-              action="reload"
-              label="Làm mới danh sách kiosk"
-              disabled={kiosks.isFetching || subscriptionsQuery.isFetching}
-              onClick={() =>
-                Promise.all([
-                  kiosks.refetch(),
-                  subscriptionsQuery.refetch(),
-                  queryClient.invalidateQueries({
-                    queryKey: ['current-kiosk-application', session.id],
-                  }),
-                  queryClient.invalidateQueries({ queryKey: ['rental-board', session.id] }),
-                ])
-              }
-            />
-          </div>
-        </div>
-
-        <div className="business-facts">
-          <div>
-            <span>Hạn kỳ thuê gần nhất</span>
-            <strong>{expiryText}</strong>
-          </div>
-          <div>
-            <span>Số kiosk đang vận hành</span>
-            <strong>{kiosks.data ? `${kiosks.data.length} tủ` : '—'}</strong>
-          </div>
-          <div>
-            <span>Chu kỳ gia hạn</span>
-            <strong>12 tháng / kỳ</strong>
-          </div>
-        </div>
-
-        {session.sellerId && (
-          <div className="subscription-kiosk-section">
-            <div className="subscription-section-head">
-              <h3>Các kiosk đang thuê</h3>
+      {view === 'current' && (
+        <section id="subscriptions" className="subscriptions business-panel" tabIndex={-1}>
+          <div className="subscription-hero">
+            <div>
+              <h2>Kỳ thuê kiosk</h2>
             </div>
-
-            {kiosks.isPending && <p role="status">Đang tải danh sách kiosk của shop…</p>}
-            {kiosks.isError && (
-              <div role="alert" className="subscription-alert-box">
-                <p>Chưa tải được danh sách kiosk của shop.</p>
-                <Button variant="outline" onClick={() => void kiosks.refetch()}>
-                  Thử lại
-                </Button>
-              </div>
-            )}
-            {kiosks.data && kiosks.data.length === 0 && (
-              <p className="seller-empty-state">Shop hiện chưa có kiosk nào đang hoạt động.</p>
-            )}
-            {subscriptionsQuery.isError && (
-              <div role="alert">
-                <p>Chưa tải được kỳ thuê hiện tại. Tải lại để tiếp tục gia hạn.</p>
-                <IconActionButton
-                  onClick={() => subscriptionsQuery.refetch()}
-                  action="reload"
-                  label="Tải lại kỳ thuê"
-                />
-              </div>
-            )}
-            {subscriptionsQuery.isPending && (
-              <p role="status">Đang kiểm tra kỳ thuê và yêu cầu gia hạn…</p>
-            )}
-            {kiosks.data && kiosks.data.length > 0 && (
-              <div className="business-table-scroll">
-                <table className="business-table rental-data-table">
-                  <thead>
-                    <tr>
-                      <th>Kiosk</th>
-                      <th>Số ô</th>
-                      <th>Ngày hết hạn</th>
-                      <th>Phí kỳ thuê</th>
-                      <th>Trạng thái</th>
-                      <th>Thao tác</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {kiosks.data.map((kiosk) => (
-                      <KioskRenewalCard
-                        key={kiosk.id}
-                        kiosk={kiosk}
-                        sellerId={session.sellerId!}
-                        userId={session.id}
-                        subscriptions={subList}
-                        subscriptionsReady={subscriptionsQuery.isSuccess}
-                        returnedRenewalId={returnedRenewalId}
-                        onRefresh={async () =>
-                          (await subscriptionsQuery.refetch({ throwOnError: true })).data
-                            ?.subscriptions ?? []
-                        }
-                      />
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
+            <div className="subscription-cta-group">
+              <Link href="/thue-kiosk" className="button button-primary">
+                Thuê thêm kiosk mới
+              </Link>
+              <IconActionButton
+                action="reload"
+                label="Làm mới danh sách kiosk"
+                disabled={kiosks.isFetching || subscriptionsQuery.isFetching}
+                onClick={() =>
+                  Promise.all([
+                    kiosks.refetch(),
+                    subscriptionsQuery.refetch(),
+                    queryClient.invalidateQueries({
+                      queryKey: ['current-kiosk-application', session.id],
+                    }),
+                    queryClient.invalidateQueries({ queryKey: ['rental-board', session.id] }),
+                  ])
+                }
+              />
+            </div>
           </div>
-        )}
-      </section>
-      {session.sellerId && session.role === 'SELLER' && <RefundHistory session={session} />}
-      {session.sellerId && subList.length > 0 && (
+
+          <div className="business-facts">
+            <div>
+              <span>Hạn kỳ thuê gần nhất</span>
+              <strong>{expiryText}</strong>
+            </div>
+            <div>
+              <span>Số kiosk đang vận hành</span>
+              <strong>{kiosks.data ? `${kiosks.data.length} tủ` : '—'}</strong>
+            </div>
+            <div>
+              <span>Chu kỳ gia hạn</span>
+              <strong>12 tháng / kỳ</strong>
+            </div>
+          </div>
+
+          {session.sellerId && (
+            <div className="subscription-kiosk-section">
+              <div className="subscription-section-head">
+                <h3>Các kiosk đang thuê</h3>
+              </div>
+
+              {kiosks.isPending && <p role="status">Đang tải danh sách kiosk của shop…</p>}
+              {kiosks.isError && (
+                <div role="alert" className="subscription-alert-box">
+                  <p>Chưa tải được danh sách kiosk của shop.</p>
+                  <Button variant="outline" onClick={() => void kiosks.refetch()}>
+                    Thử lại
+                  </Button>
+                </div>
+              )}
+              {kiosks.data && kiosks.data.length === 0 && (
+                <p className="seller-empty-state">Shop hiện chưa có kiosk nào đang hoạt động.</p>
+              )}
+              {subscriptionsQuery.isError && (
+                <div role="alert">
+                  <p>Chưa tải được kỳ thuê hiện tại. Tải lại để tiếp tục gia hạn.</p>
+                  <IconActionButton
+                    onClick={() => subscriptionsQuery.refetch()}
+                    action="reload"
+                    label="Tải lại kỳ thuê"
+                  />
+                </div>
+              )}
+              {subscriptionsQuery.isPending && (
+                <p role="status">Đang kiểm tra kỳ thuê và yêu cầu gia hạn…</p>
+              )}
+              {kiosks.data && kiosks.data.length > 0 && (
+                <div className="business-table-scroll">
+                  <table className="business-table rental-data-table">
+                    <thead>
+                      <tr>
+                        <th>Kiosk</th>
+                        <th>Số ô</th>
+                        <th>Ngày hết hạn</th>
+                        <th>Phí kỳ thuê</th>
+                        <th>Trạng thái</th>
+                        <th>Thao tác</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {orderedKiosks.map((kiosk) => (
+                        <KioskRenewalCard
+                          key={kiosk.id}
+                          kiosk={kiosk}
+                          sellerId={session.sellerId!}
+                          userId={session.id}
+                          subscriptions={subList}
+                          subscriptionsReady={subscriptionsQuery.isSuccess}
+                          returnedRenewalId={returnedRenewalId}
+                          onRefresh={async () =>
+                            (await subscriptionsQuery.refetch({ throwOnError: true })).data
+                              ?.subscriptions ?? []
+                          }
+                        />
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          )}
+        </section>
+      )}
+      {view === 'refunds' && session.sellerId && session.role === 'SELLER' && (
+        <RefundHistory session={session} />
+      )}
+      {view === 'history' && session.sellerId && (
         <section className="business-panel subscription-history">
           <div className="subscription-section-head">
             <h2>Lịch sử kỳ thuê</h2>
+            <IconActionButton
+              action="reload"
+              label="Làm mới lịch sử thuê"
+              disabled={subscriptionsQuery.isFetching}
+              onClick={() => Promise.all([kiosks.refetch(), subscriptionsQuery.refetch()])}
+            />
           </div>
           <div className="business-table-scroll">
-            <table className="business-table">
+            <table className="business-table rental-history-table">
               <thead>
                 <tr>
                   <th>Kiosk</th>
@@ -657,11 +691,24 @@ export default function Subscriptions({ session }: { session: Session }) {
                 </tr>
               </thead>
               <tbody>
-                {subList.map((sub) => {
+                {!history.length && (
+                  <tr>
+                    <td colSpan={4}>
+                      <span role="status">
+                        {subscriptionsQuery.isPending
+                          ? 'Đang tải lịch sử…'
+                          : subscriptionsQuery.isError
+                            ? 'Chưa tải được lịch sử. Hãy thử làm mới.'
+                            : 'Chưa có kỳ thuê nào.'}
+                      </span>
+                    </td>
+                  </tr>
+                )}
+                {history.map((sub) => {
                   const matchedKiosk = (kiosks.data ?? []).find((k) => k.id === sub.kioskId);
                   return (
                     <tr key={sub.id}>
-                      <td>
+                      <td data-label="Kiosk">
                         <strong>
                           {sub.kioskName?.trim() ||
                             matchedKiosk?.name?.trim() ||
@@ -676,7 +723,7 @@ export default function Subscriptions({ session }: { session: Session }) {
                             </div>
                           )}
                       </td>
-                      <td>
+                      <td data-label="Kỳ thuê">
                         {new Date(sub.periodFrom).toLocaleDateString('vi-VN', {
                           timeZone: 'Asia/Ho_Chi_Minh',
                         })}{' '}
@@ -685,8 +732,8 @@ export default function Subscriptions({ session }: { session: Session }) {
                           timeZone: 'Asia/Ho_Chi_Minh',
                         })}
                       </td>
-                      <td>{rentalMoney(sub.price)}</td>
-                      <td>
+                      <td data-label="Phí thuê">{rentalMoney(sub.price)}</td>
+                      <td data-label="Trạng thái">
                         <span className="subscription-status" data-status={sub.status}>
                           {subscriptionStatusLabel[sub.status] || sub.status}
                         </span>

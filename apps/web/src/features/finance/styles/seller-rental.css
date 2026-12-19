@@ -758,3 +758,223 @@
     }
   }
 }
+
+.workspace-portal-root.platform-workspace[data-platform-role='seller']
+  .seller-workspace
+  main.seller-content
+  .seller-rental {
+  container-type: inline-size;
+  & .subscription-history {
+    margin-top: 0;
+  }
+  & .subscription-section-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  & .rental-refunds h2 {
+    font-size: 18px;
+    margin: 0;
+  }
+  & .refund-entry {
+    border: 1px solid #dce5dc;
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  & .refund-entry + .refund-entry {
+    margin-top: 12px;
+  }
+  & .refund-heading {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 16px;
+    align-items: center;
+  }
+  & .refund-heading strong {
+    font-size: 16px;
+  }
+  & .refund-heading small {
+    display: block;
+    margin-top: 4px;
+    color: #52685e;
+    font-size: 13px;
+  }
+  & .refund-value {
+    text-align: right;
+    color: #126040;
+    font-variant-numeric: tabular-nums;
+  }
+  & .refund-entry details {
+    border: 0;
+    border-top: 1px solid #dce5dc;
+    margin: 0;
+    padding: 0;
+    border-radius: 0;
+  }
+  & .refund-entry summary {
+    font-size: 17px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #f5f9f6;
+    padding: 12px 16px;
+    cursor: pointer;
+    font-weight: 600;
+    list-style: none;
+  }
+  & .refund-entry summary::-webkit-details-marker {
+    display: none;
+  }
+  & .refund-entry details[open] .kiosk-summary-chevron {
+    transform: rotate(180deg);
+  }
+  & .refund-entry .ue-details-collapsible-body {
+    padding: 0;
+  }
+  & .refund-entry .ue-detail-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin: 0;
+    padding: 16px;
+    gap: 20px;
+  }
+  & .refund-entry .ue-detail-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 0;
+    border: 0;
+    min-width: 0;
+  }
+  & .refund-entry .ue-detail-icon {
+    box-sizing: border-box;
+    flex: 0 0 34px;
+    width: 34px;
+    height: 34px;
+    align-items: center;
+    justify-content: center;
+    & svg {
+      width: 20px;
+      height: 20px;
+    }
+    display: flex;
+    color: #246749;
+    padding: 7px;
+    background: #edf6ef;
+    border-radius: 9px;
+  }
+  & .refund-entry .ue-detail-body {
+    min-width: 0;
+  }
+  & .refund-entry dt {
+    font-size: 14px;
+    color: #52685e;
+  }
+  & .refund-entry dd {
+    margin: 4px 0 0;
+    display: grid;
+    gap: 3px;
+    font-size: 16px;
+    overflow-wrap: anywhere;
+  }
+  & .refund-entry .ue-detail-secondary {
+    color: #52685e;
+    font-size: 15px;
+  }
+  & .business-table {
+    table-layout: fixed;
+    min-width: 0;
+  }
+  & .business-table :is(th, td) {
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    padding: 13px 12px;
+  }
+  & .business-table td:first-child {
+    min-width: 0;
+  }
+  & .business-table :is(th, td):first-child {
+    padding-left: 20px;
+  }
+  & .business-table :is(th, td):last-child {
+    padding-right: 20px;
+    text-align: right;
+  }
+  & .business-table td span {
+    white-space: normal;
+    max-width: 100%;
+  }
+  & .seller-terminations-panel th:nth-child(2) {
+    width: 28%;
+  }
+  & .seller-terminations-panel th:last-child {
+    width: 96px;
+  }
+  & .subscriptions th:first-child {
+    width: 26%;
+  }
+  & .subscriptions th:nth-child(2) {
+    width: 8%;
+  }
+  & .subscriptions th:last-child {
+    width: 145px;
+  }
+  @container (max-width: 850px) {
+    & .business-table-scroll {
+      margin: 0;
+    }
+    & .business-table,
+    & .business-table tbody {
+      display: block;
+    }
+    & .business-table thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    & .business-table tr {
+      display: grid;
+      gap: 8px;
+      border-top: 1px solid #dce5dc;
+      padding: 14px 0;
+    }
+    & .business-table tr td[data-label] {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      text-align: right;
+      border: 0;
+      padding: 0;
+    }
+    & .business-table tr td[data-label]:first-child {
+      display: block;
+      text-align: left;
+      padding-bottom: 6px;
+    }
+    & .business-table tr td[data-label]:not(:first-child)::before {
+      content: attr(data-label);
+      color: #52685e;
+      font-size: 12px;
+      flex-shrink: 0;
+    }
+    & .subscription-history .business-table-scroll {
+      margin-bottom: 0;
+    }
+  }
+  @container (max-width: 620px) {
+    & .refund-entry .ue-detail-list {
+      grid-template-columns: 1fr;
+    }
+    & .refund-value {
+      width: 100%;
+      text-align: left;
+    }
+  }
+}

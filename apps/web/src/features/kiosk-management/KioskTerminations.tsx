@@ -1,4 +1,8 @@
 'use client';
+import {
+  latestRentalFirst,
+  sellerSubscriptionsQuery,
+} from '@/features/finance/seller-subscriptions';
 import { recentFirst } from '@/shared/lib/recent-first';
 import KioskFilter from '@/shared/components/KioskFilter';
 import { matchesKiosk } from '@/shared/lib/kiosk-filter';
@@ -145,12 +149,12 @@ function SellerTerminationCard({ kiosk, sellerId }: { kiosk: SellerKioskItem; se
           }
         }}
       >
-        <td>
+        <td data-label="Kiosk">
           <strong>{kiosk.name || kiosk.code}</strong>
           <small>Mã: {kiosk.code}</small>
         </td>
-        <td>{kiosk.address || '—'}</td>
-        <td>
+        <td data-label="Địa chỉ">{kiosk.address || '—'}</td>
+        <td data-label="Trạng thái">
           <span className="seller-termination-badge" data-status={current.data?.status}>
             {current.isPending
               ? 'Đang tải…'
@@ -161,14 +165,14 @@ function SellerTerminationCard({ kiosk, sellerId }: { kiosk: SellerKioskItem; se
                   : 'Đang thuê'}
           </span>
         </td>
-        <td>
+        <td data-label="Tiến độ bàn giao">
           {current.data
             ? lifecycleLabel[current.data.lifecycleStatus || ''] ||
               removalTaskLabel[current.data.removalTaskStatus || ''] ||
               '—'
             : '—'}
         </td>
-        <td>
+        <td data-label="Thao tác">
           <button
             type="button"
             className="button button-outline"
@@ -403,6 +407,7 @@ function SellerTerminationCard({ kiosk, sellerId }: { kiosk: SellerKioskItem; se
 
 export function SellerTerminations({ session }: { session: Session }) {
   const sellerId = session.sellerId;
+  const rentals = useQuery(sellerSubscriptionsQuery(sellerId));
   const kiosks = useQuery({
     queryKey: ['seller-termination-kiosks', sellerId],
     enabled: Boolean(sellerId),
@@ -420,10 +425,11 @@ export function SellerTerminations({ session }: { session: Session }) {
           <IconActionButton
             action="reload"
             label="Tải lại yêu cầu chấm dứt"
-            disabled={kiosks.isFetching}
+            disabled={kiosks.isFetching || rentals.isFetching}
             onClick={() =>
               Promise.all([
                 kiosks.refetch(),
+                rentals.refetch(),
                 queryClient.refetchQueries({ queryKey: ['seller-termination', sellerId] }),
               ])
             }
@@ -446,7 +452,7 @@ export function SellerTerminations({ session }: { session: Session }) {
                 </tr>
               </thead>
               <tbody>
-                {kiosks.data.map((item) => (
+                {latestRentalFirst(kiosks.data, rentals.data?.subscriptions).map((item) => (
                   <SellerTerminationCard key={item.id} kiosk={item} sellerId={sellerId} />
                 ))}
               </tbody>
