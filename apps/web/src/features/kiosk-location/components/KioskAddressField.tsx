@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { MapPin, Search } from '@florabot/ui';
 import { fetchGoongPlaceDetail, fetchGoongPlacePredictions } from '../kiosk-location.api';
 import type { GoongPrediction } from '../kiosk-location.types';
@@ -10,6 +10,9 @@ type AddressSearch =
 
 interface KioskAddressFieldProps {
   label?: string;
+  labelAction?: ReactNode;
+  hint?: string;
+  placeholder?: string;
   value: string;
   located: boolean;
   onChange: (address: string) => void;
@@ -18,6 +21,9 @@ interface KioskAddressFieldProps {
 
 export function KioskAddressField({
   label = 'Địa chỉ kiosk',
+  labelAction,
+  hint = 'Chọn địa chỉ trong danh sách gợi ý hoặc ghim trên bản đồ.',
+  placeholder = 'Nhập số nhà, tên đường hoặc địa điểm',
   value,
   located,
   onChange,
@@ -99,7 +105,14 @@ export function KioskAddressField({
 
   return (
     <div className="kiosk-form-field">
-      <label htmlFor={id}>{label}</label>
+      {labelAction ? (
+        <div className="kiosk-address-heading">
+          <label htmlFor={id}>{label}</label>
+          {labelAction}
+        </div>
+      ) : (
+        <label htmlFor={id}>{label}</label>
+      )}
       <div className="kiosk-address-combobox-wrap">
         <div className="kiosk-address-input-shell">
           <Search size={16} aria-hidden="true" className="kiosk-address-search-icon" />
@@ -113,7 +126,7 @@ export function KioskAddressField({
             aria-activedescendant={expanded && active >= 0 ? `${listId}-${active}` : undefined}
             aria-describedby={hintId}
             autoComplete="off"
-            placeholder="Nhập số nhà, tên đường hoặc địa điểm"
+            placeholder={placeholder}
             required
             pattern=".*\S.*"
             maxLength={200}
@@ -184,11 +197,7 @@ export function KioskAddressField({
         )}
       </div>
       <small id={hintId} role="status">
-        {located
-          ? 'Đã xác định vị trí kiosk.'
-          : detail === 'idle' && !open
-            ? 'Chọn địa chỉ trong danh sách gợi ý hoặc ghim trên bản đồ.'
-            : null}
+        {located ? 'Đã xác định vị trí kiosk.' : detail === 'idle' && !open ? hint : null}
       </small>
       {detail === 'loading' && (
         <p role="status" className="kiosk-address-detail-status">

@@ -258,10 +258,53 @@
   gap: 12px;
 }
 
+.ue-status-top-row:has([data-action='scheduled']) {
+  align-items: start;
+}
+
+.ue-focus-box[data-action='scheduled'] .ue-focus-head {
+  align-items: center;
+}
+
 .ue-schedule-grid {
-  margin-top: 14px;
-  padding-top: 14px;
-  border-top: 1px solid var(--ue-hairline);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 16px;
+  margin: 16px 0;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.ue-schedule-grid dt {
+  color: var(--ue-ink-secondary);
+  font-size: 14px;
+}
+
+.ue-schedule-grid dd {
+  margin: 3px 0 0;
+  font-size: 15px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.ue-schedule-grid strong {
+  color: var(--ue-accent);
+  font-size: clamp(16px, 2vw, 20px);
+}
+
+.ue-focus-box .ue-schedule-note {
+  margin: 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--ue-border);
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--ue-ink-secondary);
+}
+
+@media (max-width: 480px) {
+  .ue-schedule-grid > div:nth-child(n + 3) {
+    grid-column: 1 / -1;
+  }
 }
 
 /* Progress Timeline (Clean Monochrome + Forest Green Done) */

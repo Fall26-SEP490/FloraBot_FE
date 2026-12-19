@@ -90,12 +90,72 @@
 /* Map Picker Block */
 .rental-address-picker {
   display: grid;
-  gap: 0.65rem;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  min-width: 0;
+  margin-bottom: 1.15rem;
+}
+
+.rental-address-picker > .kiosk-form-field {
+  margin-bottom: 0;
   min-width: 0;
 }
 
-.rental-address-picker > button {
-  justify-self: start;
+.rental-address-picker .kiosk-address-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+}
+
+.rental-address-picker .rental-map-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 36px;
+  padding: 4px 9px;
+  border: 0;
+  border-radius: 8px;
+  background: #edf5ed;
+  color: #174b35;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.rental-address-picker .rental-map-toggle:is(:hover, [aria-expanded='true']) {
+  background: #dcebdc;
+}
+
+.rental-address-picker .rental-map-toggle:focus-visible {
+  outline: 2px solid #174b35;
+  outline-offset: 2px;
+}
+
+.rental-address-picker .kiosk-form-field small:empty {
+  display: none;
+}
+
+.rental-address-picker .kiosk-form-field small,
+.rental-address-picker > p[role='status'] {
+  color: #526a5a;
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.kiosk-onboarding-container .rental-address-picker :is(.kiosk-picker-map, .rental-map-loading) {
+  height: clamp(220px, 34dvh, 300px);
+  border-radius: 10px;
+  isolation: isolate;
+}
+
+.rental-address-picker .rental-map-loading {
+  display: grid;
+  place-items: center;
+  background: #f5f8f3;
 }
 
 .kiosk-map-picker-block {

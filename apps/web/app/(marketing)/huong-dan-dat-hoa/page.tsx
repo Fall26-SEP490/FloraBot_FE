@@ -29,11 +29,8 @@ export default function HuongDanDatHoaPage() {
           <div className="guide-container">
             <div className="guide-hero">
               <div className="guide-hero-copy">
-                <h1>Từ một ý tưởng nhỏ đến bó hoa trên tay.</h1>
-                <p className="guide-hero-lead">
-                  Chọn cách mua phù hợp, xem đầy đủ giá và lịch nhận trước khi xác nhận.
-                </p>
-                <div className="content-actions guide-hero-actions">
+                <h1>Hướng dẫn đặt và nhận hoa</h1>
+                <div className="guide-hero-actions">
                   <Link className="button button-primary guide-cta-primary" href="/dat-hoa">
                     <span>Chọn hoa ngay</span>
                     <ArrowRight size={18} aria-hidden="true" />
@@ -51,7 +48,7 @@ export default function HuongDanDatHoaPage() {
         {/* Section 2: Methods (Light Sage Section) */}
         <section className="guide-methods-section" aria-labelledby="methods-heading">
           <div className="guide-container">
-            <h2 id="methods-heading">Chọn cách mua phù hợp với bạn</h2>
+            <h2 id="methods-heading">Chọn cách mua hoa</h2>
             <div className="guide-comparison-grid">
               <article className="guide-comparison-card guide-comparison-card-featured">
                 <div className="guide-card-top">
@@ -59,15 +56,10 @@ export default function HuongDanDatHoaPage() {
                     <span className="guide-icon-box" aria-hidden="true">
                       <Package size={20} />
                     </span>
-                    <h3>Mua có sẵn tại tủ</h3>
+                    <h3>Mua hoa có sẵn tại kiosk</h3>
                   </div>
-                  <span className="guide-card-badge">Nhanh nhất</span>
                 </div>
                 <p>Chọn hoa tại kiosk, thanh toán bằng VietQR rồi chờ ô mở để nhận hoa.</p>
-                <div className="guide-pill-group" aria-label="Ưu điểm">
-                  <span className="guide-pill">Nhận ngay trong ngày</span>
-                  <span className="guide-pill">Không chờ chuẩn bị</span>
-                </div>
                 <Link className="guide-card-link" href="/dat-hoa?mode=available">
                   Chọn hoa có sẵn <span aria-hidden="true">→</span>
                 </Link>
@@ -79,16 +71,13 @@ export default function HuongDanDatHoaPage() {
                     <span className="guide-icon-box" aria-hidden="true">
                       <Flower2 size={20} />
                     </span>
-                    <h3>Đặt mẫu riêng để shop chuẩn bị</h3>
+                    <h3>Đặt hoa theo yêu cầu</h3>
                   </div>
                 </div>
                 <p>
-                  Gửi yêu cầu theo ngân sách; shop báo giá và lịch hẹn trước khi bạn thanh toán.
+                  Gửi mẫu hoa và ngân sách. Shop sẽ báo giá và hẹn giờ nhận trước khi bạn thanh
+                  toán.
                 </p>
-                <div className="guide-pill-group" aria-label="Ưu điểm">
-                  <span className="guide-pill">Thiết kế theo yêu cầu</span>
-                  <span className="guide-pill">Chủ động lịch nhận</span>
-                </div>
                 <Link className="guide-card-link" href="/dat-hoa?mode=custom">
                   Gửi yêu cầu đặt riêng <span aria-hidden="true">→</span>
                 </Link>
@@ -108,13 +97,12 @@ export default function HuongDanDatHoaPage() {
         <section className="guide-support-section" aria-labelledby="support-heading">
           <div className="guide-container">
             <h2 id="support-heading">Cam kết &amp; hỗ trợ</h2>
-            <p className="guide-support-lead">Thông tin rõ ràng từ lúc thanh toán đến khi mở tủ.</p>
             <div className="guide-support-grid">
               <article className="guide-support-card">
                 <span className="guide-icon-box" aria-hidden="true">
                   <ShieldCheck size={22} />
                 </span>
-                <h3>Mã nhận hoa minh bạch</h3>
+                <h3>Tra cứu mã nhận hoa</h3>
                 <p>Tra cứu mã mở tủ và trạng thái đơn bất cứ lúc nào.</p>
               </article>
 
@@ -122,8 +110,8 @@ export default function HuongDanDatHoaPage() {
                 <span className="guide-icon-box" aria-hidden="true">
                   <RotateCcw size={22} />
                 </span>
-                <h3>Hủy đơn linh hoạt</h3>
-                <p>Hủy đơn chưa thanh toán; hoàn tiền rõ ràng sau đối chiếu.</p>
+                <h3>Hủy đơn và hoàn tiền</h3>
+                <p>Bạn có thể hủy đơn chưa thanh toán. Khoản hoàn được xử lý sau khi đối chiếu.</p>
               </article>
 
               <article className="guide-support-card">

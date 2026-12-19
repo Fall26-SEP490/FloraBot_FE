@@ -4,7 +4,7 @@ import { rentalBoardQuery } from '../kiosk-rentals/rental-board.api';
 import Link from 'next/link';
 import PayosCheckout from '@/shared/components/PayosCheckout';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { Button, CircleAlert, RefreshCw } from '@florabot/ui';
+import { Boxes, Button, CircleAlert, Clock, MapPin, Phone, RefreshCw } from '@florabot/ui';
 import { ApiError, queryClient, request, sessionQuery, type Session } from '@/shared/lib/api';
 import { ApplicationStatusPanel } from './components/ApplicationStatusPanel';
 import { RentalRefundDialog } from './components/RentalRefundDialog';
@@ -44,6 +44,7 @@ function CustomerKioskContent({
     !applicationId || currentApplication?.id === applicationId ? currentApplication : null;
 
   const additional = sessionData?.role === 'SELLER';
+  const [cancelledId, setCancelledId] = useState<string | null>(null);
   const [selectedKioskId, setSelectedKioskId] = useState('');
   const [acceptedOffer, setAcceptedOffer] = useState<string | null>(null);
   const board = useQuery({
@@ -262,10 +263,18 @@ function CustomerKioskContent({
   }
 
   const isViewingApplication = Boolean(hasActiveApplication || applicationId);
+  const showRentalTabs = !additional && !applicationId && appData?.status === 'CANCELLED';
+  const showCancelled = showRentalTabs && cancelledId === appData.id;
 
   return (
-    <main id="main" className="kiosk-onboarding-container">
+    <main
+      id="main"
+      className={
+        showRentalTabs ? 'kiosk-onboarding-container lease-tabbed' : 'kiosk-onboarding-container'
+      }
+    >
       <header
+        hidden={showRentalTabs}
         className={
           isViewingApplication
             ? 'kiosk-onboarding-header kiosk-onboarding-header--compact'
@@ -287,6 +296,21 @@ function CustomerKioskContent({
           </div>
         )}
       </header>
+
+      {showRentalTabs && (
+        <div className="lease-customer-tabs" role="group" aria-label="Hồ sơ thuê kiosk">
+          <button type="button" aria-pressed={!showCancelled} onClick={() => setCancelledId(null)}>
+            {waitingRequest ? 'Yêu cầu hiện tại' : 'Đăng ký thuê'}
+          </button>
+          <button
+            type="button"
+            aria-pressed={showCancelled}
+            onClick={() => setCancelledId(appData.id)}
+          >
+            Hồ sơ đã hủy
+          </button>
+        </div>
+      )}
 
       {/* Active Application Status Panel */}
       <div id="rental-application" ref={applicationPanel} tabIndex={-1}>
@@ -345,6 +369,7 @@ function CustomerKioskContent({
         {/* Terminal State Panels: CANCELLED, REJECTED, REFUNDED */}
         {isTerminalStatus &&
           appData &&
+          (!showRentalTabs || showCancelled) &&
           !(additional && !applicationId && appData.status === 'REFUNDED') && (
             <TerminalApplicationPanel
               appData={appData}
@@ -359,7 +384,7 @@ function CustomerKioskContent({
       {!applicationId &&
         !hasActiveApplication &&
         (sessionData.role === 'CUSTOMER' || additional) && (
-          <>
+          <div hidden={showCancelled} className="lease-registration-content">
             {!waitingRequest && latestRequest?.state === 'REJECTED' && (
               <section className="kiosk-packages-section" role="status">
                 <h2>Yêu cầu thuê {latestRequest.typeName} chưa được duyệt</h2>
@@ -374,26 +399,56 @@ function CustomerKioskContent({
               </p>
             )}
             {waitingRequest ? (
-              <section className="kiosk-packages-section" aria-label="Yêu cầu thuê đang chờ duyệt">
-                <h2>Yêu cầu thuê đang chờ duyệt</h2>
-                <p>
-                  <strong>{waitingRequest.typeName}</strong> · {waitingRequest.address}
-                </p>
-                <p>
-                  Điện thoại {waitingRequest.phone} · {waitingRequest.walk} ô bán tại chỗ
-                </p>
-                <p>Quản lý sẽ xác nhận tủ và giá thuê trước khi bạn thanh toán.</p>
+              <section
+                className="kiosk-packages-section lease-pending"
+                aria-label="Yêu cầu thuê đang chờ duyệt"
+              >
+                <div className="lease-pending-heading">
+                  <h2>{waitingRequest.name?.trim() || waitingRequest.typeName}</h2>
+                  <span>
+                    <Clock size={15} aria-hidden="true" /> Chờ duyệt
+                  </span>
+                </div>
+                <dl className="lease-pending-details">
+                  <div>
+                    <dt>
+                      <MapPin size={16} aria-hidden="true" /> Địa chỉ lắp đặt
+                    </dt>
+                    <dd>{waitingRequest.address}</dd>
+                  </div>
+                  <div>
+                    <dt>
+                      <Phone size={16} aria-hidden="true" /> Điện thoại
+                    </dt>
+                    <dd>{waitingRequest.phone}</dd>
+                  </div>
+                  <div>
+                    <dt>
+                      <Boxes size={16} aria-hidden="true" /> Cấu hình tủ
+                    </dt>
+                    <dd>
+                      {waitingRequest.name?.trim() &&
+                        waitingRequest.name.trim() !== waitingRequest.typeName && (
+                          <strong>{waitingRequest.typeName}</strong>
+                        )}
+                      {waitingRequest.walk} ô bán tại chỗ
+                    </dd>
+                  </div>
+                </dl>
                 {rentalRequest.isError && <p role="alert">{rentalRequest.error.message}</p>}
-                <Button
-                  variant="outline"
-                  disabled={rentalRequest.isPending}
-                  onClick={() => {
-                    if (window.confirm('Hủy yêu cầu thuê này?'))
-                      rentalRequest.mutate({ action: 'cancel', id: waitingRequest.id });
-                  }}
-                >
-                  Hủy yêu cầu
-                </Button>
+                <div className="lease-pending-actions">
+                  <p>Quản lý sẽ xác nhận tủ và giá thuê trước khi bạn thanh toán.</p>
+                  <Button
+                    variant="outline"
+                    disabled={rentalRequest.isPending}
+                    onClick={() => {
+                      if (window.confirm('Hủy yêu cầu thuê này?'))
+                        rentalRequest.mutate({ action: 'cancel', id: waitingRequest.id });
+                    }}
+                  >
+                    {rentalRequest.isPending ? 'Đang hủy…' : 'Hủy yêu cầu'}
+                  </Button>
+                </div>
               </section>
             ) : (
               <div
@@ -460,8 +515,9 @@ function CustomerKioskContent({
                               </span>
                             </span>
                             <span className="rental-offer-price">
-                              <strong>{rentalMoney(offer.annualRentalPrice)}</strong>
-                              <small>/ năm</small>
+                              <strong>
+                                {rentalMoney(offer.annualRentalPrice)} <small>/ năm</small>
+                              </strong>
                             </span>
                           </label>
                         ))}
@@ -513,12 +569,6 @@ function CustomerKioskContent({
                             setPin(p ?? null);
                           }}
                         />
-                        {!pin && (
-                          <p role="status">
-                            Chọn địa chỉ từ gợi ý hoặc ghim vị trí trên bản đồ để gửi hồ sơ. Quản lý
-                            sẽ dùng đúng vị trí bạn chọn.
-                          </p>
-                        )}
                         {additional && (
                           <div className="kiosk-form-field">
                             <label htmlFor="rental-phone">Điện thoại</label>
@@ -660,7 +710,7 @@ function CustomerKioskContent({
                 />
               </div>
             )}
-          </>
+          </div>
         )}
 
       {refundDialog && appData && (

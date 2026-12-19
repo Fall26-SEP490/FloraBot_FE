@@ -1,12 +1,16 @@
 import dynamic from 'next/dynamic';
 import { useEffect, useRef, useState } from 'react';
-import { Button, MapPin } from '@florabot/ui';
+import { MapPin } from '@florabot/ui';
 import { KioskAddressField } from '../../kiosk-location/components/KioskAddressField';
 import { fetchGoongAddressAtPoint } from '../../kiosk-location/kiosk-location.api';
 
 const KioskPickerMap = dynamic(() => import('../../kiosk-location/components/KioskPickerMap'), {
   ssr: false,
-  loading: () => <p role="status">Đang tải bản đồ…</p>,
+  loading: () => (
+    <p className="rental-map-loading" role="status">
+      Đang tải bản đồ…
+    </p>
+  ),
 });
 
 export function RentalAddressPicker({
@@ -55,20 +59,29 @@ export function RentalAddressPicker({
       <KioskAddressField
         key={searchVersion}
         label="Địa chỉ muốn lắp"
+        placeholder="Tìm đường hoặc địa điểm"
+        hint={
+          mapOpen || lookup !== 'idle'
+            ? ''
+            : 'Chọn gợi ý hoặc ghim vị trí. Quản lý sẽ dùng địa chỉ này để duyệt.'
+        }
+        labelAction={
+          <button
+            type="button"
+            className="rental-map-toggle"
+            aria-expanded={mapOpen}
+            aria-label={mapOpen ? 'Ẩn bản đồ' : 'Chọn trên bản đồ'}
+            onClick={() => setMapOpen((open) => !open)}
+          >
+            <MapPin size={16} aria-hidden="true" />
+            {mapOpen ? 'Ẩn bản đồ' : 'Bản đồ'}
+          </button>
+        }
         value={address}
         located={pin !== null && Boolean(address)}
         onChange={updateAddress}
         onSelect={(value, latitude, longitude) => updateAddress(value, { latitude, longitude })}
       />
-      <Button
-        type="button"
-        variant="outline"
-        aria-expanded={mapOpen}
-        onClick={() => setMapOpen((open) => !open)}
-      >
-        <MapPin size={16} aria-hidden="true" />
-        {mapOpen ? 'Ẩn bản đồ' : 'Chọn trên bản đồ'}
-      </Button>
       {mapOpen && (
         <KioskPickerMap
           latitude={pin?.latitude ?? null}
@@ -78,10 +91,10 @@ export function RentalAddressPicker({
           scrollZoom={false}
         />
       )}
-      {lookup === 'loading' && <p role="status">Đang lấy địa chỉ tại ghim…</p>}
+      {lookup === 'loading' && <p role="status">Đang tìm địa chỉ…</p>}
       {lookup === 'error' && (
         <p role="alert" className="kiosk-field-error">
-          Chưa lấy được địa chỉ tại ghim. Hãy chọn vị trí khác hoặc nhập địa chỉ lắp đặt.
+          Chưa lấy được địa chỉ tại ghim. Hãy đổi vị trí hoặc chọn gợi ý.
         </p>
       )}
     </div>

@@ -57,18 +57,23 @@ function SummaryRows({
         <div className="ue-detail-body">
           <dt>Liên hệ</dt>
           <dd>
-            <a
-              className="ue-detail-link kiosk-summary-tabular"
-              href={`tel:${appData.phone.replace(/\s+/g, '')}`}
-            >
-              {appData.phone}
-            </a>
-            <a
-              className="ue-detail-link ue-detail-secondary"
-              href={`mailto:${appData.contactEmail}`}
-            >
-              {formatEmailWithBreaks(appData.contactEmail)}
-            </a>
+            {appData.phone?.trim() && (
+              <a
+                className="ue-detail-link kiosk-summary-tabular"
+                href={`tel:${appData.phone.replace(/\s+/g, '')}`}
+              >
+                {appData.phone}
+              </a>
+            )}
+            {appData.contactEmail?.trim() && (
+              <a
+                className="ue-detail-link ue-detail-secondary"
+                href={`mailto:${appData.contactEmail}`}
+              >
+                {formatEmailWithBreaks(appData.contactEmail)}
+              </a>
+            )}
+            {!appData.phone?.trim() && !appData.contactEmail?.trim() && 'Chưa cập nhật'}
           </dd>
         </div>
       </div>

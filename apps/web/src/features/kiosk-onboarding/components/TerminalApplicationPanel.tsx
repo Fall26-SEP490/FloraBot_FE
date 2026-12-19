@@ -27,13 +27,7 @@ export function TerminalApplicationPanel({
           <div className="ue-terminal-copy">
             <h2 id="last-application-heading">
               Hồ sơ trước ({appData.shopName}):{' '}
-              <span
-                className={
-                  appData.status === 'REJECTED'
-                    ? 'ue-terminal-status ue-terminal-status--danger'
-                    : 'ue-terminal-status ue-terminal-status--muted'
-                }
-              >
+              <span className="ue-terminal-status ue-terminal-status--danger">
                 {KIOSK_STATUS_LABELS[appData.status] || appData.status}
               </span>
             </h2>

@@ -94,7 +94,9 @@ export default function RentalBoard({
       const form = e.currentTarget;
       setNotice('');
       save.mutate(
-        { ...fields, ...extra, id, action: selectedAction },
+        selectedAction === 'approve'
+          ? { action: 'approve', id, unit: fields.unit, ...extra }
+          : { ...fields, ...extra, id, action: selectedAction },
         {
           onSuccess: () => {
             if (action === 'add' || (action === 'type' && !id)) {
@@ -245,6 +247,12 @@ export default function RentalBoard({
                   <dt>Địa chỉ đăng ký</dt>
                   <dd>{r.address}</dd>
                 </div>
+                {r.region && (
+                  <div>
+                    <dt>Khu vực</dt>
+                    <dd>{r.region}</dd>
+                  </div>
+                )}
                 {r.name && (
                   <div>
                     <dt>Tên tủ đăng ký</dt>
@@ -282,9 +290,7 @@ export default function RentalBoard({
                             ))}
                           </select>
                         </label>
-                        {located ? (
-                          <p>Địa chỉ và vị trí lắp đặt được giữ nguyên theo hồ sơ đăng ký.</p>
-                        ) : (
+                        {!located && (
                           <p role="status">
                             Hồ sơ thiếu vị trí lắp đặt. Hãy từ chối và yêu cầu người đăng ký chọn
                             địa chỉ trên bản đồ rồi gửi lại.
