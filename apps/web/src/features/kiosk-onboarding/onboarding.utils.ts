@@ -18,6 +18,31 @@ export function validateKioskApplicationDraft(
   const { errors: contactErrors, contact } = validateKioskRentalContact(draft);
   Object.assign(errors, contactErrors);
 
+  const trimmedBankName = draft.bankName.trim();
+  if (!draft.additional && !trimmedBankName) {
+    errors.bankName = 'Vui lòng nhập tên ngân hàng.';
+  } else if (!draft.additional && trimmedBankName.length < 2) {
+    errors.bankName = 'Tên ngân hàng cần ít nhất 2 ký tự.';
+  }
+
+  const trimmedBankHolder = draft.bankHolder.trim();
+  if (!draft.additional && !trimmedBankHolder) {
+    errors.bankHolder = 'Vui lòng nhập tên chủ tài khoản thụ hưởng.';
+  } else if (!draft.additional && trimmedBankHolder.length < 2) {
+    errors.bankHolder = 'Tên chủ tài khoản cần ít nhất 2 ký tự.';
+  }
+
+  const trimmedAccountNumber = draft.bankAccountNumber.trim();
+  if (!draft.additional && !trimmedAccountNumber) {
+    errors.bankAccountNumber = 'Vui lòng nhập số tài khoản ngân hàng.';
+  } else if (!draft.additional && trimmedAccountNumber.length < 4) {
+    errors.bankAccountNumber = 'Số tài khoản cần ít nhất 4 ký tự.';
+  } else if (trimmedAccountNumber.length > 34) {
+    errors.bankAccountNumber = 'Số tài khoản không được vượt quá 34 ký tự.';
+  } else if (!draft.additional && !/^[A-Za-z0-9]+$/.test(trimmedAccountNumber)) {
+    errors.bankAccountNumber = 'Số tài khoản chỉ bao gồm chữ số hoặc chữ cái không dấu.';
+  }
+
   const trimmedAddress = draft.installationAddress.trim();
   if (!trimmedAddress) {
     errors.installationAddress = 'Vui lòng nhập địa chỉ dự kiến đặt kiosk.';
@@ -50,6 +75,10 @@ export function validateKioskApplicationDraft(
     sanitizedPayload: isValid
       ? {
           ...contact,
+          bankName: trimmedBankName,
+          bankHolder: trimmedBankHolder,
+          bankAccountNumber: trimmedAccountNumber,
+
           walkInSlots: draft.walkInSlots,
           preorderSlots: draft.preorderSlots,
           pricingVersion: draft.pricingVersion,
@@ -62,16 +91,7 @@ export function validateKioskApplicationDraft(
 }
 
 export function validateKioskRentalContact(
-  draft: Pick<
-    KioskApplicationFormDraft,
-    | 'additional'
-    | 'shopName'
-    | 'phone'
-    | 'contactEmail'
-    | 'bankName'
-    | 'bankHolder'
-    | 'bankAccountNumber'
-  >,
+  draft: Pick<KioskApplicationFormDraft, 'additional' | 'shopName' | 'phone' | 'contactEmail'>,
 ) {
   const errors: Record<string, string> = {};
   const trimmedShopName = draft.shopName.trim();
@@ -99,40 +119,12 @@ export function validateKioskRentalContact(
     errors.contactEmail = 'Email không được vượt quá 254 ký tự.';
   }
 
-  const trimmedBankName = draft.bankName.trim();
-  if (!draft.additional && !trimmedBankName) {
-    errors.bankName = 'Vui lòng nhập tên ngân hàng.';
-  } else if (!draft.additional && trimmedBankName.length < 2) {
-    errors.bankName = 'Tên ngân hàng cần ít nhất 2 ký tự.';
-  }
-
-  const trimmedBankHolder = draft.bankHolder.trim();
-  if (!draft.additional && !trimmedBankHolder) {
-    errors.bankHolder = 'Vui lòng nhập tên chủ tài khoản thụ hưởng.';
-  } else if (!draft.additional && trimmedBankHolder.length < 2) {
-    errors.bankHolder = 'Tên chủ tài khoản cần ít nhất 2 ký tự.';
-  }
-
-  const trimmedAccountNumber = draft.bankAccountNumber.trim();
-  if (!draft.additional && !trimmedAccountNumber) {
-    errors.bankAccountNumber = 'Vui lòng nhập số tài khoản ngân hàng.';
-  } else if (!draft.additional && trimmedAccountNumber.length < 4) {
-    errors.bankAccountNumber = 'Số tài khoản cần ít nhất 4 ký tự.';
-  } else if (trimmedAccountNumber.length > 34) {
-    errors.bankAccountNumber = 'Số tài khoản không được vượt quá 34 ký tự.';
-  } else if (!draft.additional && !/^[A-Za-z0-9]+$/.test(trimmedAccountNumber)) {
-    errors.bankAccountNumber = 'Số tài khoản chỉ bao gồm chữ số hoặc chữ cái không dấu.';
-  }
-
   return {
     errors,
     contact: {
       shopName: trimmedShopName,
       phone: trimmedPhone,
       contactEmail: trimmedEmail,
-      bankName: trimmedBankName,
-      bankHolder: trimmedBankHolder,
-      bankAccountNumber: trimmedAccountNumber,
     },
   };
 }

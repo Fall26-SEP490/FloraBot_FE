@@ -1,5 +1,6 @@
 'use client';
 
+import { RefundProfilePreview } from './components/RefundProfilePreview';
 import { rentalBoardQuery } from '../kiosk-rentals/rental-board.api';
 import Link from 'next/link';
 import PayosCheckout from '@/shared/components/PayosCheckout';
@@ -137,9 +138,6 @@ function CustomerKioskContent({
         ? {
             shop: payload.shopName,
             email: payload.contactEmail,
-            bank: payload.bankName,
-            holder: payload.bankHolder,
-            account: payload.bankAccountNumber,
           }
         : {}),
     });
@@ -325,7 +323,7 @@ function CustomerKioskContent({
             appData={appData}
             onOpenCancelDialog={() => setRefundDialog('cancel')}
             onEditRefundDestination={
-              additional ? () => window.location.assign('/ho-so') : undefined
+              !appData.bankAccountSuffix ? () => window.location.assign('/ho-so') : undefined
             }
             reconcileNotice={actions.reconcileNotice}
             paymentLinkError={showingPayment ? '' : actions.paymentLinkError}
@@ -435,6 +433,8 @@ function CustomerKioskContent({
                     </dd>
                   </div>
                 </dl>
+                <strong>Tài khoản nhận hoàn phí</strong>
+                <RefundProfilePreview />
                 {rentalRequest.isError && <p role="alert">{rentalRequest.error.message}</p>}
                 <div className="lease-pending-actions">
                   <p>Quản lý sẽ xác nhận tủ và giá thuê trước khi bạn thanh toán.</p>
@@ -662,26 +662,6 @@ function CustomerKioskContent({
                       form.clearFieldError('contactEmail');
                     },
                     contactEmailError: form.formErrors.contactEmail,
-                  }}
-                  payout={{
-                    bankName: form.bankName,
-                    onBankNameChange: (val) => {
-                      form.setBankName(val);
-                      form.clearFieldError('bankName');
-                    },
-                    bankNameError: form.formErrors.bankName,
-                    bankHolder: form.bankHolder,
-                    onBankHolderChange: (val) => {
-                      form.setBankHolder(val);
-                      form.clearFieldError('bankHolder');
-                    },
-                    bankHolderError: form.formErrors.bankHolder,
-                    bankAccountNumber: form.bankAccountNumber,
-                    onBankAccountNumberChange: (val) => {
-                      form.setBankAccountNumber(val);
-                      form.clearFieldError('bankAccountNumber');
-                    },
-                    bankAccountNumberError: form.formErrors.bankAccountNumber,
                   }}
                   submitError={rentalRequest.isError ? rentalRequest.error.message : ''}
                   errorBannerRef={actions.errorBannerRef}

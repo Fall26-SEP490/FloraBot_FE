@@ -1,6 +1,6 @@
+import { RefundProfilePreview } from './RefundProfilePreview';
 import type { RefObject } from 'react';
 import { Button, CircleAlert } from '@florabot/ui';
-import { PayoutAccountFields } from './PayoutAccountFields';
 
 export interface ShopInfoFieldsProps {
   shopName: string;
@@ -18,7 +18,6 @@ interface KioskApplicationFormProps {
   additional?: boolean;
   rentalReview?: React.ReactNode;
   shopInfo: ShopInfoFieldsProps;
-  payout: React.ComponentProps<typeof PayoutAccountFields>;
   submitError: string;
   errorBannerRef: RefObject<HTMLDivElement | null>;
   isPending: boolean;
@@ -31,7 +30,6 @@ export function KioskApplicationForm({
   shopInfo,
   additional = false,
   rentalReview,
-  payout,
   submitError,
   errorBannerRef,
   isPending,
@@ -133,7 +131,10 @@ export function KioskApplicationForm({
           </fieldset>
         )}
 
-        {!additional && <PayoutAccountFields {...payout} />}
+        <fieldset>
+          <legend>Tài khoản nhận hoàn phí</legend>
+          <RefundProfilePreview />
+        </fieldset>
         {rentalReview}
 
         {submitHint && !isPending && (

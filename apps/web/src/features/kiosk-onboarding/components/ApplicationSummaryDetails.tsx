@@ -1,3 +1,4 @@
+import { RefundProfilePreview } from './RefundProfilePreview';
 import { Boxes, ChevronDown, CreditCard, MapPin, Phone } from '@florabot/ui';
 import type { KioskApplicationResponse } from '../../installations/installations.types';
 
@@ -89,15 +90,17 @@ function SummaryRows({
               <span className="ue-detail-primary kiosk-summary-tabular">
                 {appData.bankName} (số cuối {appData.bankAccountSuffix}, {appData.bankHolder})
               </span>
+            ) : onEditRefundDestination ? (
+              <RefundProfilePreview />
             ) : (
               <span className="ue-detail-empty">Chưa cung cấp</span>
             )}
-            {showRefundNote && !hasRefundAccount && (
+            {showRefundNote && !onEditRefundDestination && !hasRefundAccount && (
               <span className="ue-detail-secondary">Dùng khi cần chuyển khoản hoàn phí.</span>
             )}
           </dd>
         </div>
-        {onEditRefundDestination && (
+        {onEditRefundDestination && hasRefundAccount && (
           <button type="button" className="ue-pill-action" onClick={onEditRefundDestination}>
             {hasRefundAccount ? 'Cập nhật' : 'Bổ sung'}
           </button>

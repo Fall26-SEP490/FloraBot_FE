@@ -1,6 +1,5 @@
 import { chooseOption } from '../fixtures/select';
 import { expect, test } from '@playwright/test';
-import { chooseVietnamBank } from '../fixtures/vietnam-bank';
 import AxeBuilder from '@axe-core/playwright';
 import { mockPayos } from './payos.fixture';
 
@@ -89,9 +88,9 @@ test.describe('Annual Kiosk Onboarding Workflow Tests', () => {
           phone: body.phone,
           contactEmail: body.email,
           installationAddress: offer.address,
-          bankName: body.bank,
-          bankHolder: body.holder,
-          bankAccountSuffix: body.account.slice(-4),
+          bankName: null,
+          bankHolder: null,
+          bankAccountSuffix: null,
           status: 'AWAITING_PAYMENT',
           createdAt: new Date().toISOString(),
           updatedAt: new Date().toISOString(),
@@ -186,9 +185,7 @@ test.describe('Annual Kiosk Onboarding Workflow Tests', () => {
     await page.getByLabel('Tên shop hoa').fill('Tiệm Hoa Xinh');
     await page.getByLabel('Số điện thoại kinh doanh').fill('0901234567');
     await page.getByLabel('Email liên hệ công việc').fill('contact@tiemhoaxinh.vn');
-    await chooseVietnamBank(page, 'Tên ngân hàng', 'Vietcombank', 'Ngoại thương Việt Nam');
-    await page.getByLabel('Tên chủ tài khoản').fill('NGUYEN VAN A');
-    await page.getByLabel('Số tài khoản ngân hàng').fill('0071001234567');
+    await expect(page.getByLabel('Số tài khoản ngân hàng')).toHaveCount(0);
 
     // Check responsive layout has no horizontal overflow at 390px and 1280px
     expect(

@@ -39,6 +39,18 @@ for (const { width, role } of [
     });
     await page.route('**/api/**', (route) => {
       const p = new URL(route.request().url()).pathname;
+      if (p === '/api/account/profile')
+        return route.fulfill({
+          json: {
+            bank: {
+              bankName: 'Bank Demo',
+              accountHolder: 'NGUYEN LAN',
+              accountLast4: '6789',
+              accountNumber: '123456789',
+              hasAccount: true,
+            },
+          },
+        });
       if (p === '/api/auth/me')
         return route.fulfill({
           json: {
@@ -89,11 +101,11 @@ for (const { width, role } of [
       await page.getByLabel('Tên shop hoa').fill('Shop Hoa Demo');
       await page.getByLabel('Số điện thoại kinh doanh').fill('+84901234567');
       await page.getByLabel('Email liên hệ công việc').fill('shop@example.com');
-      await page.getByRole('combobox', { name: /Tên ngân hàng/ }).fill('Vietcombank');
-      await page.getByRole('option').first().click();
-      await page.getByLabel('Tên chủ tài khoản').fill('NGUYEN VAN A');
-      await page.getByLabel('Số tài khoản ngân hàng').fill('123456789');
+      await expect(page.getByLabel('Số tài khoản ngân hàng')).toHaveCount(0);
     } else await page.getByLabel('Điện thoại', { exact: true }).fill('0901234567');
+    await expect(page.getByText('Bank Demo · •••• 6789')).toBeVisible();
+    await expect(page.getByText('NGUYEN LAN')).toBeVisible();
+    await expect(page.getByText('123456789')).toHaveCount(0);
     const address = page.getByRole('combobox', { name: 'Địa chỉ muốn lắp' });
     if (width === 375) {
       await page.getByRole('button', { name: 'Chọn trên bản đồ' }).click();
@@ -141,10 +153,8 @@ for (const { width, role } of [
       expect(submitted).toMatchObject({
         shop: 'Shop Hoa Demo',
         email: 'shop@example.com',
-        holder: 'NGUYEN VAN A',
-        account: '123456789',
       });
-    else expect(submitted).not.toHaveProperty('account');
+    for (const key of ['bank', 'holder', 'account']) expect(submitted).not.toHaveProperty(key);
   });
 }
 

@@ -174,7 +174,11 @@ export function ApplicationStatusPanel({
 
       {/* Row 2: Full-Width Horizontal 3-Column Registered Info Card */}
       <div className="ue-card ue-details-card">
-        <ApplicationSummaryDetails appData={appData} variant="card" />
+        <ApplicationSummaryDetails
+          appData={appData}
+          variant="card"
+          onEditRefundDestination={onEditRefundDestination}
+        />
       </div>
     </section>
   );
