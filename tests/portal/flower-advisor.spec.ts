@@ -20,6 +20,8 @@ const sample = {
 };
 
 test.beforeEach(async ({ page }) => {
+  // Keep the separately tested seasonal welcome dialog out of the chat flow.
+  await page.clock.setFixedTime(new Date('2026-11-10T08:00:00Z'));
   await page.route('**/hub/**', (route) => route.abort());
   await page.route('**/api/**', (route) => {
     const path = new URL(route.request().url()).pathname;
@@ -190,13 +192,17 @@ test('Reduced motion skips chat, picker, resize and message animations without d
   await expect(page.locator('body')).not.toHaveClass(/modal-open/);
 });
 
-test('Global support is available to guests on public, authentication and receipt pages', async ({
+test('Guest support is visible on public and receipt pages and excluded from sign-in', async ({
   page,
 }) => {
   test.setTimeout(60_000);
   await page.setViewportSize({ width: 375, height: 812 });
   for (const path of ['/', '/dat-hoa', '/dang-nhap', '/receipt', '/phan-anh']) {
     await page.goto(path);
+    if (path === '/dang-nhap') {
+      await expect(page.locator('.site-support')).toHaveCount(0);
+      continue;
+    }
     await expect(page.locator('.site-hotline-button')).toHaveCount(1);
     await expect(page.locator('.site-hotline-button')).toBeVisible();
     const launcher = page.getByRole('button', { name: 'Tư vấn FloraBot', exact: true });
@@ -244,8 +250,12 @@ for (const [role, path] of [
       await expect(hotlineLabel).toBeVisible();
       await expect(chatLabel).toBeVisible();
       await page.setViewportSize({ width: 390, height: 900 });
-      await expect(hotlineLabel).toBeVisible();
-      await expect(chatLabel).toBeVisible();
+      await expect(hotline).toBeVisible();
+      await expect(hotline).toHaveAccessibleName(/Gọi hotline/);
+      await expect(launcher).toBeVisible();
+      await launcher.click();
+      await expect(page.getByRole('dialog', { name: 'Tư vấn FloraBot' })).toBeVisible();
+      await page.keyboard.press('Escape');
     } else {
       await expect(page.locator('.site-support--compact')).toHaveCount(1);
       await expect(hotlineLabel).toBeHidden();
@@ -288,7 +298,7 @@ test('Global advisor preserves the draft across client navigation without duplic
   await page.keyboard.press('Escape');
   await page
     .getByRole('navigation', { name: 'Điều hướng chính' })
-    .getByRole('link', { name: 'Sản phẩm hoa', exact: true })
+    .getByRole('link', { name: 'Hoa đặt trước', exact: true })
     .click();
   await expect(page).toHaveURL(/\/dat-hoa$/);
   await expect(page.locator('.site-hotline-button')).toHaveCount(1);
@@ -324,9 +334,7 @@ test('Customer entry points, hotline spacing, focus and keyboard dismissal', asy
   await expect(dialog).toHaveClass(/flower-advisor--expanded/);
   await dialog.getByRole('button', { name: 'Thu nhỏ khung chat' }).click();
   await expect(dialog).not.toHaveClass(/flower-advisor--expanded/);
-  await expect(
-    dialog.getByText('FloraBot xin chào, chúng tôi có thể giúp gì cho bạn ạ?'),
-  ).toBeVisible();
+  await expect(dialog.getByText(/Bạn tặng ai, vào dịp gì/)).toBeVisible();
   await expect(
     dialog.getByRole('button', { name: 'Tìm kiosk gần tôi', exact: true }),
   ).toBeVisible();
@@ -737,15 +745,19 @@ for (const width of [375, 1440]) {
         },
       }),
     );
-    const dialog = await open(page);
-    const inputHeight = await dialog
-      .locator('.flower-advisor-form')
-      .evaluate((element) => element.getBoundingClientRect().height);
-    expect(inputHeight).toBeLessThanOrEqual(46);
+    await page.goto('/');
     const phoneLabel = page.locator('.site-support-label--phone');
     await expect(phoneLabel).toHaveText('0355 357 665');
     if (width === 375) await expect(phoneLabel).toBeHidden();
     else await expect(phoneLabel).toBeVisible();
+    await page.getByRole('button', { name: 'Tư vấn FloraBot', exact: true }).click();
+    const dialog = page.getByRole('dialog', { name: 'Tư vấn FloraBot', exact: true });
+    await expect(dialog).toBeVisible();
+    const inputHeight = await dialog
+      .locator('.flower-advisor-form')
+      .evaluate((element) => element.getBoundingClientRect().height);
+    expect(inputHeight).toBeLessThanOrEqual(46);
+    await expect(phoneLabel).toBeHidden();
     await page.screenshot({
       path: test.info().outputPath('advisor-open-' + width + '.png'),
       animations: 'disabled',
@@ -786,3 +798,21 @@ for (const width of [375, 1440]) {
     }
   });
 }
+
+test('Birthday shortcut submits the displayed budget and renders a real catalog offer', async ({
+  page,
+}) => {
+  const dialog = await open(page, '/dat-hoa');
+  await page.route('**/api/shop/flower-chat', async (route) => {
+    expect(route.request().postDataJSON()).toMatchObject({ mode: 'PREORDER', budget: 300000 });
+    await route.fulfill({
+      json: {
+        intent: 'FLOWERS',
+        message: 'Gợi ý từ danh mục',
+        suggestions: [{ ...sample, price: 280000 }],
+      },
+    });
+  });
+  await dialog.getByRole('button', { name: 'Tặng mẹ · 300k' }).click();
+  await expect(dialog.getByText(sample.name, { exact: true })).toBeVisible();
+});

@@ -2,6 +2,7 @@ import { expect, it } from 'vitest';
 import {
   defaultForecastHistory,
   forecastDisplay,
+  historicalReference,
   forecastEquation,
   sameMonthHistory,
 } from '../apps/web/src/features/product-management/forecast-display';
@@ -58,4 +59,11 @@ it('starts January forecasting in January two years earlier and clips comparison
     { label: 'Tháng 1/2026', from: '2026-01-01', to: '2026-01-31', covered: true, partial: false },
   ]);
   expect(sameMonthHistory('2027-01-01', '2026-01-01', '2026-12-06')[0].covered).toBe(false);
+});
+
+it('uses only known complete comparison months, including measured zero', () => {
+  expect(historicalReference([undefined, undefined])).toBeNull();
+  expect(historicalReference([0, 9])?.value).toBe('4,5');
+  expect(historicalReference([undefined, 9])?.value).toBe('9');
+  expect(forecastDisplay({ modelStatus: 'SERVICE_UNAVAILABLE' }).emptyLabel).toContain('tạm thời');
 });

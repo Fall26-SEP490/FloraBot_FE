@@ -29,6 +29,18 @@ type Prompt = FlowerChatPrompt & { label: string };
 
 const prompts: Record<'customer' | 'seller', Prompt[]> = {
   customer: [
+    {
+      label: 'Tặng mẹ · 300k',
+      question: 'Gợi ý hoa sinh nhật tặng mẹ tối đa 300k',
+      budget: 300000,
+      mode: 'PREORDER',
+    },
+    {
+      label: 'Tốt nghiệp · 200k',
+      question: 'Gợi ý hoa tốt nghiệp tối đa 200k',
+      budget: 200000,
+      mode: 'PREORDER',
+    },
     { label: 'Tìm kiosk gần tôi', question: 'Kiosk nào gần tôi nhất?', mode: 'PREORDER' },
     {
       label: 'Shop bán nhiều đơn',
@@ -342,7 +354,11 @@ export function FlowerAdvisor({ audience = 'customer' }: { audience?: 'customer'
               data-autofocus
             >
               <div className="flower-advisor-welcome">
-                <p>FloraBot xin chào, chúng tôi có thể giúp gì cho bạn ạ?</p>
+                <p>
+                  {audience === 'customer'
+                    ? 'Bạn tặng ai, vào dịp gì và muốn chi bao nhiêu? Ví dụ “Tặng mẹ sinh nhật, dưới 300k”.'
+                    : 'Bạn muốn chuẩn bị hoa cho dịp nào? Thử hỏi “Tháng 3 nên bán mẫu hoa gì?”'}
+                </p>
                 <div className="flower-advisor-prompts" aria-label="Câu hỏi gợi ý">
                   {prompts[audience].map(({ label, ...prompt }) => (
                     <button

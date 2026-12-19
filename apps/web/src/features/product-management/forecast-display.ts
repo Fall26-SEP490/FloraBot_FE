@@ -1,4 +1,5 @@
 type ForecastDisplayItem = {
+  modelStatus?: string | null;
   forecastUnits?: string | number | null;
   explanationSource?: string | null;
   explanation?: string | null;
@@ -7,6 +8,7 @@ type ForecastDisplayItem = {
 export function forecastDisplay(item: ForecastDisplayItem, warnings: readonly string[] = []) {
   const aiComment = item.explanationSource === 'GEMINI' && Boolean(item.explanation?.trim());
   const unavailable =
+    item.modelStatus === 'SERVICE_UNAVAILABLE' ||
     warnings.some((warning) => warning.includes('Dịch vụ dự báo AI tạm thời không khả dụng')) ||
     (item.explanationSource === 'FALLBACK' &&
       Boolean(item.explanation?.startsWith('Dịch vụ dự báo tạm thời không khả dụng')));
@@ -62,4 +64,24 @@ export function forecastEquation(item: {
   }
   const format = (value: number) => quantityFormat.format(value);
   return `${format(estimated)} đơn × (${format(units)} bó ÷ ${format(invoices)} đơn) ≈ ${format(result)} bó`;
+}
+
+export function historicalReference(values: (number | undefined)[]) {
+  const units = values.filter((n): n is number => n != null && Number.isFinite(n) && n >= 0);
+  if (!units.length) return null;
+  const average = units.reduce((a, b) => a + b, 0) / units.length;
+  return {
+    label: units.length === 1 ? 'Đã bán cùng tháng' : 'Trung bình cùng tháng',
+    value: quantityFormat.format(average),
+    detail:
+      units.length === 1
+        ? 'Chỉ có một tháng đầy đủ để đối chiếu.'
+        : '(' +
+          units.join(' + ') +
+          ') ÷ ' +
+          units.length +
+          ' = ' +
+          quantityFormat.format(average) +
+          ' bó.',
+  };
 }

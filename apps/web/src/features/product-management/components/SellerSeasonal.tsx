@@ -5,6 +5,7 @@ import { seasonalExcel } from '../seasonal-excel';
 import {
   defaultForecastHistory,
   forecastDisplay,
+  historicalReference,
   forecastEquation,
   sameMonthHistory,
 } from '../forecast-display';
@@ -301,6 +302,14 @@ export default function SellerSeasonal({ session }: { session: Session }) {
                 Dự kiến bán trong kỳ {displayVietnamDate(forecast.data.forecastStart)} –{' '}
                 {displayVietnamDate(forecast.data.forecastEnd)}
               </p>
+              {forecast.data.products.some(
+                (item) => item.modelStatus === 'SERVICE_UNAVAILABLE',
+              ) && (
+                <p role="status">
+                  Tạm thời chưa tính được dự báo. Bạn vẫn xem được số đã bán cùng tháng và gợi ý
+                  theo dịp bên dưới.
+                </p>
+              )}
               {warnings.length > 0 && (
                 <details className="seasonal-forecast-notes">
                   <summary>Điều kiện và giới hạn dự báo</summary>
@@ -314,6 +323,25 @@ export default function SellerSeasonal({ session }: { session: Session }) {
                   {forecast.data.products.map((item) => {
                     const display = forecastDisplay(item, forecast.data.warnings ?? []);
                     const equation = forecastEquation(item);
+                    const reference =
+                      item.forecastUnits == null
+                        ? historicalReference(
+                            comparisonMonths.map((month, index) => {
+                              const result = forecastComparisons.data?.[index];
+                              if (
+                                !month.covered ||
+                                month.partial ||
+                                (item.availableSince && item.availableSince > month.from) ||
+                                result?.status !== 'fulfilled'
+                              )
+                                return undefined;
+                              const sale = result.value?.products?.find(
+                                (s) => s.productId === item.productId,
+                              );
+                              return sale?.totalUnits == null ? undefined : Number(sale.totalUnits);
+                            }),
+                          )
+                        : null;
                     return (
                       <li key={item.productId}>
                         <div className="seasonal-result-top">
@@ -325,14 +353,23 @@ export default function SellerSeasonal({ session }: { session: Session }) {
                             </p>
                           </div>
                           <div className="seasonal-result-estimate">
-                            <span>Dự kiến bán</span>
+                            <span>{reference?.label ?? 'Dự kiến bán'}</span>
                             <strong>
                               {item.forecastUnits == null
-                                ? display.emptyLabel
+                                ? reference
+                                  ? reference.value + ' bó'
+                                  : display.emptyLabel
                                 : `≈ ${Math.round(Number(item.forecastUnits)).toLocaleString('vi-VN')} bó`}
                             </strong>
                           </div>
                         </div>
+                        {reference && (
+                          <p className="finance-muted">
+                            {display.emptyLabel}. Số trên là lịch sử bán hàng, chưa phải dự báo.{' '}
+                            {reference.detail} Hãy kiểm tra tồn kho và đơn đã nhận trước khi làm
+                            thêm.
+                          </p>
+                        )}
                         <details className="forecast-explanation">
                           <summary>Vì sao có kết quả này?</summary>
                           <p>
