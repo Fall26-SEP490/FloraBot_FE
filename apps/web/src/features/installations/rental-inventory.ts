@@ -36,6 +36,23 @@ export function rentalInventory(kiosks: ManagerKioskRentalInventory[], board?: B
 }
 
 type Item = ReturnType<typeof rentalInventory>[number];
+export function inventorySection(item: Pick<Item, 'rentalStatus' | 'status'>) {
+  switch (item.rentalStatus) {
+    case 'RENTED':
+      return 'rented';
+    case 'RESERVED':
+      return 'reserved';
+    case 'INSPECTION':
+    case 'REPAIR':
+      return 'repair';
+    case 'STOCK':
+    case 'UNRENTED':
+      return item.status === 'MAINTENANCE' ? 'repair' : 'stock';
+    default:
+      return 'other';
+  }
+}
+
 export function groupInventory(items: Item[]) {
   const groups = new Map<
     string,
@@ -51,7 +68,8 @@ export function groupInventory(items: Item[]) {
       inspection: 0,
     };
     group.items.push(item);
-    if (item.typeAvailable) group.available++;
+    if (item.typeAvailable || (item.rentalStatus === 'UNRENTED' && item.availableForRent))
+      group.available++;
     if (item.rentalStatus === 'RENTED') group.rented++;
     if (['INSPECTION', 'REPAIR'].includes(item.rentalStatus)) group.inspection++;
     groups.set(key, group);

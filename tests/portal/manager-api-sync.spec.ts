@@ -119,7 +119,7 @@ test('Manager sees assigned stock after a reload, no ESP32 actions for other man
   await expect(page.getByText('Cấu hình ESP32', { exact: true })).toHaveCount(0);
   await page.goto('/operations/kiosks');
   await page.reload();
-  await page.getByRole('button', { name: 'Tôi phụ trách (1)' }).click();
+  await page.getByRole('checkbox', { name: 'Chỉ xem tủ tôi quản lý (1)' }).click();
   await expect(page.getByRole('button', { name: 'Xem tủ K-001' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Xem tủ K-000' }).click();
   await expect(page.getByText('Cấu hình ESP32', { exact: true })).toBeVisible();

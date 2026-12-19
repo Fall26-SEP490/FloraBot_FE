@@ -294,7 +294,7 @@ for (const width of [390, 1440]) {
       'aria-pressed',
       'true',
     );
-    await expect(page.getByRole('button', { name: 'Tôi phụ trách (2)' })).toBeVisible();
+    await expect(page.getByRole('checkbox', { name: 'Chỉ xem tủ tôi quản lý (2)' })).toBeVisible();
     expect(writes).toMatchObject([
       { action: 'type', name: 'Tủ 4 ô', slots: 4, fee: 1200000 },
       { action: 'add', id: 'type-4', count: 2 },

@@ -3,7 +3,7 @@
 import { rentalBoardQuery, rentalStateLabels } from '../../kiosk-rentals/rental-board.api';
 import './inventory-groups.css';
 import { matchesTaskSearch } from '../../task-management/task-list.utils';
-import { groupInventory, rentalInventory } from '../rental-inventory';
+import { groupInventory, inventorySection, rentalInventory } from '../rental-inventory';
 import RentalBoard from '@/features/RentalBoard';
 import { TablePagination } from '@/shared/components/DataTable';
 import { pageRange } from '@/shared/pagination';
@@ -14,7 +14,7 @@ import { liveListOptions } from '@/shared/lib/live-list';
 import Select from '@/shared/components/Select';
 import { useCallback, useMemo, useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { Archive, ArrowUpRight, Boxes, Button, Search, User } from '@florabot/ui';
+import { Archive, ArrowUpRight, Boxes, Button, RotateCcw, Search, User } from '@florabot/ui';
 import { queryClient, request, type Session } from '@/shared/lib/api';
 import { Modal } from '../../../shared/components/Modal';
 import { rentalMoney } from '../../kiosk-pricing/kiosk-pricing';
@@ -28,6 +28,14 @@ import '../styles/installation-ui.css';
 import '../../../shared/styles/kiosk-shared.css';
 
 const pageSize = 10;
+const inventoryTabs = [
+  ['all', 'Tất cả tủ'],
+  ['stock', 'Trong kho'],
+  ['rented', 'Đang cho thuê'],
+  ['reserved', 'Đã giữ'],
+  ['repair', 'Kiểm tra / sửa'],
+  ['new', 'Vừa nhập'],
+] as const;
 
 const rentalStatusLabels: Record<string, string> = {
   ...rentalStateLabels,
@@ -66,7 +74,8 @@ function slotSummary(kiosk: InventoryItem) {
 
 export default function OperationsKioskInventory({ session }: { session: Session }) {
   const [typesOpen, setTypesOpen] = useState(false);
-  const [scope, setScope] = useState<'all' | 'mine' | 'new'>('all');
+  const [scope, setScope] = useState<(typeof inventoryTabs)[number][0]>('all');
+  const [mineOnly, setMineOnly] = useState(false);
   const [createdIds, setCreatedIds] = useState<string[]>([]);
   const [createTypeId, setCreateTypeId] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -129,37 +138,46 @@ export default function OperationsKioskInventory({ session }: { session: Session
   );
   const selectedKiosk = allKiosks.find((k) => k.id === selectedId);
   const stockKiosk = allKiosks.find((k) => k.id === stockId);
-  const mine = allKiosks.filter((k) => k.managedByMe === true);
   const [groupKey, setGroupKey] = useState('');
-  const resetFilters = (next: typeof scope) => {
+  const changeScope = (next: typeof scope) => {
     setScope(next);
     setGroupKey('');
-    setSearchTerm('');
-    setSlotFilter('ALL');
     setRentalFilter('ALL');
     setPage(1);
   };
-  const matches = allKiosks.filter(
+  const resetFilters = (next: typeof scope) => {
+    changeScope(next);
+    setMineOnly(false);
+    setSearchTerm('');
+    setSlotFilter('ALL');
+  };
+  const matching = allKiosks.filter(
     (k) =>
-      (scope === 'all' ||
-        (scope === 'mine' ? k.managedByMe === true : createdIds.includes(k.id))) &&
       (slotFilter === 'ALL' || String(k.totalSlots) === slotFilter) &&
-      (rentalFilter === 'ALL' || k.rentalStatus === rentalFilter) &&
       matchesTaskSearch([k.code, k.name, k.shopName, k.address, k.rentalTypeName], searchTerm),
   );
-
+  const mine = matching.filter((k) => k.managedByMe);
+  const pool = mineOnly ? mine : matching;
+  const sections = {
+    all: pool,
+    stock: pool.filter((k) => inventorySection(k) === 'stock'),
+    rented: pool.filter((k) => inventorySection(k) === 'rented'),
+    reserved: pool.filter((k) => inventorySection(k) === 'reserved'),
+    repair: pool.filter((k) => inventorySection(k) === 'repair'),
+    new: pool.filter((k) => createdIds.includes(k.id)),
+  };
+  const matches = sections[scope].filter(
+    (k) => rentalFilter === 'ALL' || k.rentalStatus === rentalFilter,
+  );
   const groups = groupInventory(matches);
   const selectedGroup = groups.get(groupKey);
-  const filteredKiosks = selectedGroup?.items ?? matches;
-  const showGroups =
-    (groupKey === 'groups' || (!groupKey && matches.length > pageSize)) &&
-    !searchTerm.trim() &&
-    scope !== 'new' &&
-    rentalQuery.isSuccess;
-  const currentPage = Math.min(page, Math.max(1, Math.ceil(filteredKiosks.length / pageSize)));
-  const { start, end } = pageRange(currentPage, filteredKiosks.length, pageSize);
+  const filteredKiosks = groupKey ? (selectedGroup?.items ?? []) : matches;
+  const showGroups = scope === 'stock' && !groupKey;
+  const totalRows = showGroups ? groups.size : filteredKiosks.length;
+  const currentPage = Math.min(page, Math.max(1, Math.ceil(totalRows / pageSize)));
+  const { start, end } = pageRange(currentPage, totalRows, pageSize);
   const visibleKiosks = filteredKiosks.slice(start, end);
-  const hasMultiplePages = filteredKiosks.length > pageSize;
+  const hasMultiplePages = totalRows > pageSize;
 
   if (!isManager) return null;
 
@@ -193,7 +211,7 @@ export default function OperationsKioskInventory({ session }: { session: Session
             onClick={() => void refreshInventory()}
           />
         </div>
-        <div className="inventory-filters">
+        <div className="inventory-filters" data-scope={scope}>
           <div className="kiosk-form-field">
             <label htmlFor="inventory-search">Tìm kiosk</label>
             <div className="installation-search">
@@ -205,7 +223,6 @@ export default function OperationsKioskInventory({ session }: { session: Session
                 value={searchTerm}
                 onChange={(event) => {
                   setSearchTerm(event.target.value);
-                  setGroupKey('');
                   setPage(1);
                 }}
               />
@@ -230,49 +247,71 @@ export default function OperationsKioskInventory({ session }: { session: Session
               ))}
             </Select>
           </div>
-          <div className="kiosk-form-field">
-            <label htmlFor="inventory-rental-filter">Tình trạng cho thuê</label>
-            <Select
-              id="inventory-rental-filter"
-              value={rentalFilter}
+          {scope === 'all' && (
+            <div className="kiosk-form-field">
+              <label htmlFor="inventory-rental-filter">Tình trạng cho thuê</label>
+              <Select
+                id="inventory-rental-filter"
+                value={rentalFilter}
+                onChange={(event) => {
+                  setRentalFilter(event.target.value);
+                  setPage(1);
+                }}
+              >
+                <option value="ALL">Tất cả tình trạng</option>
+                {Object.entries(rentalStatusLabels).map(([status, label]) => (
+                  <option key={status} value={status}>
+                    {label}
+                  </option>
+                ))}
+              </Select>
+            </div>
+          )}
+          <label className="inventory-mine">
+            <input
+              type="checkbox"
+              checked={mineOnly}
+              disabled={!rentalQuery.isSuccess && !mineOnly}
               onChange={(event) => {
-                setRentalFilter(event.target.value);
+                setMineOnly(event.target.checked);
+                setPage(1);
+              }}
+            />
+            Chỉ xem tủ tôi quản lý
+            {rentalQuery.isSuccess && kiosksQuery.isSuccess ? ' (' + mine.length + ')' : ''}
+          </label>
+        </div>
+        <div className="inventory-scope" role="group" aria-label="Phạm vi danh sách tủ">
+          {inventoryTabs.map(([key, label]) =>
+            key === 'new' && !createdIds.length ? null : (
+              <button
+                type="button"
+                key={key}
+                aria-pressed={scope === key}
+                onClick={() => changeScope(key)}
+              >
+                {label}
+                {kiosksQuery.isSuccess && !rentalQuery.isPending && (
+                  <span> ({sections[key].length})</span>
+                )}
+              </button>
+            ),
+          )}
+        </div>
+        {groupKey && (
+          <div className="inventory-group-heading">
+            <Button
+              variant="outline"
+              onClick={() => {
                 setGroupKey('');
                 setPage(1);
               }}
             >
-              <option value="ALL">Tất cả tình trạng</option>
-              {Object.entries(rentalStatusLabels).map(([status, label]) => (
-                <option key={status} value={status}>
-                  {label}
-                </option>
-              ))}
-            </Select>
+              ← Quay lại kho
+            </Button>
+            <strong>{selectedGroup?.label ?? 'Loại tủ đã chọn'}</strong>
           </div>
-        </div>
-        <div className="inventory-scope" role="group" aria-label="Phạm vi danh sách tủ">
-          <button type="button" aria-pressed={scope === 'all'} onClick={() => resetFilters('all')}>
-            Tất cả tủ
-          </button>
-          <button
-            type="button"
-            aria-pressed={scope === 'mine'}
-            disabled={!rentalQuery.isSuccess}
-            onClick={() => resetFilters('mine')}
-          >
-            Tôi phụ trách
-            {rentalQuery.isSuccess && kiosksQuery.isSuccess ? ' (' + mine.length + ')' : ''}
-          </button>
-          {createdIds.length > 0 && (
-            <button
-              type="button"
-              aria-pressed={scope === 'new'}
-              onClick={() => resetFilters('new')}
-            >
-              Vừa nhập ({createdIds.length})
-            </button>
-          )}
-        </div>
+        )}
         {kiosksQuery.isPending || rentalQuery.isPending ? (
           <p role="status" className="installation-loading">
             Đang tải danh sách kho tủ...
@@ -290,16 +329,15 @@ export default function OperationsKioskInventory({ session }: { session: Session
           <div className="installation-empty">
             <Boxes size={32} aria-hidden="true" />
             <h3>{allKiosks.length === 0 ? 'Chưa có kiosk' : 'Không tìm thấy tủ phù hợp'}</h3>
-            {(scope !== 'all' ||
+            {(mineOnly ||
+              scope !== 'all' ||
               searchTerm.trim() ||
               slotFilter !== 'ALL' ||
               rentalFilter !== 'ALL') && (
-              <IconActionButton
-                variant="outline"
-                onClick={() => resetFilters('all')}
-                action="clear"
-                label="Xóa bộ lọc"
-              />
+              <Button type="button" variant="outline" onClick={() => resetFilters('all')}>
+                <RotateCcw size={16} aria-hidden="true" />
+                Đặt lại bộ lọc
+              </Button>
             )}
           </div>
         ) : showGroups ? (
@@ -308,62 +346,54 @@ export default function OperationsKioskInventory({ session }: { session: Session
               <strong>
                 {groups.size} nhóm · {matches.length} tủ
               </strong>
-              <Button
-                variant="outline"
-                onClick={() => {
-                  setGroupKey('all');
-                  setPage(1);
-                }}
-              >
-                Xem từng tủ
-              </Button>
             </div>
             <div className="inventory-groups">
-              {Array.from(groups, ([key, g]) => (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() => {
-                    setGroupKey(key);
-                    setPage(1);
-                  }}
-                >
-                  <span>
-                    <strong>{g.label}</strong>
-                    <small>
-                      {g.items[0].totalSlots} ô / tủ · {g.items.length} tủ
-                    </small>
-                  </span>
-                  <span>
-                    <b>{g.available}</b>Sẵn sàng
-                  </span>
-                  <span>
-                    <b>{g.rented}</b>Đang thuê
-                  </span>
-                  <span>
-                    <b>{g.inspection}</b>Kiểm tra / sửa
-                  </span>
-                  <span>Chi tiết →</span>
-                </button>
-              ))}
+              {Array.from(groups)
+                .slice(start, end)
+                .map(([key, g]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => {
+                      setGroupKey(key);
+                      setPage(1);
+                    }}
+                  >
+                    <span>
+                      <strong>{g.label}</strong>
+                      <small>{g.items[0].totalSlots} ô / tủ</small>
+                    </span>
+                    <span>
+                      <b>
+                        {g.items.every((k) => annualFeeLabel(k) === annualFeeLabel(g.items[0]))
+                          ? annualFeeLabel(g.items[0])
+                          : 'Nhiều mức giá'}
+                      </b>
+                      Giá thuê
+                    </span>
+                    <span>
+                      <b>{g.items.length}</b>Trong kho
+                    </span>
+                    <span>
+                      <b>{g.available}</b>Sẵn sàng cho thuê
+                    </span>
+                    <span>Chi tiết →</span>
+                  </button>
+                ))}
             </div>
+            {hasMultiplePages && (
+              <TablePagination
+                centered
+                page={currentPage}
+                pageSize={pageSize}
+                totalItems={totalRows}
+                onPageChange={setPage}
+                ariaLabel="Phân trang loại tủ"
+              />
+            )}
           </section>
         ) : (
           <>
-            {!searchTerm.trim() && scope !== 'new' && rentalQuery.isSuccess && (
-              <div className="inventory-group-heading">
-                <Button
-                  variant="outline"
-                  onClick={() => {
-                    setGroupKey('groups');
-                    setPage(1);
-                  }}
-                >
-                  Theo loại tủ
-                </Button>
-                <strong>{selectedGroup?.label ?? 'Tất cả loại tủ'}</strong>
-              </div>
-            )}
             <p className="inventory-result-count" role="status">
               {hasMultiplePages
                 ? `Hiển thị ${start + 1}–${end} / ${filteredKiosks.length} tủ`
@@ -389,7 +419,7 @@ export default function OperationsKioskInventory({ session }: { session: Session
                         <strong title={kiosk.name}>{kiosk.name}</strong>
                         <code>
                           {kiosk.code}
-                          {kiosk.managedByMe && scope !== 'mine' && (
+                          {kiosk.managedByMe && !mineOnly && (
                             <span
                               className="inventory-owner"
                               role="img"

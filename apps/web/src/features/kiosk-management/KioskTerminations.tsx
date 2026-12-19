@@ -29,7 +29,7 @@ import StaffTaskDetails from '../task-management/components/StaffTaskDetails';
 import type { StaffDirectoryMember, TaskDetail } from '../task-management/task-management.types';
 import type { KioskLocationChangeResponse, SellerKioskItem } from './kiosk-management.types';
 import '../finance/styles/commerce-subscriptions.css';
-import { terminationNextStep } from './termination-progress';
+import { handoverRequirements, terminationNextStep } from './termination-progress';
 import { requiresOutcomeCheck } from '@/shared/lib/mutation-outcome';
 import './styles/operations-usability.css';
 
@@ -486,6 +486,7 @@ function ManagerTerminationCard({
   const [instructions, setInstructions] = useState('');
   const [notes, setNotes] = useState('');
   const [evidenceReference, setEvidenceReference] = useState('');
+  const handover = handoverRequirements(item.reason, notes, evidenceReference);
   const [confirmArchive, setConfirmArchive] = useState(false);
   const [notice, setNotice] = useState('');
   const [needsOutcomeCheck, setNeedsOutcomeCheck] = useState(false);
@@ -745,7 +746,8 @@ function ManagerTerminationCard({
 
         <div className="termination-info-box">
           <p>
-            <strong>Lý do của shop:</strong> {item.reason || 'Chưa có thông tin'}
+            <strong>{handover.inventoryRequired ? 'Lý do thu hồi:' : 'Lý do của shop:'}</strong>{' '}
+            {item.reason || 'Chưa có thông tin'}
           </p>
           {item.reviewReason && (
             <p>
@@ -888,30 +890,53 @@ function ManagerTerminationCard({
           <div className="business-form termination-action-panel">
             <h4>Xác nhận hoàn tất bàn giao</h4>
             <p>
-              Kiểm tra ảnh, báo cáo và thực tế tại tủ trước khi bàn giao. Tủ cần sạch hoa, ô khóa và
-              việc tồn đọng.
+              {handover.inventoryRequired
+                ? 'Thu hồi quá hạn. Đối chiếu báo cáo kỹ thuật với hàng thực tế tại tủ. Ghi rõ số lượng hoa, phụ kiện đã thu hồi và đính kèm ảnh kiểm kê.'
+                : 'Kiểm tra ảnh, báo cáo và thực tế tại tủ trước khi bàn giao. Tủ cần sạch hoa, ô khóa và việc tồn đọng.'}
             </p>
-            <label htmlFor={`term-notes-${item.id}`}>Ghi chú bàn giao (tùy chọn)</label>
+            <label htmlFor={`term-notes-${item.id}`}>
+              {handover.inventoryRequired
+                ? 'Ghi chú kiểm kê (bắt buộc, tối thiểu 10 ký tự)'
+                : 'Ghi chú bàn giao (tùy chọn)'}
+            </label>
             <textarea
               id={`term-notes-${item.id}`}
               value={notes}
+              required={handover.inventoryRequired}
+              aria-describedby={handover.inventoryRequired ? `term-check-${item.id}` : undefined}
               disabled={complete.isPending || needsOutcomeCheck}
               onChange={(event) => setNotes(event.target.value)}
             />
-            <details className="termination-optional-evidence">
-              <summary>Đính kèm thêm ảnh biên bản từ quản lý (không bắt buộc)</summary>
+            <details
+              className="termination-optional-evidence"
+              open={handover.inventoryRequired || undefined}
+            >
+              <summary>
+                {handover.inventoryRequired
+                  ? 'Ảnh kiểm kê của quản lý (bắt buộc)'
+                  : 'Đính kèm thêm ảnh biên bản từ quản lý (không bắt buộc)'}
+              </summary>
               <div style={{ marginTop: '0.6rem' }}>
                 <EvidenceUpload
                   id={`term-evidence-${item.id}`}
                   endpoint={`/api/operations/kiosk-termination-requests/${item.id}/evidence/upload`}
                   disabled={complete.isPending || needsOutcomeCheck}
                   onReference={setEvidenceReference}
+                  autoUpload={handover.inventoryRequired}
+                  showPreview={handover.inventoryRequired}
                 />
               </div>
             </details>
+            {handover.inventoryRequired && (
+              <p id={`term-check-${item.id}`} role="status">
+                {handover.remaining > 0 && `Ghi chú còn thiếu ${handover.remaining} ký tự. `}
+                {handover.missingPhoto && 'Cần tải lên thành công ảnh kiểm kê.'}
+                {handover.ready && 'Đã đủ ghi chú và ảnh kiểm kê.'}
+              </p>
+            )}
             <div>
               <Button
-                disabled={complete.isPending || needsOutcomeCheck}
+                disabled={complete.isPending || needsOutcomeCheck || !handover.ready}
                 onClick={() => complete.mutate()}
               >
                 {complete.isPending ? 'Đang xác nhận…' : 'Xác nhận đã bàn giao'}

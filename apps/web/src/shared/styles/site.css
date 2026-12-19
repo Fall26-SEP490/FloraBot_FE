@@ -1631,3 +1631,30 @@ html {
     }
   }
 }
+
+/* Keep narrow tables inside their panels and wrap long identifiers within cells. */
+:is(.workspace-portal-root, [role='dialog'])
+  :is(
+    .workspace-table-scroll,
+    .management-table-wrap,
+    .business-table-scroll,
+    .table-responsive,
+    .admin-report-sheet,
+    .stock-history-table
+  ) {
+  box-sizing: border-box;
+  min-width: 0;
+  overflow-x: auto;
+}
+:is(.workspace-portal-root, [role='dialog']) table :is(th, td) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+:is(.workspace-portal-root, [role='dialog'])
+  td
+  :where(a, code, strong, small, .table-badge, button) {
+  box-sizing: border-box;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}

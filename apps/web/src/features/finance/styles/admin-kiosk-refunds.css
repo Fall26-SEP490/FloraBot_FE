@@ -158,11 +158,9 @@
 }
 
 .refund-reason-cell {
-  max-width: 240px;
-  display: inline-block;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  display: block;
+  white-space: normal;
+  overflow-wrap: anywhere;
   color: #3e4e44;
 }
 
@@ -730,5 +728,26 @@
   .admin-kiosk-refunds-view :is(.akr-card, .akr-bank-card, .akr-confirm-form, .akr-field) {
     min-width: 0;
     overflow-wrap: anywhere;
+  }
+}
+
+@media (min-width: 761px) {
+  .admin-kiosk-refunds-view .akr-table-card .akr-table {
+    min-width: 0;
+    table-layout: fixed;
+  }
+  .admin-kiosk-refunds-view .akr-table :is(th, td) {
+    padding-inline: clamp(8px, 1vw, 16px);
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .akr-table th:nth-child(4) {
+    width: 22%;
+  }
+  .akr-table th:last-child {
+    width: 104px;
+  }
+  .akr-table :is(.refund-amount-text, .akr-missing-pill) {
+    white-space: normal;
   }
 }

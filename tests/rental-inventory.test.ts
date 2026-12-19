@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   groupInventory,
+  inventorySection,
   rentalInventory,
 } from '../apps/web/src/features/installations/rental-inventory';
 import type { ManagerKioskRentalInventory } from '../apps/web/src/features/installations/installations.types';
@@ -98,4 +99,35 @@ it('groups by rental type, keeps legacy units apart and counts available stock o
   expect(
     groupInventory(rentalInventory([kiosk], board('STOCK', false))).get('type1')?.available,
   ).toBe(0);
+});
+
+it('keeps renamed rentals, reservations and repairs out of 300 warehouse units', () => {
+  const plans = board();
+  const items = Array.from({ length: 300 }, (_, i) => ({
+    ...kiosk,
+    id: String(i),
+    name: i < 10 ? 'Tên shop mới' : 'Tủ kho',
+    rentalStatus: i < 10 ? 'RENTED' : i < 15 ? 'RESERVED' : 'UNRENTED',
+  }));
+  plans.units = items.map((item, i) => ({
+    ...plans.units[0],
+    id: item.id,
+    state: i >= 15 && i < 20 ? 'INSPECTION' : 'STOCK',
+  }));
+  const inventory = rentalInventory(items, plans);
+  const stock = inventory.filter((item) => inventorySection(item) === 'stock');
+  expect(groupInventory(stock).get('type1')?.items).toHaveLength(280);
+  expect(inventory.filter((item) => inventorySection(item) === 'rented')).toHaveLength(10);
+  expect(inventory.filter((item) => inventorySection(item) === 'reserved')).toHaveLength(5);
+  expect(inventory.filter((item) => inventorySection(item) === 'repair')).toHaveLength(5);
+  expect(stock.some((item) => item.name === 'Tên shop mới')).toBe(false);
+});
+it('separates legacy stock, maintenance and archived kiosks', () => {
+  expect(
+    rentalInventory([
+      kiosk,
+      { ...kiosk, status: 'MAINTENANCE' },
+      { ...kiosk, status: 'DISABLED' },
+    ]).map(inventorySection),
+  ).toEqual(['stock', 'repair', 'other']);
 });
