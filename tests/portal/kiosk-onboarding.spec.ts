@@ -158,8 +158,25 @@ test.describe('Annual Kiosk Onboarding Workflow Tests', () => {
     expect(a11yResult.violations).toEqual([]);
 
     await page.getByRole('radio', { name: /Chọn loại tủ Tủ hai ô/ }).check();
+    await page.route(/rsapi\.goong\.io\/Place\/AutoComplete/, (route) =>
+      route.fulfill({
+        json: { status: 'OK', predictions: [{ place_id: 'p', description: offer.address }] },
+      }),
+    );
+    await page.route(/rsapi\.goong\.io\/Place\/Detail/, (route) =>
+      route.fulfill({
+        json: {
+          status: 'OK',
+          result: {
+            formatted_address: offer.address,
+            geometry: { location: { lat: 10.78, lng: 106.69 } },
+          },
+        },
+      }),
+    );
     await page.getByLabel('Địa chỉ muốn lắp').fill(offer.address);
-    await page.getByLabel('Phân chia ô').selectOption('1');
+    await page.getByRole('option', { name: offer.address }).click();
+    await expect(page.getByLabel('Phân chia ô')).toHaveCount(0);
     await page.getByRole('checkbox', { name: /Tôi đã kiểm tra tủ/ }).check();
 
     // Verify manual Latitude & Longitude inputs are removed from UI

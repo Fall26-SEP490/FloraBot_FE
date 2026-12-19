@@ -83,7 +83,7 @@ for (const width of [390, 1440]) {
     await expect(row).not.toContainText('Có thể cấp khi duyệt thuê');
     await row.getByRole('button', { name: 'Xem tủ FB-4-NEW' }).click();
     const detail = page.getByRole('dialog', { name: 'Tủ mới' });
-    await expect(detail).toContainText('Chia ô khi duyệt thuê');
+    await expect(detail).toContainText('Tự chia ô khi đăng ký thuê');
     await expect(detail).toContainText('Có thể cấp khi duyệt thuê');
     await expect(detail).toContainText(/20\.000\s*[đ₫] \/ năm/);
     await page.keyboard.press('Escape');

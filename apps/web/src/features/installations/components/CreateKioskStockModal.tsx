@@ -239,9 +239,7 @@ function CreateStockForm({
               onChange={(e) => setCount(e.target.value)}
             />
           </div>
-          <p className="quiet">
-            Mã tủ được tạo tự động. Địa chỉ lắp đặt và cách chia ô được chốt khi duyệt yêu cầu thuê.
-          </p>
+          <p className="quiet">Mã tủ được tạo tự động. Hệ thống tự chia ô khi đăng ký thuê.</p>
         </fieldset>
       </div>
       <footer className="enroll-footer">

@@ -60,7 +60,14 @@ for (const { width, role } of [
             configured: true,
             types: [
               { id: 'a', name: 'Mini', fee: 50000, slots: 2, enabled: true, available: 0 },
-              { id: 'b', name: 'Standard', fee: 80000, slots: 4, enabled: true, available: 1 },
+              {
+                id: 'b',
+                name: 'Standard',
+                fee: 80000,
+                slots: role === 'SELLER' ? 5 : 4,
+                enabled: true,
+                available: 1,
+              },
             ],
             requests: submitted
               ? [{ ...submitted, id: 'r', state: 'WAITING', typeName: 'Standard' }]
@@ -106,7 +113,13 @@ for (const { width, role } of [
       await page.getByRole('option', { name: mappedAddress }).click();
       await expect(address).toHaveValue(mappedAddress);
     }
-    await page.getByLabel('Phân chia ô').selectOption('2');
+    await expect(page.getByLabel('Phân chia ô')).toHaveCount(0);
+    await expect(
+      page.getByText(
+        'Mặc định 2 ô bán tại chỗ · ' + (role === 'SELLER' ? 3 : 2) + ' ô đặt trước.',
+        { exact: false },
+      ),
+    ).toBeVisible();
     await page.getByRole('checkbox', { name: 'Tôi đã kiểm tra tủ và phí thuê.' }).check();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true,

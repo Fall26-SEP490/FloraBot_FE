@@ -68,7 +68,7 @@ function slotSummary(kiosk: InventoryItem) {
       kiosk.rentalStatus,
     )
   )
-    return 'Chia ô khi duyệt thuê';
+    return 'Tự chia ô khi đăng ký thuê';
   return `${kiosk.walkInSlots} bán sẵn · ${kiosk.preorderSlots} đặt trước`;
 }
 

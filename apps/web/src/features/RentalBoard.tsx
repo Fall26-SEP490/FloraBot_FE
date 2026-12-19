@@ -203,8 +203,8 @@ export default function RentalBoard({
       {notice && <p role={save.isError ? 'alert' : 'status'}>{notice}</p>}
       {manage && view === 'all' && (
         <p className="rental-stock-guide">
-          Dùng Tạo kiosk mới để chọn loại tủ và nhập số lượng vào kho. Địa chỉ và cách chia ô được
-          chốt khi duyệt thuê.
+          Dùng Tạo kiosk mới để chọn loại tủ và nhập số lượng vào kho. Hệ thống tự chia ô khi đăng
+          ký thuê.
         </p>
       )}
       <fieldset disabled={save.isPending || data.isFetching}>
@@ -260,7 +260,7 @@ export default function RentalBoard({
                   </div>
                 )}
                 <div>
-                  <dt>Phân chia ô</dt>
+                  <dt>Cấu hình ban đầu</dt>
                   <dd>
                     {r.walk} bán tại chỗ{t && ' · ' + (t.slots - r.walk) + ' đặt trước'}
                   </dd>
@@ -541,7 +541,7 @@ export default function RentalBoard({
                   ) : p.enabled && p.available > 0 ? (
                     <details>
                       <summary>Đăng ký thuê</summary>
-                      <form onSubmit={submit('request', p.id)}>
+                      <form onSubmit={submit('request', p.id, { walk: Math.floor(p.slots / 2) })}>
                         <label>
                           Tên tủ mong muốn
                           <input name="name" minLength={2} placeholder={p.name} />
@@ -551,16 +551,11 @@ export default function RentalBoard({
                           Điện thoại
                           <input name="phone" type="tel" pattern="0[35789][0-9]{8}" required />
                         </label>
-                        <label>
-                          Phân chia ô
-                          <select name="walk">
-                            {Array.from({ length: p.slots + 1 }, (_, i) => (
-                              <option value={i} key={i}>
-                                {i} tại chỗ · {p.slots - i} đặt trước
-                              </option>
-                            ))}
-                          </select>
-                        </label>
+                        <p>
+                          Mặc định {Math.floor(p.slots / 2)} ô bán tại chỗ ·{' '}
+                          {Math.ceil(p.slots / 2)} ô đặt trước. Sau khi nhận tủ, chủ shop có thể tự
+                          đổi loại ô trống.
+                        </p>
                         {role === 'CUSTOMER' &&
                           Object.entries({
                             shop: 'Tên shop',

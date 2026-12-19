@@ -51,7 +51,7 @@ function CustomerKioskContent({
     ...rentalBoardQuery(sessionData?.id ?? ''),
     enabled: !!sessionData && !applicationId && !hasActiveApplication,
   });
-  const [walk, setWalk] = useState(0);
+
   const [address, setAddress] = useState('');
   const [pin, setPin] = useState<{ latitude: number; longitude: number } | null>(null);
   const [desiredName, setDesiredName] = useState('');
@@ -66,8 +66,8 @@ function CustomerKioskContent({
         annualRentalPrice: t.fee,
         code: t.id,
         address: t.description ?? '',
-        walkInSlots: Math.min(walk, t.slots),
-        preorderSlots: t.slots - Math.min(walk, t.slots),
+        walkInSlots: Math.floor(t.slots / 2),
+        preorderSlots: Math.ceil(t.slots / 2),
       })),
   };
   const latestRequest = board.data?.requests?.[0];
@@ -463,7 +463,7 @@ function CustomerKioskContent({
                     <div className="lease-section-heading">
                       <div>
                         <h2 id="slot-demand-heading">Chọn loại tủ thuê</h2>
-                        <p>Giá thuê cả tủ trong 12 tháng. Bạn chọn cách chia ô khi gửi yêu cầu.</p>
+                        <p>Giá thuê cả tủ trong 12 tháng. Hệ thống tự chia ô khi đăng ký.</p>
                       </div>
                     </div>
                     {offers.isPending && <p role="status">Đang tải kho tủ…</p>}
@@ -502,7 +502,6 @@ function CustomerKioskContent({
                               onChange={() => {
                                 setSelectedKioskId(offer.id);
                                 setAcceptedOffer(null);
-                                setWalk(0);
                               }}
                             />
                             <span className="sr-only">Chọn loại tủ {offer.name}</span>
@@ -583,25 +582,6 @@ function CustomerKioskContent({
                             />
                           </div>
                         )}
-                        {selected && (
-                          <div className="kiosk-form-field">
-                            <label htmlFor="rental-walk">Phân chia ô</label>
-                            <select
-                              id="rental-walk"
-                              value={selected.walkInSlots}
-                              onChange={(e) => {
-                                setWalk(Number(e.target.value));
-                                setAcceptedOffer(null);
-                              }}
-                            >
-                              {Array.from({ length: selected.totalSlots + 1 }, (_, i) => (
-                                <option key={i} value={i}>
-                                  {i} bán sẵn · {selected.totalSlots - i} đặt trước
-                                </option>
-                              ))}
-                            </select>
-                          </div>
-                        )}
                       </fieldset>
 
                       <dl className="lease-summary-dl">
@@ -627,7 +607,9 @@ function CustomerKioskContent({
                             <dd className="lease-summary-stack kiosk-summary-tabular">
                               <strong>{selected.totalSlots} ô tủ</strong>
                               <span className="lease-summary-sub">
-                                {selected.walkInSlots} bán sẵn, {selected.preorderSlots} đặt trước
+                                Mặc định {selected.walkInSlots} ô bán tại chỗ ·{' '}
+                                {selected.preorderSlots} ô đặt trước. Sau khi nhận tủ, chủ shop có
+                                thể tự đổi loại ô trống.
                               </span>
                             </dd>
                           </div>
