@@ -49,10 +49,13 @@ for (const role of ['SELLER', 'CUSTOMER']) {
       await expect(trigger.locator('.user-menu-caption')).toBeVisible();
       if (role === 'SELLER') expect(profileReads).toBe(0);
       expect(await trigger.evaluate((element) => getComputedStyle(element).borderTopWidth)).toBe(
-        '0px',
+        role === 'CUSTOMER' ? '1px' : '0px',
       );
       await trigger.click();
       const menu = page.locator('.user-menu-popover');
+      await expect(menu.getByText('Tài khoản đăng nhập', { exact: true })).toHaveCount(
+        role === 'SELLER' ? 1 : 0,
+      );
       await expect(menu.locator('.user-menu-profile')).toContainText('Phong Trần Đình');
       await expect(menu.locator('.user-menu-profile')).toContainText('phingtran93@example.test');
       await expect(menu.getByRole('button', { name: 'Đăng xuất', exact: true })).toBeVisible();

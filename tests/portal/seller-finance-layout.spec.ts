@@ -6,7 +6,6 @@ for (const width of [1920, 1366, 768, 390]) {
     await page.setViewportSize({ width, height: 1000 });
     await setupSellerUsability(page);
     let channelReads = 0;
-    let forecastPayload: Record<string, unknown> | undefined;
     await page.route(`**/api/sellers/${shopId}/**`, async (route) => {
       const path = new URL(route.request().url()).pathname;
       if (path.endsWith('/bank'))
@@ -73,6 +72,49 @@ for (const width of [1920, 1366, 768, 390]) {
             submission: null,
           },
         });
+      return route.fallback();
+    });
+    const noPageOverflow = async () =>
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+        true,
+      );
+    await page.goto('/seller/commerce');
+    await expect(page.locator('.seller-stage-tabs a')).toHaveCount(2);
+    await expect(page.locator('.seller-stage-tabs a[href="/seller/seasonal"]')).toHaveCount(0);
+    await expect(page.getByText('Đã kích hoạt', { exact: true })).toBeVisible();
+    await expect(page.locator('.channel-bank-facts > div').first()).toHaveText(
+      'Chủ tài khoảnTA MINH HOANG',
+    );
+    await expect(page.getByText('Đã thanh toán', { exact: true }).last()).toBeVisible();
+    await expect(page.getByText('SUCCEEDED', { exact: true })).toHaveCount(0);
+    const bank = page.locator('.shop-bank-section');
+    await bank.getByRole('button', { name: 'Thay đổi tài khoản', exact: true }).click();
+    await bank.getByRole('combobox', { name: 'Tên ngân hàng nhận hoàn phí' }).click();
+    await page.getByRole('option', { name: 'Ngân hàng Kbank Việt Nam', exact: true }).click();
+    await expect(bank.getByRole('combobox')).toHaveValue('Ngân hàng Kbank Việt Nam');
+    await bank.getByRole('button', { name: 'Hủy', exact: true }).click();
+    await expect(page.locator('.shop-bank-distinction-card')).toHaveCount(0);
+    await expect(page.locator('.business-pagination')).toHaveCount(0);
+    await noPageOverflow();
+    const before = channelReads;
+    await page.getByRole('button', { name: 'Làm mới', exact: true }).click();
+    await expect.poll(() => channelReads).toBeGreaterThan(before);
+    await page.goto('/seller/refunds');
+    await page.getByText('FB-2026-001', { exact: true }).click();
+    const panel = page.getByRole('dialog', { name: 'Chi tiết khoản hoàn' });
+    await expect(panel.getByText('Hoa không đúng mẫu')).toBeVisible();
+    await expect(panel.getByRole('button', { name: 'Xem tài khoản nhận tiền' })).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await expect(panel).not.toBeVisible();
+    await noPageOverflow();
+  });
+
+  test(`seller seasonal tabs at ${width}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 1000 });
+    await setupSellerUsability(page);
+    let forecastPayload: Record<string, unknown> | undefined;
+    await page.route(`**/api/sellers/${shopId}/**`, async (route) => {
+      const path = new URL(route.request().url()).pathname;
       if (path.endsWith('/ai/seasonal-sales'))
         return route.fulfill({
           json: {
@@ -124,35 +166,6 @@ for (const width of [1920, 1366, 768, 390]) {
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
         true,
       );
-    await page.goto('/seller/commerce');
-    await expect(page.locator('.seller-stage-tabs a')).toHaveCount(2);
-    await expect(page.locator('.seller-stage-tabs a[href="/seller/seasonal"]')).toHaveCount(0);
-    await expect(page.getByText('Đã kích hoạt', { exact: true })).toBeVisible();
-    await expect(page.locator('.channel-bank-facts > div').first()).toHaveText(
-      'Chủ tài khoảnTA MINH HOANG',
-    );
-    await expect(page.getByText('Đã thanh toán', { exact: true }).last()).toBeVisible();
-    await expect(page.getByText('SUCCEEDED', { exact: true })).toHaveCount(0);
-    const bank = page.locator('.shop-bank-section');
-    await bank.getByRole('button', { name: 'Thay đổi tài khoản', exact: true }).click();
-    await bank.getByRole('combobox', { name: 'Tên ngân hàng nhận hoàn phí' }).click();
-    await page.getByRole('option', { name: 'Ngân hàng Kbank Việt Nam', exact: true }).click();
-    await expect(bank.getByRole('combobox')).toHaveValue('Ngân hàng Kbank Việt Nam');
-    await bank.getByRole('button', { name: 'Hủy', exact: true }).click();
-    await expect(page.locator('.shop-bank-distinction-card')).toHaveCount(0);
-    await expect(page.locator('.business-pagination')).toHaveCount(0);
-    await noPageOverflow();
-    const before = channelReads;
-    await page.getByRole('button', { name: 'Làm mới', exact: true }).click();
-    await expect.poll(() => channelReads).toBeGreaterThan(before);
-    await page.goto('/seller/refunds');
-    await page.getByText('FB-2026-001', { exact: true }).click();
-    const panel = page.getByRole('dialog', { name: 'Chi tiết khoản hoàn' });
-    await expect(panel.getByText('Hoa không đúng mẫu')).toBeVisible();
-    await expect(panel.getByRole('button', { name: 'Xem tài khoản nhận tiền' })).toHaveCount(0);
-    await page.keyboard.press('Escape');
-    await expect(panel).not.toBeVisible();
-    await noPageOverflow();
     await page.goto('/seller/seasonal');
     await expect(
       page.getByRole('heading', { name: 'Phân tích doanh số', exact: true }),
@@ -166,36 +179,20 @@ for (const width of [1920, 1366, 768, 390]) {
       page.locator('.workspace-nav-group a[href="/seller/commerce"]'),
     ).not.toHaveAttribute('aria-current', 'page');
     await expect(page.getByRole('cell', { name: 'Bó hồng pastel', exact: true })).toBeVisible();
-    await page.getByRole('button', { name: 'Xem dự báo', exact: true }).click();
-    await expect(page.getByRole('cell', { name: '25', exact: true })).toBeVisible();
-    const seasonalLayout = await page.locator('.seller-seasonal').evaluate((element) => {
-      const panels = element.querySelectorAll(':scope > section');
-      const left = panels[0].getBoundingClientRect();
-      const right = panels[1].getBoundingClientRect();
-      return {
-        available: element.clientWidth,
-        left: { x: left.x, y: left.y },
-        right: { x: right.x, y: right.y },
-      };
-    });
-    if (seasonalLayout.available >= 1180) {
-      expect(seasonalLayout.left.y).toBe(seasonalLayout.right.y);
-      expect(seasonalLayout.right.x).toBeGreaterThan(seasonalLayout.left.x);
-    } else expect(seasonalLayout.right.y).toBeGreaterThan(seasonalLayout.left.y);
+    await page.getByRole('tab', { name: 'Dự báo theo tháng' }).click();
+    await expect(page.locator('.seasonal-sales-panel')).toBeHidden();
+    await page.getByRole('button', { name: 'Tính dự báo' }).click();
+    await expect(page.getByText('≈ 25 bó', { exact: true })).toBeVisible();
     await expect(page.locator('.seasonal-forecast-notes')).not.toContainText('Forecasts represent');
     await expect(page.locator('.seasonal-forecast-notes')).toContainText(
       '70 ngày dữ liệu và 10 ngày có đơn',
     );
-    const missingHistory = page.getByRole('row').filter({ hasText: 'Hoa mới' });
+    const missingHistory = page.getByRole('listitem').filter({ hasText: 'Hoa mới' });
     await expect(missingHistory.getByText('Chưa đủ dữ liệu', { exact: true })).toBeVisible();
-    await expect(
-      missingHistory.getByText('Sản phẩm chưa có đủ lịch sử để dự báo.', { exact: true }),
-    ).not.toBeVisible();
+    await expect(missingHistory.getByText(/Mẫu này cần ít nhất 70 ngày/)).not.toBeVisible();
     await missingHistory.locator('summary').focus();
     await page.keyboard.press('Enter');
-    await expect(
-      missingHistory.getByText('Sản phẩm chưa có đủ lịch sử để dự báo.', { exact: true }),
-    ).toBeVisible();
+    await expect(missingHistory.getByText(/Mẫu này cần ít nhất 70 ngày/)).toBeVisible();
     expect(forecastPayload?.historyFrom).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(forecastPayload?.historyTo).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     await noPageOverflow();
