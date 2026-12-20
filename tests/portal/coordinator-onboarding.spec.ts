@@ -186,13 +186,14 @@ test.describe('Coordinator onboarding acceptance boundaries', () => {
     await expect(page.getByRole('button', { name: 'Nộp hồ sơ thuê kiosk' })).toBeDisabled();
     await page.getByRole('radio', { name: /K-HCM-01/ }).check();
     await expect(page.getByRole('button', { name: 'Nộp hồ sơ thuê kiosk' })).toBeDisabled();
-    await page.getByRole('checkbox', { name: /Tôi đã kiểm tra tủ/ }).check();
     await page.getByLabel('Tên shop hoa').fill('Shop kiểm thử');
     await page.getByLabel('Số điện thoại kinh doanh').fill('0901234567');
     await page.getByLabel('Email liên hệ công việc').fill('shop@example.invalid');
     await chooseVietnamBank(page, 'Tên ngân hàng', 'VCB', 'Ngoại thương Việt Nam');
     await page.getByLabel('Tên chủ tài khoản').fill('NGUOI KIEM THU');
     await page.getByLabel('Số tài khoản ngân hàng').fill('00123456');
+    await page.getByRole('button', { name: 'Xem hợp đồng' }).click();
+    await page.getByRole('button', { name: 'Đồng ý và xác nhận' }).click();
     await page.getByRole('button', { name: 'Nộp hồ sơ thuê kiosk', exact: true }).click();
     await expect(page.getByRole('heading', { name: /Hồ sơ thuê: Shop kiểm thử/ })).toBeVisible();
     expect(calls.create).toBe(1);
@@ -271,13 +272,14 @@ test.describe('Coordinator onboarding acceptance boundaries', () => {
     await expect(page.locator('.kiosk-last-app-panel details')).toBeVisible();
 
     await page.getByRole('radio', { name: /K-HCM-01/ }).check();
-    await page.getByRole('checkbox', { name: /Tôi đã kiểm tra tủ/ }).check();
     await page.getByLabel('Tên shop hoa').fill('Shop Tái Đăng Ký Sau Hoàn Tiền');
     await page.getByLabel('Số điện thoại kinh doanh').fill('0908889999');
     await page.getByLabel('Email liên hệ công việc').fill('reapply@example.invalid');
     await chooseVietnamBank(page, 'Tên ngân hàng', 'Vietcombank', 'Ngoại thương Việt Nam');
     await page.getByLabel('Tên chủ tài khoản').fill('NGUYEN HOAN TIEN');
     await page.getByLabel('Số tài khoản ngân hàng').fill('001122334455');
+    await page.getByRole('button', { name: 'Xem hợp đồng' }).click();
+    await page.getByRole('button', { name: 'Đồng ý và xác nhận' }).click();
     await page.getByRole('button', { name: 'Nộp hồ sơ thuê kiosk' }).click();
 
     await expect(
@@ -378,13 +380,14 @@ test.describe('Coordinator onboarding acceptance boundaries', () => {
 
     await page.goto('/thue-kiosk');
     await page.getByRole('radio', { name: /K-HCM-01/ }).check();
-    await page.getByRole('checkbox', { name: /Tôi đã kiểm tra tủ/ }).check();
     await page.getByLabel('Tên shop hoa').fill('Shop Riêng Của User A');
     await page.getByLabel('Số điện thoại kinh doanh').fill('0901112222');
     await page.getByLabel('Email liên hệ công việc').fill('usera@example.invalid');
     await chooseVietnamBank(page, 'Tên ngân hàng', 'VCB', 'Ngoại thương Việt Nam');
     await page.getByLabel('Tên chủ tài khoản').fill('USER A');
     await page.getByLabel('Số tài khoản ngân hàng').fill('111222333');
+    await page.getByRole('button', { name: 'Xem hợp đồng' }).click();
+    await page.getByRole('button', { name: 'Đồng ý và xác nhận' }).click();
     await page.getByRole('button', { name: 'Nộp hồ sơ thuê kiosk' }).click();
 
     await expect(

@@ -38,7 +38,26 @@ export type Booking = {
   deadline: string;
   applicationId?: string;
 };
-export type Board = { types: Plan[]; units: Unit[]; requests: Booking[]; configured: boolean };
+export type LeaseAcceptance = {
+  requestId: string;
+  version: string;
+  acceptedAt: string;
+  shop: string;
+  phone: string;
+  address: string;
+  name: string | null;
+  typeName: string;
+  slots: number;
+  walk: number;
+  fee: number;
+};
+export type Board = {
+  acceptances?: LeaseAcceptance[];
+  types: Plan[];
+  units: Unit[];
+  requests: Booking[];
+  configured: boolean;
+};
 
 export function rentalBoardQuery(actor: string) {
   return {

@@ -162,7 +162,6 @@ async function setup(page: Page, role = 'CUSTOMER') {
 }
 async function chooseOffer(page: Page) {
   await page.getByRole('radio', { name: /K-TEST/ }).check();
-  await page.getByRole('checkbox', { name: 'Tôi đã kiểm tra tủ và phí thuê.' }).check();
 }
 
 for (const width of [390, 1440]) {
@@ -184,6 +183,8 @@ for (const width of [390, 1440]) {
     );
     const violations = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
     expect(violations.violations).toEqual([]);
+    await page.getByRole('button', { name: 'Xem hợp đồng' }).click();
+    await page.getByRole('button', { name: 'Đồng ý và xác nhận' }).click();
     await page.getByRole('button', { name: 'Nộp hồ sơ thuê kiosk' }).click();
     await expect.poll(() => state.writes.length).toBe(1);
     expect(state.writes[0]).toMatchObject({
@@ -203,10 +204,14 @@ test('Seller sends only the kiosk ID and must confirm again after an offer confl
   await page.goto('/thue-kiosk');
   await chooseOffer(page);
   const submit = page.getByRole('button', { name: 'Nộp hồ sơ thuê kiosk' });
+  await page.getByRole('button', { name: 'Xem hợp đồng' }).click();
+  await page.getByRole('button', { name: 'Đồng ý và xác nhận' }).click();
   await submit.click();
   await expect(page.getByRole('radio', { name: /580.000/ })).toBeVisible();
   await expect(submit).toBeDisabled();
   await chooseOffer(page);
+  await page.getByRole('button', { name: 'Xem hợp đồng' }).click();
+  await page.getByRole('button', { name: 'Đồng ý và xác nhận' }).click();
   await submit.click();
   await expect.poll(() => state.writes.length).toBe(2);
   expect(state.writes.map((write) => write.body)).toEqual([

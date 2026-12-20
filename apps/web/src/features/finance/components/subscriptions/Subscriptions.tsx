@@ -22,6 +22,7 @@ import type { components } from '../../../../../../../packages/contracts/src/gen
 
 import type { SellerKioskItem } from '../../../kiosk-management/kiosk-management.types';
 
+import { LeaseReview } from '../../../kiosk-onboarding/components/LeaseReview';
 import { rentalBoardQuery } from '../../../kiosk-rentals/rental-board.api';
 import { rentalMoney } from '../../../kiosk-pricing/kiosk-pricing';
 import { rememberPaymentReturn } from '../../../orders/payment-return';
@@ -676,6 +677,9 @@ export default function Subscriptions({
       )}
       {view === 'refunds' && session.sellerId && session.role === 'SELLER' && (
         <RefundHistory session={session} />
+      )}
+      {view === 'history' && session.sellerId && session.role === 'SELLER' && (
+        <LeaseReview userId={session.id} />
       )}
       {view === 'history' && session.sellerId && (
         <section className="business-panel subscription-history">

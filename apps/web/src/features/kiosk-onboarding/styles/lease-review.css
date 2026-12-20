@@ -1,0 +1,122 @@
+div.management-modal.lease-contract-dialog {
+  width: min(100%, 760px);
+  max-height: calc(100dvh - 3rem);
+  display: flex;
+  flex-direction: column;
+  padding: clamp(14px, 2vw, 22px);
+}
+.lease-contract-dialog > .management-modal-header {
+  flex: none;
+  margin: 0;
+  padding-bottom: 10px;
+  border: 0;
+}
+.lease-contract-dialog .management-modal-heading-text :is(h2, p),
+.lease-contract-dialog .lease-contract-body,
+.lease-contract-dialog .lease-contract-body :is(h3, dt, dd, p, li, strong),
+.lease-contract-dialog .lease-contract-body li::marker {
+  color: #000;
+}
+.lease-contract {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  font-size: 15px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.lease-contract-body {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 14px 12px 18px 0;
+}
+.lease-contract-body dl,
+.lease-contract-body p {
+  margin: 0;
+}
+.lease-contract-body dl > div + div {
+  margin-top: 5px;
+}
+.lease-contract-body dt,
+.lease-contract-body dd {
+  display: inline;
+  margin: 0;
+}
+.lease-contract-body dt::after {
+  content: ' · ';
+}
+.lease-contract-body dd {
+  font-weight: 600;
+}
+.lease-contract-body h3 {
+  font-size: 17px;
+  margin: 22px 0 8px;
+}
+.lease-contract-body > div:first-child > h3:first-child {
+  margin-top: 0;
+}
+.lease-contract-body ol {
+  list-style: decimal;
+  padding-left: 22px;
+  margin: 0 0 10px;
+}
+.lease-contract-body li + li {
+  margin-top: 8px;
+}
+.lease-contract-body li::marker {
+  font-weight: 600;
+}
+.lease-contract-actions {
+  display: grid;
+  grid-template-columns: 1fr 1.35fr;
+  gap: 10px;
+  border-top: 1px solid #dae6dd;
+  padding-top: 12px;
+}
+.lease-contract-actions button {
+  min-width: 0;
+  padding: 8px;
+  white-space: normal;
+  height: auto;
+}
+.lease-contract .lease-expiry-note {
+  margin: 0 0 8px;
+  font-size: 14px;
+}
+.lease-contract-body .lease-expiry {
+  list-style: disc;
+  margin-bottom: 0;
+}
+@media (min-width: 601px) {
+  .lease-contract-actions {
+    grid-template-columns: auto auto;
+    justify-content: end;
+  }
+  .lease-contract-actions button {
+    padding-inline: 22px;
+  }
+}
+@media (max-width: 600px) {
+  .lease-contract-actions button {
+    font-size: 14px;
+  }
+  .lease-contract-body {
+    padding-right: 6px;
+  }
+}
+.lease-record-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lease-record-list li {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  padding: 12px 0;
+  border-top: 1px solid #e2ece6;
+}
+.lease-record-list button {
+  margin-left: auto;
+}
