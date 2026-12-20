@@ -37,19 +37,6 @@ import {
 import { requiresOutcomeCheck } from '@/shared/lib/mutation-outcome';
 import './styles/operations-usability.css';
 
-interface SlotLayoutRequestView {
-  id: string;
-  kioskId: string;
-  sellerId: string;
-  walkInSlots: number;
-  preorderSlots: number;
-  reason: string;
-  status: string;
-  createdAt: string;
-  reviewedAt: string | null;
-  reviewNote: string | null;
-}
-
 type Termination = components['schemas']['KioskTerminationResponse'] & {
   removalTaskStatus?: string | null;
   lifecycleStatus?: string;
@@ -1116,131 +1103,6 @@ function ManagerLocationRequestCard({ item }: { item: KioskLocationChangeRespons
   );
 }
 
-function ManagerLayoutRequestCard({ item }: { item: SlotLayoutRequestView }) {
-  const [selectedSlots, setSelectedSlots] = useState<string[]>([]);
-  const [note, setNote] = useState('');
-  const [notice, setNotice] = useState('');
-  const slotDirectory = useQuery({
-    queryKey: ['flower-presence', item.kioskId],
-    queryFn: () =>
-      request<components['schemas']['FlowerPresenceResponse']>(
-        `/kiosks/${item.kioskId}/flower-presence`,
-      ),
-    enabled: item.status === 'PENDING' && item.preorderSlots > 0,
-  });
-  const slots = slotDirectory.data?.slots ?? [];
-  const preorderSlotIds = selectedSlots.filter((id) => slots.some((slot) => slot.slotId === id));
-  const validSelection =
-    item.preorderSlots === 0 ||
-    (!slotDirectory.isError && preorderSlotIds.length === item.preorderSlots);
-  const review = useMutation({
-    mutationFn: (approve: boolean) =>
-      request<{ status: 'APPROVED' | 'REJECTED' }>(
-        `/operations/kiosk-layout-requests/${item.id}/review`,
-        { preorderSlotIds: approve ? preorderSlotIds : null, note: note.trim() || null },
-        true,
-        'POST',
-      ),
-    onSuccess: async () => {
-      setNotice('Đã cập nhật kết quả duyệt cơ cấu ô kiosk.');
-      await queryClient.invalidateQueries({ queryKey: ['operations-layout-requests'] });
-    },
-  });
-  return (
-    <article className="business-card">
-      <h3>
-        Kiosk {item.kioskId} · {item.walkInSlots} ô bán sẵn / {item.preorderSlots} ô đặt trước ·{' '}
-        {item.status}
-      </h3>
-      <p>Lý do của shop: {item.reason}</p>
-      {item.status === 'PENDING' && (
-        <div className="business-form">
-          {item.preorderSlots === 0 ? (
-            <p>Tất cả ô sẽ chuyển sang bán sẵn. Các ô đổi loại phải trống và không giữ đơn.</p>
-          ) : (
-            <fieldset aria-describedby={`layout-slot-hint-${item.id}`}>
-              <legend>Chọn {item.preorderSlots} ô đặt trước</legend>
-              <p id={`layout-slot-hint-${item.id}`}>
-                Đã chọn {preorderSlotIds.length}/{item.preorderSlots} ô. Các ô đổi loại phải trống
-                và không giữ đơn.
-              </p>
-              {slotDirectory.isPending ? (
-                <p role="status">Đang tải danh sách ô…</p>
-              ) : slotDirectory.isError ? (
-                <>
-                  <p role="alert">Chưa tải được danh sách ô của kiosk.</p>
-                  <IconActionButton
-                    type="button"
-                    variant="outline"
-                    onClick={() => void slotDirectory.refetch()}
-                    action="reload"
-                    label="Tải lại danh sách ô"
-                  />
-                </>
-              ) : slots.length ? (
-                <div className="business-inline">
-                  {slots.map((slot) => {
-                    const checked = preorderSlotIds.includes(slot.slotId);
-                    return (
-                      <label key={slot.slotId}>
-                        <input
-                          type="checkbox"
-                          checked={checked}
-                          disabled={
-                            review.isPending ||
-                            (!checked && preorderSlotIds.length >= item.preorderSlots)
-                          }
-                          onChange={(event) => {
-                            setSelectedSlots(
-                              event.target.checked
-                                ? [...preorderSlotIds, slot.slotId]
-                                : preorderSlotIds.filter((id) => id !== slot.slotId),
-                            );
-                          }}
-                        />{' '}
-                        Ô {slot.slotCode}
-                      </label>
-                    );
-                  })}
-                </div>
-              ) : (
-                <p>Chưa có danh sách ô cho kiosk này.</p>
-              )}
-            </fieldset>
-          )}
-          <label htmlFor={`layout-review-note-${item.id}`}>
-            Ghi chú xem xét (bắt buộc khi từ chối)
-          </label>
-          <textarea
-            id={`layout-review-note-${item.id}`}
-            maxLength={500}
-            value={note}
-            onChange={(e) => setNote(e.target.value)}
-          />
-          <div className="business-inline">
-            <Button
-              disabled={review.isPending || !validSelection}
-              onClick={() => review.mutate(true)}
-            >
-              Duyệt đổi cơ cấu ô
-            </Button>
-            <Button
-              variant="outline"
-              disabled={review.isPending || !note.trim()}
-              onClick={() => review.mutate(false)}
-            >
-              Từ chối
-            </Button>
-          </div>
-        </div>
-      )}
-      {item.reviewNote && <p>Ghi chú duyệt: {item.reviewNote}</p>}
-      {notice && <p role="status">{notice}</p>}
-      {review.isError && <p role="alert">{textError(review.error)}</p>}
-    </article>
-  );
-}
-
 export function OperationsTerminations() {
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [search, setSearch] = useState('');
@@ -1248,7 +1110,6 @@ export function OperationsTerminations() {
   const [status, setStatus] = useState('');
   const [page, setPage] = useState(1);
   const [locationOpen, setLocationOpen] = useState(false);
-  const [layoutOpen, setLayoutOpen] = useState(false);
   const records = useQuery({
     ...liveListOptions(!expandedId),
     queryKey: ['operations-terminations', 'all'],
@@ -1286,12 +1147,6 @@ export function OperationsTerminations() {
         '/operations/kiosk-location-requests?status=REQUESTED',
       ),
     enabled: locationOpen,
-  });
-  const layoutRequests = useQuery({
-    queryKey: ['operations-layout-requests'],
-    queryFn: () =>
-      request<SlotLayoutRequestView[]>('/operations/kiosk-layout-requests?status=PENDING'),
-    enabled: layoutOpen,
   });
   return (
     <>
@@ -1496,33 +1351,6 @@ export function OperationsTerminations() {
                 </div>
               ) : (
                 <p>Không có yêu cầu đổi vị trí kiosk đang chờ duyệt.</p>
-              )}
-            </div>
-          )}
-        </details>
-
-        <details
-          className="business-card"
-          open={layoutOpen}
-          onToggle={(e) => setLayoutOpen(e.currentTarget.open)}
-        >
-          <summary>
-            <strong>Đổi cơ cấu ô</strong>
-          </summary>
-          {layoutOpen && (
-            <div style={{ marginTop: '0.75rem' }}>
-              {layoutRequests.isPending ? (
-                <p role="status">Đang tải yêu cầu đổi cơ cấu ô…</p>
-              ) : layoutRequests.isError ? (
-                <p role="alert">{textError(layoutRequests.error)}</p>
-              ) : layoutRequests.data?.length ? (
-                <div className="business-card-list">
-                  {layoutRequests.data.map((item) => (
-                    <ManagerLayoutRequestCard key={item.id} item={item} />
-                  ))}
-                </div>
-              ) : (
-                <p>Không có yêu cầu đổi cơ cấu ô đang chờ duyệt.</p>
               )}
             </div>
           )}
