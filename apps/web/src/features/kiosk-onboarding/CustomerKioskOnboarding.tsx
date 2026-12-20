@@ -1,6 +1,8 @@
 'use client';
 
 import { RefundProfilePreview } from './components/RefundProfilePreview';
+import { LeaseBody } from './components/LeaseReview';
+import { rentalContract as contract } from '../kiosk-rentals/lease-v1';
 import { rentalBoardQuery } from '../kiosk-rentals/rental-board.api';
 import Link from 'next/link';
 import PayosCheckout from '@/shared/components/PayosCheckout';
@@ -8,6 +10,7 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { Boxes, Button, CircleAlert, Clock, MapPin, Phone, RefreshCw } from '@florabot/ui';
 import { ApiError, queryClient, request, sessionQuery, type Session } from '@/shared/lib/api';
 import { ApplicationStatusPanel } from './components/ApplicationStatusPanel';
+import { Modal } from '@/shared/components/Modal';
 import { RentalRefundDialog } from './components/RentalRefundDialog';
 import { KioskApplicationForm } from './components/KioskApplicationForm';
 import { RentalAddressPicker } from './components/RentalAddressPicker';
@@ -84,18 +87,32 @@ function CustomerKioskContent({
     },
   });
   const selected = offers.data?.find((offer) => offer.id === selectedKioskId);
-  const offerTerms = selected
-    ? JSON.stringify([selected.id, selected.fee, selected.slots, selected.walkInSlots])
-    : null;
   const form = useKioskApplicationForm(additional);
+  const [reviewing, setReviewing] = useState<string | null>(null);
+  const shopName = additional ? appData?.shopName || sessionData?.name || '' : form.shopName;
+  const contact = (additional ? rentalPhone : form.phone).trim();
+  const offerTerms = selected
+    ? JSON.stringify([
+        sessionData?.id,
+        contract,
+        selected.id,
+        selected.name,
+        selected.fee,
+        selected.slots,
+        selected.walkInSlots,
+        shopName.trim(),
+        contact,
+        desiredName.trim(),
+        address.trim(),
+        pin?.latitude,
+        pin?.longitude,
+      ])
+    : null;
+  const agreed = !!offerTerms && acceptedOffer === offerTerms;
+  const reviewDisabled =
+    offers.isError || offers.isFetching || rentalRequest.isPending || !selected?.available;
   const canSubmit = Boolean(
-    pin &&
-    !offers.isError &&
-    !offers.isFetching &&
-    selected &&
-    selected.available > 0 &&
-    offerTerms &&
-    acceptedOffer === offerTerms,
+    pin && !offers.isError && !offers.isFetching && selected && selected.available > 0 && agreed,
   );
   const submitHint = !selected ? 'Chọn một loại tủ để tiếp tục.' : undefined;
   const [refundDialog, setRefundDialog] = useState<'cancel' | null>(null);
@@ -127,6 +144,11 @@ function CustomerKioskContent({
     const phone = (additional ? rentalPhone : payload.phone).trim().replace(/^\+84/, '0');
     rentalRequest.mutate({
       action: 'request',
+      contractAccepted: agreed,
+      contractVersion: contract.version,
+      typeName: selected.name,
+      fee: selected.fee,
+      slots: selected.slots,
       id: selected.id,
       name: desiredName.trim(),
       address: address.trim(),
@@ -294,7 +316,6 @@ function CustomerKioskContent({
           </div>
         )}
       </header>
-
       {showRentalTabs && (
         <div className="lease-customer-tabs" role="group" aria-label="Hồ sơ thuê kiosk">
           <button type="button" aria-pressed={!showCancelled} onClick={() => setCancelledId(null)}>
@@ -309,7 +330,6 @@ function CustomerKioskContent({
           </button>
         </div>
       )}
-
       {/* Active Application Status Panel */}
       <div id="rental-application" ref={applicationPanel} tabIndex={-1}>
         {applicationId && !appData && (
@@ -377,7 +397,6 @@ function CustomerKioskContent({
             />
           )}
       </div>
-
       {/* Demand and registration for first rental or seller additional rental */}
       {!applicationId &&
         !hasActiveApplication &&
@@ -624,27 +643,39 @@ function CustomerKioskContent({
                       </div>
 
                       {selected && (
-                        <label className="rental-consent">
-                          <input
-                            type="checkbox"
-                            checked={acceptedOffer === offerTerms}
-                            disabled={offers.isFetching || rentalRequest.isPending}
-                            onChange={(e) => setAcceptedOffer(e.target.checked ? offerTerms : null)}
-                          />
-                          <span>Tôi đã kiểm tra tủ và phí thuê.</span>
-                        </label>
+                        <div className="rental-consent">
+                          <label>
+                            <input
+                              type="checkbox"
+                              checked={agreed}
+                              disabled={reviewDisabled}
+                              required
+                              onChange={() =>
+                                agreed ? setAcceptedOffer(null) : setReviewing(offerTerms)
+                              }
+                            />
+                            <span>Tôi đã đọc và đồng ý với hợp đồng thuê kiosk.</span>
+                          </label>
+                          <button
+                            type="button"
+                            className="lease-contract-link"
+                            aria-haspopup="dialog"
+                            disabled={reviewDisabled}
+                            onClick={() => setReviewing(offerTerms)}
+                          >
+                            Xem hợp đồng
+                          </button>
+                        </div>
                       )}
                       {acceptedOffer && offerTerms && acceptedOffer !== offerTerms && (
                         <p role="alert" className="lease-review-alert">
-                          Thông tin tủ đã đổi. Vui lòng kiểm tra và xác nhận lại.
+                          Thông tin thuê đã thay đổi. Vui lòng xác nhận lại hợp đồng.
                         </p>
                       )}
                     </div>
                   }
                   shopInfo={{
-                    shopName: additional
-                      ? appData?.shopName || sessionData?.name || ''
-                      : form.shopName,
+                    shopName,
                     onShopNameChange: (val) => {
                       form.setShopName(val);
                       form.clearFieldError('shopName');
@@ -674,7 +705,51 @@ function CustomerKioskContent({
             )}
           </div>
         )}
-
+      {reviewing && selected && (
+        <Modal
+          open
+          className="lease-contract-dialog"
+          title="Hợp đồng thuê kiosk"
+          onClose={() => setReviewing(null)}
+        >
+          <div className="lease-contract">
+            <LeaseBody
+              shopName={shopName}
+              contact={contact}
+              desiredName={desiredName}
+              address={address}
+              selected={selected}
+            />
+            {reviewing !== offerTerms && (
+              <p role="alert">
+                Thông tin thuê đã thay đổi. Hãy đóng và mở lại hợp đồng để kiểm tra.
+              </p>
+            )}
+            <div className="lease-contract-actions">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  setAcceptedOffer(null);
+                  setReviewing(null);
+                }}
+              >
+                Không đồng ý
+              </Button>
+              <Button
+                type="button"
+                disabled={reviewDisabled || reviewing !== offerTerms}
+                onClick={() => {
+                  setAcceptedOffer(reviewing);
+                  setReviewing(null);
+                }}
+              >
+                Đồng ý và xác nhận
+              </Button>
+            </div>
+          </div>
+        </Modal>
+      )}{' '}
       {refundDialog && appData && (
         <RentalRefundDialog
           key={appData.id}

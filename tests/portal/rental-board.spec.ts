@@ -1,3 +1,5 @@
+import { acceptedRental } from '../fixtures/rental-contract';
+import { setupSellerUsability } from '../fixtures/seller-usability';
 import { test, expect } from '@playwright/test';
 for (const { width, role } of [
   { width: 375, role: 'SELLER' },
@@ -132,7 +134,68 @@ for (const { width, role } of [
         { exact: false },
       ),
     ).toBeVisible();
-    await page.getByRole('checkbox', { name: 'Tôi đã kiểm tra tủ và phí thuê.' }).check();
+    const consent = page.getByRole('checkbox', { name: /Tôi đã đọc và đồng ý/ });
+    const submit = page.getByRole('button', { name: 'Nộp hồ sơ thuê kiosk' });
+    const dialog = page.getByRole('dialog', { name: 'Hợp đồng thuê kiosk' });
+    await expect(submit).toBeDisabled();
+    await page.setViewportSize({ width, height: width === 375 ? 667 : 768 });
+    await consent.click();
+    await expect(dialog).toContainText(mappedAddress);
+    await expect(dialog).toContainText('Standard');
+    await expect(dialog.getByRole('tab')).toHaveCount(0);
+    const body = dialog.getByRole('region', { name: 'Nội dung hợp đồng' });
+    await expect(body.getByRole('heading')).toHaveText([
+      'Thông tin thuê',
+      'Điều khoản thuê',
+      'Quy định hết hạn',
+    ]);
+    expect(
+      await body.evaluate((el) => {
+        const sections = Array.from(el.querySelectorAll('h3,dl>div,li')).map((item) =>
+          item.getBoundingClientRect(),
+        );
+        return sections.every((item, i) => i === 0 || item.top >= sections[i - 1].bottom - 1);
+      }),
+    ).toBe(true);
+    await expect(dialog.locator('h2')).toHaveCSS('color', 'rgb(0, 0, 0)');
+    expect(
+      await body
+        .locator('h3,dt,dd,p,li,strong')
+        .evaluateAll((nodes) =>
+          nodes.every((node) => getComputedStyle(node).color === 'rgb(0, 0, 0)'),
+        ),
+    ).toBe(true);
+    await expect(body.locator('ol').first().locator('li').nth(2)).toHaveText(
+      `Shop có thể đổi trạng thái ô tủ trống nếu đủ điều kiện, mặc định tủ bàn giao cho shop có 2 ô bán tại chỗ và ${role === 'SELLER' ? 3 : 2} ô đặt trước.`,
+    );
+    await expect(body).toContainText(mappedAddress);
+    await expect(body).toContainText('Nhắc lần 2');
+    await expect(body).toContainText('Trước 48 giờ');
+    await expect(body).toContainText('Shop có 72 giờ');
+    await expect(body).not.toContainText('Hết hạn lấy hàng');
+    await expect(body).not.toContainText('Thêm 24 giờ lấy hàng');
+    const confirm = dialog.getByRole('button', { name: 'Đồng ý và xác nhận' });
+    await expect(confirm).toBeInViewport({ ratio: 1 });
+    expect(await body.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+    await body.evaluate((el) => (el.scrollTop = el.scrollHeight));
+    await expect(confirm).toBeInViewport({ ratio: 1 });
+    expect(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+    await dialog.getByRole('button', { name: 'Không đồng ý' }).click();
+    await expect(consent).not.toBeChecked();
+    await expect(submit).toBeDisabled();
+    await page.getByRole('button', { name: 'Xem hợp đồng' }).click();
+    await page.keyboard.press('Escape');
+    await expect(submit).toBeDisabled();
+    await consent.click();
+    await dialog.getByRole('button', { name: 'Đồng ý và xác nhận' }).click();
+    await expect(consent).toBeChecked();
+    await expect(submit).toBeEnabled();
+    await page.getByLabel('Tên tủ mong muốn').fill('Kiosk mới');
+    await expect(consent).not.toBeChecked();
+    await expect(submit).toBeDisabled();
+    await consent.click();
+    await dialog.getByRole('button', { name: 'Đồng ý và xác nhận' }).click();
+    expect(submitted).toBeUndefined();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true,
     );
@@ -145,6 +208,11 @@ for (const { width, role } of [
     expect(submitted).toMatchObject({
       id: 'b',
       action: 'request',
+      contractAccepted: true,
+      contractVersion: 'kiosk-lease-v1',
+      fee: 80000,
+      slots: role === 'SELLER' ? 5 : 4,
+      typeName: 'Standard',
       walk: 2,
       address: mappedAddress,
       phone: '0901234567',
@@ -377,4 +445,19 @@ test('Retrying failed stock addition reuses the newly saved type', async ({ page
   await expect(dialog).toHaveCount(0);
   expect(writes.map((b) => b.action)).toEqual(['type', 'add', 'add']);
   expect(writes[2]).toMatchObject({ action: 'add', id: 'new-type', count: 1 });
+});
+test('seller reviews accepted lease with original price and without a server template', async ({
+  page,
+}) => {
+  await setupSellerUsability(page);
+  await page.route('**/api/kiosk-rentals', (route) =>
+    route.fulfill({ json: { acceptances: [acceptedRental], requests: [], units: [], types: [] } }),
+  );
+  await page.goto('/seller/subscriptions?view=history');
+  await page.getByRole('button', { name: 'Xem hợp đồng', exact: true }).click();
+  const sheet = page.getByRole('dialog', { name: 'Hợp đồng thuê kiosk' });
+  await expect(sheet).toContainText('Tủ cũ');
+  await expect(sheet).toContainText('80.000');
+  await expect(sheet).toContainText('Trước 48 giờ');
+  await expect(sheet.getByText('Đồng ý và xác nhận')).toHaveCount(0);
 });

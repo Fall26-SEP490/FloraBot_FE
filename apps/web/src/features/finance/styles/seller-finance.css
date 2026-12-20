@@ -199,16 +199,56 @@
   & .shop-bank-form-actions button {
     margin: 0;
   }
+  & .seasonal-summary-title {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px 16px;
+    color: #52695e;
+    font-size: 13px;
+  }
+  & .seasonal-overview {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+    align-items: center;
+    margin-top: 14px;
+  }
+  & .seasonal-totals {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  & .seasonal-totals > div {
+    display: grid;
+    gap: 4px;
+    padding: 10px 16px;
+    background: #eef6f1;
+    border-radius: 10px;
+    color: #195840;
+    font-size: 14px;
+    overflow-wrap: anywhere;
+  }
+  & .seasonal-totals > div + div {
+    background: #eef4fb;
+    color: #234e78;
+  }
+  & .seasonal-totals strong {
+    font-size: 24px;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.2;
+  }
   & .seasonal-filter-form {
     display: flex;
     align-items: flex-end;
     justify-content: flex-start;
     gap: 12px;
-    margin: 18px 0;
+    margin: 0;
   }
   & .seasonal-filter-fields {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 210px));
+    flex: 1;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 12px;
     min-width: 0;
   }
@@ -699,8 +739,10 @@
   main.seller-content
   .seller-finance
   .seller-seasonal {
-  & .seasonal-selling-ideas {
-    margin: 16px 0;
+  & :is(.seasonal-results, .seasonal-selling-ideas, .seasonal-sales-details) {
+    grid-column: 1 / -1;
+    min-width: 0;
+    margin: 0;
   }
   & .seasonal-selling-ideas h3 {
     margin: 0 0 4px;
@@ -817,8 +859,9 @@
     .seller-workspace
     main.seller-content
     .seller-finance {
-    & .seller-seasonal {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+    & .seasonal-overview {
+      grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+      gap: 24px;
     }
     & .seasonal-filter-form {
       display: grid;
@@ -919,7 +962,52 @@
   }
 }
 
-.seller-seasonal .seasonal-sales-details > summary,
+.seller-seasonal .seasonal-tabs {
+  display: flex;
+  border-bottom: 1px solid #c9dcd1;
+}
+.seller-seasonal .seasonal-tabs button {
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: transparent;
+  color: #496458;
+  font: inherit;
+  font-size: 0.9375rem;
+  padding: 10px 16px;
+  min-height: 44px;
+  cursor: pointer;
+}
+.seller-seasonal .seasonal-tabs button[aria-selected='true'] {
+  color: #15543f;
+  font-weight: 700;
+  border-color: currentColor;
+}
+.seller-seasonal .seasonal-tabs button:hover {
+  background: #e9f3ec;
+}
+.seller-seasonal .seasonal-edit-period {
+  color: #15543f;
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.seller-seasonal [role='tabpanel'] {
+  min-width: 0;
+}
+.seller-seasonal [role='tabpanel'][hidden] {
+  display: none;
+}
+@media (max-width: 520px) {
+  .seller-seasonal .seasonal-tabs button {
+    flex: 1;
+    padding-inline: 4px;
+    font-size: 0.85rem;
+  }
+}
 .seller-seasonal .seasonal-forecast-notes > summary {
   cursor: pointer;
   font-weight: 600;
@@ -927,7 +1015,8 @@
 
 .seller-seasonal .seasonal-result-list {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 28rem), 1fr));
+  align-items: start;
   gap: 0.75rem;
   margin: 0.75rem 0;
   padding: 0;
@@ -936,6 +1025,7 @@
 
 .seller-seasonal .seasonal-result-list > li {
   min-width: 0;
+  overflow-wrap: anywhere;
   padding: 1rem;
   border: 1px solid var(--color-border, #dce6dc);
   border-radius: 0.625rem;

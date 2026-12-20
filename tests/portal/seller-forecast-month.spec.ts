@@ -13,6 +13,7 @@ test('Forecast month follows applied history and excludes today shortcut', async
     });
   });
   await page.goto('/seller/seasonal');
+  await page.getByRole('tab', { name: 'Dự báo theo tháng' }).click();
   const month = page.getByRole('combobox', { name: 'Tháng dự báo', exact: true });
   await expect(month).toContainText('12/2026');
   await month.click();
@@ -24,15 +25,19 @@ test('Forecast month follows applied history and excludes today shortcut', async
   await page.getByRole('button', { name: 'Tính dự báo', exact: true }).click();
   await expect.poll(() => payloads.length).toBe(1);
   expect(payloads[0]).toMatchObject({ year: 2026, month: 12, historyTo: '2026-11-20' });
+  await page.getByRole('tab', { name: 'Lịch sử bán hàng' }).click();
   await chooseVietnamDate(page, 'Đến ngày', '2026-10-31');
   await page.getByRole('button', { name: 'Áp dụng khoảng ngày', exact: true }).click();
+  await page.getByRole('tab', { name: 'Dự báo theo tháng' }).click();
   await chooseVietnamDate(page, 'Tháng dự báo', '2026-11', 'month');
   await expect(month).toContainText('11/2026');
   await page.getByRole('button', { name: 'Tính dự báo', exact: true }).click();
   await expect.poll(() => payloads.length).toBe(2);
   expect(payloads[1]).toMatchObject({ year: 2026, month: 11, historyTo: '2026-10-31' });
+  await page.getByRole('tab', { name: 'Lịch sử bán hàng' }).click();
   await chooseVietnamDate(page, 'Đến ngày', '2026-11-20');
   await page.getByRole('button', { name: 'Áp dụng khoảng ngày', exact: true }).click();
+  await page.getByRole('tab', { name: 'Dự báo theo tháng' }).click();
   await expect(month).toContainText('12/2026');
 });
 
@@ -68,6 +73,7 @@ test('A shop with no products sees advice before the forecast and during a forec
   });
 
   await page.goto('/seller/seasonal');
+  await page.getByRole('tab', { name: 'Dự báo theo tháng' }).click();
   const advice = page.getByRole('region', { name: 'Gợi ý bán theo dịp' });
   await expect(advice.getByRole('heading', { name: /Giáng sinh/ })).toBeVisible();
   await expect(advice.getByText('25/12/2026')).toBeVisible();
@@ -123,6 +129,7 @@ test('A shop with little history can retry advice and still sees null forecast u
   );
 
   await page.goto('/seller/seasonal');
+  await page.getByRole('tab', { name: 'Dự báo theo tháng' }).click();
   const advice = page.getByRole('region', { name: 'Gợi ý bán theo dịp' });
   await expect(advice.getByText(/Thử đăng một bó gọn/)).toBeVisible();
   await advice.getByRole('button', { name: 'Thử lại gợi ý theo tháng' }).click();
@@ -166,6 +173,7 @@ for (const unavailable of [false, true]) {
       }),
     );
     await page.goto('/seller/seasonal');
+    await page.getByRole('tab', { name: 'Dự báo theo tháng' }).click();
     await page.getByRole('button', { name: 'Tính dự báo', exact: true }).click();
     const row = page.getByRole('listitem').filter({ hasText: 'Bó hoa của shop' });
     if (unavailable) {
@@ -231,9 +239,15 @@ test('January forecast shows actual sales and the bouquet formula', async ({ pag
   });
 
   await page.goto('/seller/seasonal');
+  await page.getByRole('tab', { name: 'Dự báo theo tháng' }).click();
   await page.getByRole('button', { name: 'Tính dự báo', exact: true }).click();
   const result = page.getByRole('list', { name: 'Dự báo theo mẫu hoa' }).getByRole('listitem');
   await expect(result.getByText('≈ 3 bó', { exact: true })).toBeVisible();
+  const controls = await page.locator('.seasonal-forecast-panel').boundingBox();
+  const results = await page.locator('.seasonal-results').boundingBox();
+  expect(results!.x).toBeCloseTo(controls!.x, 0);
+  expect(results!.x + results!.width).toBeCloseTo(controls!.x + controls!.width, 0);
+  expect(results!.y).toBeGreaterThanOrEqual(controls!.y + controls!.height);
   await result.getByText('Vì sao có kết quả này?', { exact: true }).click();
   await expect(result.getByText('Tháng 1/2025 · 8 bó · 8 đơn', { exact: true })).toBeVisible();
   await expect(result.getByText('Tháng 1/2026 · 12 bó · 12 đơn', { exact: true })).toBeVisible();
@@ -261,5 +275,87 @@ test('January forecast shows actual sales and the bouquet formula', async ({ pag
   await page.getByRole('button', { name: 'Tính dự báo', exact: true }).click();
   await expect(result.getByText('Trung bình cùng tháng')).toBeVisible();
   await expect(result.getByText('10 bó', { exact: true })).toBeVisible();
-  await expect(result.getByText(/chưa phải dự báo/)).toBeVisible();
+  await expect(page.locator('.seasonal-results').getByText(/chưa phải dự báo/)).toBeVisible();
+});
+
+test('Sales and forecast use full rows with independent pages', async ({ page }) => {
+  await page.setViewportSize({ width: 1800, height: 950 });
+  await page.clock.setFixedTime(new Date('2026-12-06T05:00:00Z'));
+  await setupSellerUsability(page);
+  const products = Array.from({ length: 13 }, (_, i) => ({
+    productId: String(i),
+    name: 'Hoa mẫu ' + (i + 1),
+    totalInvoices: 1,
+    totalUnits: 2,
+    observedUnits: 2,
+    observedInvoiceCount: 1,
+    forecastUnits: null,
+    modelStatus: 'SERVICE_UNAVAILABLE',
+  }));
+  await page.route(`**/api/sellers/${shopId}/ai/seasonal-sales?*`, (route) =>
+    route.fulfill({ json: { totalUnits: 26, totalInvoices: 13, products } }),
+  );
+  await page.route(`**/api/sellers/${shopId}/ai/seasonal-forecast`, (route) =>
+    route.fulfill({
+      json: {
+        historyStart: '2025-01-01',
+        historyEnd: '2026-12-06',
+        forecastStart: '2027-01-01',
+        forecastEnd: '2027-01-31',
+        warnings: [],
+        products,
+      },
+    }),
+  );
+  await page.goto('/seller/seasonal');
+  const history = page.locator('.seasonal-sales-details');
+  const historyTab = page.getByRole('tab', { name: 'Lịch sử bán hàng' });
+  const forecastTab = page.getByRole('tab', { name: 'Dự báo theo tháng' });
+  const results = page.locator('.seasonal-results');
+  await expect(historyTab).toHaveAttribute('aria-selected', 'true');
+  await expect(page.locator('.seasonal-totals strong')).toHaveText(['13', '26']);
+  const form = await page.locator('.seasonal-filter-form').boundingBox();
+  const totals = await page.locator('.seasonal-totals').boundingBox();
+  expect(totals!.x).toBeGreaterThan(form!.x + form!.width);
+  expect(Math.abs(totals!.y - form!.y)).toBeLessThan(20);
+  await expect(page.locator('.seasonal-forecast-panel')).toBeHidden();
+  await expect(history.locator('tbody tr')).toHaveCount(6);
+  await history.getByRole('button', { name: 'Trang sau' }).click();
+  await history.getByRole('button', { name: 'Trang sau' }).click();
+  await expect(history.locator('tbody tr')).toHaveCount(1);
+  await expect(history.getByText('Hoa mẫu 13')).toBeVisible();
+  await historyTab.press('ArrowRight');
+  await expect(forecastTab).toBeFocused();
+  await expect(history).toBeHidden();
+  await page.getByRole('button', { name: 'Tính dự báo', exact: true }).click();
+  await expect(results.locator('li')).toHaveCount(6);
+  await results.getByRole('button', { name: 'Trang sau' }).click();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(results.getByText('Hoa mẫu 7', { exact: true })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.getByRole('button', { name: 'Đổi khoảng ngày' }).click();
+  await expect(history.getByText('Hoa mẫu 13')).toBeVisible();
+  await expect(results).toBeHidden();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await forecastTab.click();
+  await expect(results.getByText('Hoa mẫu 7', { exact: true })).toBeVisible();
+});
+
+test('history refreshes visible sales totals without changing dates', async ({ page }) => {
+  await setupSellerUsability(page);
+  let count = 1;
+  await page.route(`**/api/sellers/${shopId}/ai/seasonal-sales?*`, (route) =>
+    route.fulfill({ json: { totalInvoices: count, totalUnits: count * 2, products: [] } }),
+  );
+  await page.clock.install();
+  await page.goto('/seller/seasonal');
+  const totals = page.locator('.seasonal-totals strong');
+  await expect(totals).toHaveText(['1', '2']);
+  await expect(page.getByText('Cập nhật lúc', { exact: false })).toBeVisible();
+  count = 2;
+  await page.clock.fastForward(31000);
+  await expect(totals).toHaveText(['2', '4']);
+  count = 3;
+  await page.getByRole('button', { name: 'Tải lại doanh số' }).click();
+  await expect(totals).toHaveText(['3', '6']);
 });

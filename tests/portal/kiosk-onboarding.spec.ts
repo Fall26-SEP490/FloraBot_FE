@@ -176,7 +176,6 @@ test.describe('Annual Kiosk Onboarding Workflow Tests', () => {
     await page.getByLabel('Địa chỉ muốn lắp').fill(offer.address);
     await page.getByRole('option', { name: offer.address }).click();
     await expect(page.getByLabel('Phân chia ô')).toHaveCount(0);
-    await page.getByRole('checkbox', { name: /Tôi đã kiểm tra tủ/ }).check();
 
     // Verify manual Latitude & Longitude inputs are removed from UI
     await expect(page.getByLabel('Vĩ độ (Latitude)')).toHaveCount(0);
@@ -199,6 +198,8 @@ test.describe('Annual Kiosk Onboarding Workflow Tests', () => {
     await expect(page.getByLabel('Kinh độ (Longitude)')).toHaveCount(0);
 
     // Submit form successfully
+    await page.getByRole('button', { name: 'Xem hợp đồng' }).click();
+    await page.getByRole('button', { name: 'Đồng ý và xác nhận' }).click();
     await page.getByRole('button', { name: 'Nộp hồ sơ thuê kiosk' }).click();
     await expect
       .poll(() => submittedPayload)
