@@ -513,7 +513,7 @@ test('Manager assigns dismantling technician, confirms handover without mandator
     `**/api/operations/kiosk-termination-requests/${terminationId}/complete`,
     (route) => {
       expect(route.request().postDataJSON()).toEqual({
-        notes: 'Đã kiểm tra báo cáo tháo dỡ của kỹ thuật viên.',
+        notes: null,
         evidenceReference: null,
       });
       record = {
@@ -521,7 +521,6 @@ test('Manager assigns dismantling technician, confirms handover without mandator
         status: 'COMPLETED',
         removalTaskStatus: 'COMPLETED',
         lifecycleStatus: 'TERMINATION_COMPLETED',
-        completionNotes: 'Đã kiểm tra báo cáo tháo dỡ của kỹ thuật viên.',
         version: 4,
       };
       return route.fulfill({ json: record });
@@ -536,7 +535,7 @@ test('Manager assigns dismantling technician, confirms handover without mandator
   await page.goto('/operations/terminations');
   await page.getByRole('button', { name: 'Mở hồ sơ K-HCM-06', exact: true }).click();
   await expect(page.getByText('Chờ phân công kỹ thuật viên tháo dỡ').first()).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Xác nhận đã bàn giao' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Xác nhận tháo dỡ' })).toHaveCount(0);
 
   await chooseOption(
     page.getByLabel('Kỹ thuật viên phụ trách'),
@@ -550,11 +549,12 @@ test('Manager assigns dismantling technician, confirms handover without mandator
   await expect(
     page.getByText('Kỹ thuật viên đã báo cáo, chờ quản lý xác nhận bàn giao'),
   ).toBeVisible();
-  const completeButton = page.getByRole('button', { name: 'Xác nhận đã bàn giao' });
+  const completeButton = page.getByRole('button', { name: 'Xác nhận tháo dỡ' });
   await expect(completeButton).toBeEnabled();
-  await page
-    .getByLabel('Ghi chú bàn giao (tùy chọn)')
-    .fill('Đã kiểm tra báo cáo tháo dỡ của kỹ thuật viên.');
+  await expect(page.getByLabel('Ghi chú bàn giao (tùy chọn)')).toHaveCount(0);
+  await expect(
+    page.getByText('Đính kèm thêm ảnh biên bản từ quản lý (không bắt buộc)'),
+  ).toHaveCount(0);
   await completeButton.click();
 
   await expect(page.getByText('Đã hoàn tất tháo dỡ và bàn giao')).toBeVisible();

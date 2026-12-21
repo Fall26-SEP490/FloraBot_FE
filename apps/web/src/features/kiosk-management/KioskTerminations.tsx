@@ -534,7 +534,10 @@ function ManagerTerminationCard({
     mutationFn: () =>
       request<Termination>(
         `/operations/kiosk-termination-requests/${item.id}/complete`,
-        { notes: notes.trim() || null, evidenceReference: evidenceReference || null },
+        {
+          notes: handover.inventoryRequired ? notes.trim() : null,
+          evidenceReference: handover.inventoryRequired ? evidenceReference : null,
+        },
         true,
         'POST',
       ),
@@ -874,58 +877,54 @@ function ManagerTerminationCard({
         )}
         {canComplete && (
           <div className="business-form termination-action-panel">
-            <h4>Xác nhận hoàn tất bàn giao</h4>
-            <p>
-              {handover.inventoryRequired
-                ? 'Thu hồi quá hạn. Đối chiếu báo cáo kỹ thuật với hàng thực tế tại tủ. Ghi rõ số lượng hoa, phụ kiện đã thu hồi và đính kèm ảnh kiểm kê.'
-                : 'Kiểm tra ảnh, báo cáo và thực tế tại tủ trước khi bàn giao. Tủ cần sạch hoa, ô khóa và việc tồn đọng.'}
-            </p>
-            <label htmlFor={`term-notes-${item.id}`}>
-              {handover.inventoryRequired
-                ? 'Ghi chú kiểm kê (bắt buộc, tối thiểu 10 ký tự)'
-                : 'Ghi chú bàn giao (tùy chọn)'}
-            </label>
-            <textarea
-              id={`term-notes-${item.id}`}
-              value={notes}
-              required={handover.inventoryRequired}
-              aria-describedby={handover.inventoryRequired ? `term-check-${item.id}` : undefined}
-              disabled={complete.isPending || needsOutcomeCheck}
-              onChange={(event) => setNotes(event.target.value)}
-            />
-            <details
-              className="termination-optional-evidence"
-              open={handover.inventoryRequired || undefined}
-            >
-              <summary>
-                {handover.inventoryRequired
-                  ? 'Ảnh kiểm kê của quản lý (bắt buộc)'
-                  : 'Đính kèm thêm ảnh biên bản từ quản lý (không bắt buộc)'}
-              </summary>
-              <div style={{ marginTop: '0.6rem' }}>
-                <EvidenceUpload
-                  id={`term-evidence-${item.id}`}
-                  endpoint={`/api/operations/kiosk-termination-requests/${item.id}/evidence/upload`}
-                  disabled={complete.isPending || needsOutcomeCheck}
-                  onReference={setEvidenceReference}
-                  autoUpload={handover.inventoryRequired}
-                  showPreview={handover.inventoryRequired}
-                />
-              </div>
-            </details>
             {handover.inventoryRequired && (
-              <p id={`term-check-${item.id}`} role="status">
-                {handover.remaining > 0 && `Ghi chú còn thiếu ${handover.remaining} ký tự. `}
-                {handover.missingPhoto && 'Cần tải lên thành công ảnh kiểm kê.'}
-                {handover.ready && 'Đã đủ ghi chú và ảnh kiểm kê.'}
-              </p>
+              <>
+                <h4>Xác nhận hoàn tất bàn giao</h4>
+                <p>
+                  Thu hồi quá hạn. Đối chiếu báo cáo kỹ thuật với hàng thực tế tại tủ. Ghi rõ số
+                  lượng hoa, phụ kiện đã thu hồi và đính kèm ảnh kiểm kê.
+                </p>
+                <label htmlFor={`term-notes-${item.id}`}>
+                  Ghi chú kiểm kê (bắt buộc, tối thiểu 10 ký tự)
+                </label>
+                <textarea
+                  id={`term-notes-${item.id}`}
+                  value={notes}
+                  required
+                  aria-describedby={`term-check-${item.id}`}
+                  disabled={complete.isPending || needsOutcomeCheck}
+                  onChange={(event) => setNotes(event.target.value)}
+                />
+                <details className="termination-optional-evidence" open>
+                  <summary>Ảnh kiểm kê của quản lý (bắt buộc)</summary>
+                  <div style={{ marginTop: '0.6rem' }}>
+                    <EvidenceUpload
+                      id={`term-evidence-${item.id}`}
+                      endpoint={`/api/operations/kiosk-termination-requests/${item.id}/evidence/upload`}
+                      disabled={complete.isPending || needsOutcomeCheck}
+                      onReference={setEvidenceReference}
+                      autoUpload
+                      showPreview
+                    />
+                  </div>
+                </details>
+                <p id={`term-check-${item.id}`} role="status">
+                  {handover.remaining > 0 && `Ghi chú còn thiếu ${handover.remaining} ký tự. `}
+                  {handover.missingPhoto && 'Cần tải lên thành công ảnh kiểm kê.'}
+                  {handover.ready && 'Đã đủ ghi chú và ảnh kiểm kê.'}
+                </p>
+              </>
             )}
             <div>
               <Button
                 disabled={complete.isPending || needsOutcomeCheck || !handover.ready}
                 onClick={() => complete.mutate()}
               >
-                {complete.isPending ? 'Đang xác nhận…' : 'Xác nhận đã bàn giao'}
+                {complete.isPending
+                  ? 'Đang xác nhận…'
+                  : handover.inventoryRequired
+                    ? 'Xác nhận đã bàn giao'
+                    : 'Xác nhận tháo dỡ'}
               </Button>
             </div>
           </div>
