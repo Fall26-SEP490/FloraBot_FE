@@ -218,17 +218,13 @@ test('Manager assigns a reserved kiosk once using a valid installation time', as
   await chooseOption(page.getByRole('combobox', { name: 'Kỹ thuật viên phụ trách' }), 'tech-1');
   await expect(page.getByLabel('Ngày dự kiến lắp đặt')).toContainText('10/11/2026');
   const start = page.getByRole('combobox', { name: 'Giờ bắt đầu' });
-  const end = page.getByRole('combobox', { name: 'Giờ kết thúc' });
   const save = page.getByRole('button', { name: 'Lưu lịch & Phân công' });
   await expect(start).toContainText('10:00');
-  await expect(end).toContainText('12:00');
+  await expect(page.getByRole('combobox', { name: 'Giờ kết thúc' })).toHaveCount(0);
   await start.click();
   await expect(page.getByRole('option', { name: '09:30', exact: true })).toHaveCount(0);
   await page.getByRole('option', { name: '13:00', exact: true }).click();
-  await expect(save).toBeDisabled();
-  await end.click();
-  await expect(page.getByRole('option', { name: '12:00', exact: true })).toHaveCount(0);
-  await page.getByRole('option', { name: '15:00', exact: true }).click();
+  await expect(save).toBeEnabled();
   expect(writes).toHaveLength(0);
   await save.click();
   await expect.poll(() => writes.length).toBe(1);
@@ -238,12 +234,12 @@ test('Manager assigns a reserved kiosk once using a valid installation time', as
       technicianId: 'tech-1',
       kioskId: 'kiosk-1',
       scheduledDate: '2026-11-10',
-      timeWindow: '13:00 - 15:00',
+      timeWindow: '13:00',
     },
   });
 
   await expect(save).toHaveCount(0);
-  await expect(page.getByLabel('Lịch lắp đặt đã phân công')).toContainText('13:00 - 15:00');
+  await expect(page.getByLabel('Lịch lắp đặt đã phân công')).toContainText('13:00');
   await page.reload();
   await expect(page.getByLabel('Lịch lắp đặt đã phân công')).toContainText('Minh Kỹ Thuật');
   await expect(save).toHaveCount(0);
@@ -268,6 +264,7 @@ test('Detail failure is recoverable and handover requires evidence', async ({ pa
   await expect(
     page.getByRole('button', { name: 'Nghiệm thu Đạt & Bàn giao Kiosk' }),
   ).toBeDisabled();
+  await expect(page.getByText('Không thể tiếp tục lắp đặt?', { exact: true })).toHaveCount(0);
   expect(writes).toEqual([]);
 });
 

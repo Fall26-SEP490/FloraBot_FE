@@ -14,9 +14,7 @@ export const KIOSK_STATUS_LABELS: Record<string, string> = {
   REFUNDED: 'Đã hoàn tiền',
 };
 
-export const DEFAULT_TIME_WINDOW = '09:00 - 12:00';
-
-export const TIME_WINDOW_REGEX = /^([01]\d|2[0-3]):[0-5]\d - ([01]\d|2[0-3]):[0-5]\d$/;
+export const TIME_WINDOW_REGEX = /^([01]\d|2[0-3]):[0-5]\d(?: - ([01]\d|2[0-3]):[0-5]\d)?$/;
 
 export const MAX_EVIDENCE_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
 

@@ -37,11 +37,11 @@ export function parseAndValidateCoordinate(
 
 export function validateTimeWindow(timeWindow: string): { valid: boolean; error?: string } {
   const trimmed = timeWindow.trim();
-  if (!TIME_WINDOW_REGEX.test(trimmed) || trimmed.slice(0, 5) >= trimmed.slice(8, 13)) {
-    return {
-      valid: false,
-      error: 'Nhập khung giờ HH:mm - HH:mm, giờ kết thúc phải sau giờ bắt đầu.',
-    };
+  if (!TIME_WINDOW_REGEX.test(trimmed)) {
+    return { valid: false, error: 'Chọn giờ bắt đầu hợp lệ theo định dạng HH:mm.' };
+  }
+  if (trimmed.length > 5 && trimmed.slice(0, 5) >= trimmed.slice(8, 13)) {
+    return { valid: false, error: 'Giờ kết thúc phải sau giờ bắt đầu.' };
   }
   return { valid: true };
 }

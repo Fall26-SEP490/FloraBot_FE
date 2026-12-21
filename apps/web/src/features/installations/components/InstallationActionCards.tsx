@@ -2,7 +2,6 @@ import { useId, useState } from 'react';
 import { Button, Check, Lock } from '@florabot/ui';
 import type { UseQueryResult } from '@tanstack/react-query';
 import type { AccountDirectoryItem } from '../../account-management/account-management.types';
-import { DEFAULT_TIME_WINDOW } from '../installations.constants';
 import type {
   EligibleKioskResponse,
   IncidentPhoto,
@@ -85,7 +84,7 @@ export function InstallationActionCards({
   const selectedTechId = techDraft ?? (appDetail.assignedTechnicianId || '');
   const selectedKioskId = appDetail.assignedKioskId || kioskDraft || '';
   const scheduledDate = dateDraft ?? appDetail.scheduledDate?.slice(0, 10) ?? '';
-  const timeWindow = windowDraft ?? appDetail.timeWindow ?? DEFAULT_TIME_WINDOW;
+  const timeWindow = windowDraft ?? appDetail.timeWindow?.slice(0, 5) ?? '';
 
   return (
     <fieldset disabled={actionPending || actionBlocked} aria-busy={actionPending}>
@@ -221,36 +220,35 @@ export function InstallationActionCards({
         />
       )}
 
-      {/* Exceptional platform failure remediation */}
-      {['CONFIRMED', 'SCHEDULED', 'INSTALLING', 'AWAITING_HANDOVER'].includes(appDetail.status) &&
-        isManager && (
-          <details className="kiosk-platform-failure-details">
-            <summary>Không thể tiếp tục lắp đặt?</summary>
-            <p className="kiosk-help-text">
-              Nếu mặt bằng từ chối cấp phép hoặc không thể lắp đặt vì lý do an toàn kỹ thuật, quản
-              lý có thể kích hoạt hủy ngoại lệ để hoàn tiền cho khách.
-            </p>
-            <div className="kiosk-form-field">
-              <label htmlFor={failureReasonId}>Lý do hủy do sự cố bất khả kháng:</label>
-              <input
-                id={failureReasonId}
-                type="text"
-                value={platformFailureReason}
-                onChange={(e) => setPlatformFailureReason(e.target.value)}
-                placeholder="Ví dụ: Ban quản lý tòa nhà từ chối cấp phép đặt kiosk ngoài trời..."
-              />
-            </div>
-            <Button
-              variant="outline"
-              onClick={() =>
-                onSubmitPlatformFailure(platformFailureReason, () => setPlatformFailureReason(''))
-              }
-              disabled={platformFailurePending}
-            >
-              Ghi nhận sự cố & Chuyển sang hoàn tiền
-            </Button>
-          </details>
-        )}
+      {/* Exceptional cancellation before the installation report is submitted. */}
+      {isManager && ['CONFIRMED', 'SCHEDULED', 'INSTALLING'].includes(appDetail.status) && (
+        <details className="kiosk-platform-failure-details">
+          <summary>Không thể tiếp tục lắp đặt?</summary>
+          <p className="kiosk-help-text">
+            Nếu mặt bằng từ chối cấp phép hoặc không thể lắp đặt vì lý do an toàn kỹ thuật, quản lý
+            có thể kích hoạt hủy ngoại lệ để hoàn tiền cho khách.
+          </p>
+          <div className="kiosk-form-field">
+            <label htmlFor={failureReasonId}>Lý do hủy do sự cố bất khả kháng:</label>
+            <input
+              id={failureReasonId}
+              type="text"
+              value={platformFailureReason}
+              onChange={(e) => setPlatformFailureReason(e.target.value)}
+              placeholder="Ví dụ: Ban quản lý tòa nhà từ chối cấp phép đặt kiosk ngoài trời..."
+            />
+          </div>
+          <Button
+            variant="outline"
+            onClick={() =>
+              onSubmitPlatformFailure(platformFailureReason, () => setPlatformFailureReason(''))
+            }
+            disabled={platformFailurePending}
+          >
+            Ghi nhận sự cố & Chuyển sang hoàn tiền
+          </Button>
+        </details>
+      )}
       {/* Provision Key Option for assigned kiosk */}
       {appDetail.assignedKioskId && isManager && (
         <details className="manager-device-settings">

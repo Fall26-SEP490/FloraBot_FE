@@ -390,7 +390,7 @@ test.describe('Annual Kiosk Onboarding Workflow Tests', () => {
           technicianId: 'tech-01',
           kioskId: 'kiosk-01',
           scheduledDate: '2026-10-18',
-          timeWindow: '09:00 - 12:00',
+          timeWindow: '09:00',
         });
         appStatus = 'SCHEDULED';
         assignedKiosk = 'K-HCM-01';

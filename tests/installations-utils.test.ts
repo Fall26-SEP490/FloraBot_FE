@@ -15,7 +15,8 @@ import {
 
 describe('installations.utils unit tests', () => {
   describe('validateTimeWindow', () => {
-    it('accepts valid time window where end time is after start time', () => {
+    it('accepts a start time and legacy windows with a later end time', () => {
+      expect(validateTimeWindow('09:00').valid).toBe(true);
       expect(validateTimeWindow('09:00 - 12:00').valid).toBe(true);
       expect(validateTimeWindow('13:00 - 15:00').valid).toBe(true);
       expect(validateTimeWindow('08:30 - 17:30').valid).toBe(true);
@@ -24,19 +25,19 @@ describe('installations.utils unit tests', () => {
     it('rejects invalid format', () => {
       const res = validateTimeWindow('9:00 - 12:00');
       expect(res.valid).toBe(false);
-      expect(res.error).toBe('Nhập khung giờ HH:mm - HH:mm, giờ kết thúc phải sau giờ bắt đầu.');
+      expect(res.error).toBe('Chọn giờ bắt đầu hợp lệ theo định dạng HH:mm.');
     });
 
     it('rejects time window where end time equals start time', () => {
       const res = validateTimeWindow('10:00 - 10:00');
       expect(res.valid).toBe(false);
-      expect(res.error).toBe('Nhập khung giờ HH:mm - HH:mm, giờ kết thúc phải sau giờ bắt đầu.');
+      expect(res.error).toBe('Giờ kết thúc phải sau giờ bắt đầu.');
     });
 
     it('rejects time window where end time is earlier than start time', () => {
       const res = validateTimeWindow('12:00 - 09:00');
       expect(res.valid).toBe(false);
-      expect(res.error).toBe('Nhập khung giờ HH:mm - HH:mm, giờ kết thúc phải sau giờ bắt đầu.');
+      expect(res.error).toBe('Giờ kết thúc phải sau giờ bắt đầu.');
     });
   });
 

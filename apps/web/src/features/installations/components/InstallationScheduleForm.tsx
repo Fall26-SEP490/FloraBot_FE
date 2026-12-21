@@ -62,21 +62,17 @@ export function InstallationScheduleForm({
     return () => window.clearInterval(timer);
   }, []);
 
-  const [savedStart = '', savedEnd = ''] = timeWindow.split(' - ');
+  const savedStart = timeWindow.slice(0, 5);
   const earliestDate = earliestStart.slice(0, 10);
   const canChooseTime = scheduledDate >= earliestDate;
-  const getTimeChoices = (saved: string) =>
-    installationTimes.includes(saved) || !saved
+  const options =
+    !savedStart || installationTimes.includes(savedStart)
       ? installationTimes
-      : [...installationTimes, saved].sort();
+      : [...installationTimes, savedStart].sort();
   const startChoices = canChooseTime
-    ? getTimeChoices(savedStart).filter(
-        (time) => time < '23:59' && scheduledDate + 'T' + time >= earliestStart,
-      )
+    ? options.filter((time) => scheduledDate + 'T' + time >= earliestStart)
     : [];
   const startTime = startChoices.includes(savedStart) ? savedStart : '';
-  const endChoices = startTime ? getTimeChoices(savedEnd).filter((time) => time > startTime) : [];
-  const endTime = endChoices.includes(savedEnd) ? savedEnd : '';
   const reservedKioskId = appDetail.assignedKioskId;
   const kioskStillAvailable =
     eligibleKiosks.some((kiosk) => kiosk.id === selectedKioskId) ||
@@ -204,41 +200,20 @@ export function InstallationScheduleForm({
           />
         </div>
         <div className="kiosk-form-field">
-          <span id={timeWindowId} className="installation-time-label">
-            Khung giờ
-          </span>
-          <div className="installation-time-range" role="group" aria-labelledby={timeWindowId}>
-            <Select
-              aria-label="Giờ bắt đầu"
-              value={startTime}
-              disabled={startChoices.length === 0}
-              onChange={(event) => {
-                const start = event.target.value;
-                const end = endTime > start ? endTime : '';
-                onTimeWindowChange(start + ' - ' + end);
-              }}
-            >
-              <option value="">Bắt đầu</option>
-              {startChoices.map((time) => (
-                <option key={time} value={time}>
-                  {time}
-                </option>
-              ))}
-            </Select>
-            <Select
-              aria-label="Giờ kết thúc"
-              value={endTime}
-              disabled={!startTime}
-              onChange={(event) => onTimeWindowChange(startTime + ' - ' + event.target.value)}
-            >
-              <option value="">Kết thúc</option>
-              {endChoices.map((time) => (
-                <option key={time} value={time}>
-                  {time}
-                </option>
-              ))}
-            </Select>
-          </div>
+          <label htmlFor={timeWindowId}>Giờ bắt đầu</label>
+          <Select
+            id={timeWindowId}
+            value={startTime}
+            disabled={startChoices.length === 0}
+            onChange={(event) => onTimeWindowChange(event.target.value)}
+          >
+            <option value="">Chọn giờ bắt đầu</option>
+            {startChoices.map((time) => (
+              <option key={time} value={time}>
+                {time}
+              </option>
+            ))}
+          </Select>
           <small>
             Giờ Việt Nam{canChooseTime && !startChoices.length && ' · Chọn ngày khác để xếp lịch'}
           </small>
@@ -254,7 +229,6 @@ export function InstallationScheduleForm({
           disabled={
             isPending ||
             !startTime ||
-            !endTime ||
             !kioskStillAvailable ||
             techniciansQuery.isPending ||
             techniciansQuery.isError ||

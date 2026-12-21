@@ -421,7 +421,6 @@ test('Manager downloads ESP32 configuration and schedules a technician from a re
   await chooseSelect(page, 'Kỹ thuật viên phụ trách', 'tech-install');
   await chooseVietnamDate(page, 'Ngày dự kiến lắp đặt', '2026-12-20');
   await chooseSelect(page, 'Giờ bắt đầu', '09:00');
-  await chooseSelect(page, 'Giờ kết thúc', '12:00');
   await page.getByRole('button', { name: 'Lưu lịch & Phân công' }).click();
   await expect(page.getByText(/Đã phân công KTV và lên lịch/)).toBeVisible();
   await expect(page.getByRole('button', { name: 'Lưu lịch & Phân công' })).toHaveCount(0);
@@ -429,7 +428,7 @@ test('Manager downloads ESP32 configuration and schedules a technician from a re
     technicianId: 'tech-install',
     kioskId: kiosk.id,
     scheduledDate: '2026-12-20',
-    timeWindow: '09:00 - 12:00',
+    timeWindow: '09:00',
   });
   expect(state.eligibleQuery).toBe('');
 });
