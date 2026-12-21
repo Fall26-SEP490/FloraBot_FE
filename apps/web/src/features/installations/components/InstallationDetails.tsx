@@ -37,6 +37,7 @@ export function InstallationDetails({
     appDetail,
     evidencePhotos,
     needsSchedule,
+    canAssignInstallation,
     techniciansQuery,
     activeTechnicians,
     eligibleKiosksQuery,
@@ -313,6 +314,7 @@ export function InstallationDetails({
           <InstallationActionCards
             appDetail={appDetail}
             isManager={isManager}
+            canAssignInstallation={canAssignInstallation}
             actionPending={actionPending}
             actionBlocked={needsOutcomeCheck || selectedAppQuery.isError}
             activeTechnicians={activeTechnicians}

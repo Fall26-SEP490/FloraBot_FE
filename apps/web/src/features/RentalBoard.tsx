@@ -1,5 +1,5 @@
 'use client';
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { rentalBoardQuery, rentalStateLabels, type Plan } from './kiosk-rentals/rental-board.api';
 import { request, queryClient } from '@/shared/lib/api';
@@ -32,6 +32,12 @@ export default function RentalBoard({
   const catalog = office && (view === 'types' || (role === 'ADMIN' && view === 'all'));
   const [expanded, setExpanded] = useState<string | null>(null);
   const [notice, setNotice] = useState('');
+  const [approval, setApproval] = useState<{ id: string; unit: string; fee: number } | null>(null);
+  const approvalConfirmButton = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (approval) approvalConfirmButton.current?.focus();
+  }, [approval]);
+
   const save = useMutation({
     mutationFn: (body: Record<string, unknown>) => request(path, body, true, 'POST'),
     onSuccess: async (_, body) => {
@@ -77,26 +83,20 @@ export default function RentalBoard({
         return;
       }
       if (
-        ['approve', 'RETIRED', 'cancel', 'STOCK', 'add', 'REPAIR', 'reject', 'type'].includes(
-          action,
-        ) &&
+        ['RETIRED', 'cancel', 'STOCK', 'add', 'REPAIR', 'reject', 'type'].includes(action) &&
         !window.confirm(
           action === 'STOCK'
             ? 'Đã kiểm tra, xóa cấu hình của khách cũ và sẵn sàng cho thuê lại?'
-            : action === 'approve'
-              ? 'Giữ tủ đã chọn trong 24 giờ và mời khách thanh toán?'
-              : action === 'add'
-                ? 'Nhập ' + fields.count + ' tủ vào kho?'
-                : 'Xác nhận thay đổi này?',
+            : action === 'add'
+              ? 'Nhập ' + fields.count + ' tủ vào kho?'
+              : 'Xác nhận thay đổi này?',
         )
       )
         return;
       const form = e.currentTarget;
       setNotice('');
       save.mutate(
-        selectedAction === 'approve'
-          ? { action: 'approve', id, unit: fields.unit, ...extra }
-          : { ...fields, ...extra, id, action: selectedAction },
+        { ...fields, ...extra, id, action: selectedAction },
         {
           onSuccess: () => {
             if (action === 'add' || (action === 'type' && !id)) {
@@ -232,6 +232,11 @@ export default function RentalBoard({
             Number.isFinite(Number(r.lat)) &&
             Number.isFinite(Number(r.lng));
           const stock = units.filter((k) => k.typeId === r.typeId && k.state === 'STOCK');
+          const unitForApproval =
+            approval?.id === r.id && approval.fee === t?.fee
+              ? stock.find((k) => k.id === approval.unit)
+              : undefined;
+
           return (
             <article className="rent-request" key={r.id}>
               <div className="rent-request-head">
@@ -275,13 +280,38 @@ export default function RentalBoard({
               {r.note && <p>{r.note}</p>}
               {manage && (
                 <>
-                  <details>
+                  <details
+                    onToggle={(event) => {
+                      if (!event.currentTarget.open && approval?.id === r.id) setApproval(null);
+                    }}
+                  >
                     <summary>Duyệt và cấp tủ</summary>
                     {stock.length && t?.enabled ? (
-                      <form key={t.fee} onSubmit={submit('approve', r.id, { fee: t.fee })}>
+                      <form
+                        key={t.fee}
+                        onSubmit={(event) => {
+                          event.preventDefault();
+                          if (!located || save.isPending || data.isFetching) return;
+                          const unit = new FormData(event.currentTarget).get('unit');
+                          if (typeof unit !== 'string' || !stock.some((k) => k.id === unit)) return;
+                          setNotice('');
+                          if (unitForApproval?.id === unit) {
+                            save.mutate({ action: 'approve', id: r.id, unit, fee: t.fee });
+                            setApproval(null);
+                          } else {
+                            setApproval({ id: r.id, unit, fee: t.fee });
+                          }
+                        }}
+                      >
                         <label>
                           Tủ trong kho
-                          <select name="unit" required>
+                          <select
+                            name="unit"
+                            required
+                            onChange={() => {
+                              if (approval?.id === r.id) setApproval(null);
+                            }}
+                          >
                             <option value="">Chọn mã tủ</option>
                             {stock.map((k) => (
                               <option key={k.id} value={k.id}>
@@ -296,9 +326,34 @@ export default function RentalBoard({
                             địa chỉ trên bản đồ rồi gửi lại.
                           </p>
                         )}
-                        <button type="submit" disabled={!located || save.isPending}>
-                          Duyệt · {t.fee.toLocaleString('vi-VN')} đ / năm
-                        </button>
+                        {unitForApproval && located ? (
+                          <div className="rent-approval-confirm">
+                            <p role="status">
+                              Giữ tủ <strong>{unitForApproval.code}</strong> cho{' '}
+                              <strong>{r.shop}</strong> trong 24 giờ để thanh toán{' '}
+                              <strong>{price(t.fee)}</strong>.
+                            </p>
+                            <div className="rent-approval-confirm-actions">
+                              <button
+                                type="button"
+                                className="rent-approval-back"
+                                onClick={(event) => {
+                                  event.currentTarget.form?.querySelector('select')?.focus();
+                                  setApproval(null);
+                                }}
+                              >
+                                Quay lại
+                              </button>
+                              <button type="submit" ref={approvalConfirmButton}>
+                                Giữ tủ và mời thanh toán
+                              </button>
+                            </div>
+                          </div>
+                        ) : (
+                          <button type="submit" disabled={!located || save.isPending}>
+                            Duyệt · {t.fee.toLocaleString('vi-VN')} đ / năm
+                          </button>
+                        )}
                       </form>
                     ) : (
                       <p>

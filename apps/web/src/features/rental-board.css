@@ -100,6 +100,32 @@
   color: #67410b;
 }
 
+.rent-board .rent-approval-confirm {
+  padding: 12px;
+  border: 1px solid #bfd6c9;
+  border-radius: 10px;
+  background: #edf6ef;
+}
+.rent-board .rent-approval-confirm p[role='status'] {
+  margin: 0 0 12px;
+  padding: 0;
+  color: inherit;
+  background: transparent;
+}
+.rent-board .rent-approval-confirm p strong {
+  font-size: inherit;
+}
+.rent-approval-confirm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.rent-board button.rent-approval-back {
+  background: white;
+  color: #17563e;
+}
+
 .rental-approval-location {
   display: grid;
   gap: 12px;

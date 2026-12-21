@@ -12,11 +12,11 @@ import {
   validatePlatformFailureReason,
   validateRejectReason,
   validateReworkReason,
-  validateTimeWindow,
+  validateInstallationSchedule,
 } from '../installations.utils';
 
 interface UseInstallationActionsOptions {
-  invalidateSelf: () => void;
+  invalidateSelf: (updatedApplication?: KioskApplicationResponse) => void;
   onShowProvisionedKey: (info: ProvisionedKeyInfo) => void;
   assignedKioskCode?: string | null;
 }
@@ -75,7 +75,7 @@ export function useInstallationActions({
     onSuccess: (res) => {
       setActionSuccess(`Đã phân công KTV và lên lịch cho shop ${res.shopName}.`);
       setActionError(null);
-      invalidateSelf();
+      invalidateSelf(res);
     },
     onError: (err) => {
       markOutcomeCheck(err);
@@ -208,7 +208,7 @@ export function useInstallationActions({
       setActionError('Vui lòng chọn ngày lắp đặt.');
       return;
     }
-    const validation = validateTimeWindow(params.window);
+    const validation = validateInstallationSchedule(params.date, params.window);
     if (!validation.valid) {
       setActionError(validation.error || 'Khung giờ không hợp lệ.');
       return;

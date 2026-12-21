@@ -39,11 +39,20 @@ async function setup(
     detailError?: boolean;
     noEvidence?: boolean;
     overviewError?: boolean;
+    unassigned?: boolean;
   } = {},
 ) {
   const writes: { path: string; body: Record<string, unknown> }[] = [];
   let failDetail = !!options.detailError;
   let failOverview = !!options.overviewError;
+  let detail = options.unassigned
+    ? {
+        ...application,
+        status: 'CONFIRMED',
+        assignedTechnicianId: null,
+        assignedTechnicianName: null,
+      }
+    : application;
   await page.route('**/api/**', async (route) => {
     const { pathname: path, searchParams } = new URL(route.request().url());
     const post = route.request().method() === 'POST';
@@ -76,7 +85,7 @@ async function setup(
         json: {
           application: options.noEvidence
             ? { ...application, status: 'AWAITING_HANDOVER', technicianReport: 'Lắp đặt hoàn tất' }
-            : application,
+            : detail,
           evidencePhotos: [],
         },
       });
@@ -103,6 +112,14 @@ async function setup(
     if (post) {
       const data = route.request().postData();
       writes.push({ path, body: data ? route.request().postDataJSON() : {} });
+      if (path.endsWith('/schedule')) {
+        const schedule = route.request().postDataJSON() as {
+          scheduledDate: string;
+          timeWindow: string;
+        };
+        detail = { ...application, ...schedule };
+        return route.fulfill({ json: detail });
+      }
       if (path.includes('/provision-key')) {
         return route.fulfill({
           json: { kioskId: 'kiosk-1', apiKey: 'test-reprovisioned-key-xyz' },
@@ -190,25 +207,30 @@ for (const role of ['OPERATIONS_MANAGER', 'ADMIN']) {
   });
 }
 
-test('Rescheduling preserves the reserved kiosk and validates the time window before POST', async ({
-  page,
-}) => {
-  const writes = await setup(page);
+test('Manager assigns a reserved kiosk once using a valid installation time', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-11-10T02:45:00Z'));
+  const writes = await setup(page, { unassigned: true });
   await page.goto(`/operations/installations?application=${application.id}`);
   await expect(page.locator('.operations-detail-progress li[aria-current="step"]')).toContainText(
     'Xếp lịch lắp đặt',
   );
   await expect(page.getByLabel('Tủ kiosk cấp phát')).toContainText('K-HCM-01');
-  await expect(page.getByLabel('Kỹ thuật viên phụ trách')).toContainText('Minh Kỹ Thuật');
+  await chooseOption(page.getByRole('combobox', { name: 'Kỹ thuật viên phụ trách' }), 'tech-1');
   await expect(page.getByLabel('Ngày dự kiến lắp đặt')).toContainText('10/11/2026');
-  const time = page.getByLabel('Khung giờ');
-  await expect(time).toHaveValue('10:00 - 12:00');
-  await time.fill('12:00 - 09:00');
-  await page.getByRole('button', { name: 'Lưu lịch & Phân công' }).click();
-  await expect(page.locator('main').getByRole('alert')).toContainText('giờ kết thúc phải sau');
+  const start = page.getByRole('combobox', { name: 'Giờ bắt đầu' });
+  const end = page.getByRole('combobox', { name: 'Giờ kết thúc' });
+  const save = page.getByRole('button', { name: 'Lưu lịch & Phân công' });
+  await expect(start).toContainText('10:00');
+  await expect(end).toContainText('12:00');
+  await start.click();
+  await expect(page.getByRole('option', { name: '09:30', exact: true })).toHaveCount(0);
+  await page.getByRole('option', { name: '13:00', exact: true }).click();
+  await expect(save).toBeDisabled();
+  await end.click();
+  await expect(page.getByRole('option', { name: '12:00', exact: true })).toHaveCount(0);
+  await page.getByRole('option', { name: '15:00', exact: true }).click();
   expect(writes).toHaveLength(0);
-  await time.fill('13:00 - 15:00');
-  await page.getByRole('button', { name: 'Lưu lịch & Phân công' }).click();
+  await save.click();
   await expect.poll(() => writes.length).toBe(1);
   expect(writes[0]).toEqual({
     path: `/api/operations/kiosk-applications/${application.id}/schedule`,
@@ -219,6 +241,12 @@ test('Rescheduling preserves the reserved kiosk and validates the time window be
       timeWindow: '13:00 - 15:00',
     },
   });
+
+  await expect(save).toHaveCount(0);
+  await expect(page.getByLabel('Lịch lắp đặt đã phân công')).toContainText('13:00 - 15:00');
+  await page.reload();
+  await expect(page.getByLabel('Lịch lắp đặt đã phân công')).toContainText('Minh Kỹ Thuật');
+  await expect(save).toHaveCount(0);
 
   // Re-provisioning API key displays real kiosk code (K-HCM-01) from assignedKioskCode
   page.on('dialog', (dialog) => dialog.accept());
@@ -295,6 +323,7 @@ test('Enrollment modal traps focus and restores it on Escape without writing dat
         application: {
           ...application,
           status: 'CONFIRMED',
+          assignedTechnicianId: null,
           assignedKioskId: null,
           assignedKioskCode: null,
         },
@@ -311,7 +340,7 @@ test('Enrollment modal traps focus and restores it on Escape without writing dat
     page.getByRole('combobox', { name: 'Kỹ thuật viên phụ trách' }),
     page.getByRole('combobox', { name: 'Tủ kiosk cấp phát' }),
     page.getByRole('combobox', { name: 'Ngày dự kiến lắp đặt' }),
-    page.getByRole('textbox', { name: 'Khung giờ' }),
+    page.getByRole('combobox', { name: 'Giờ bắt đầu' }),
   ];
   const bounds = () => Promise.all(controls.map((control) => control.boundingBox()));
   const [technician, kiosk, date, time] = await bounds();
@@ -438,7 +467,7 @@ test('Manager reviews location without a slot layout approval queue', async ({ p
   await expect(page.getByText('Đổi cơ cấu ô', { exact: true })).toHaveCount(0);
 });
 
-test('Manager assigns dismantling technician, confirms handover without mandatory manager photo, and archives kiosk', async ({
+test('Manager assigns dismantling technician, and completes handover without archiving the kiosk', async ({
   page,
 }) => {
   await setup(page);
@@ -469,11 +498,11 @@ test('Manager assigns dismantling technician, confirms handover without mandator
     createdAt: '2026-11-14T02:00:00Z',
     updatedAt: '2026-11-14T03:00:00Z',
   };
-  let archived = false;
+  let kioskDeletes = 0;
   await page.route('**/api/operations/staff-tasks/01a1d899-0000-7000-8000-000000000001', (route) =>
     route.fulfill({
       json: {
-        kioskStatus: archived ? 'DISABLED' : 'OFFLINE',
+        kioskStatus: 'OFFLINE',
         slotCode: null,
         slotStatus: null,
         incident: null,
@@ -497,7 +526,6 @@ test('Manager assigns dismantling technician, confirms handover without mandator
     (route) => {
       expect(route.request().postDataJSON()).toEqual({
         assigneeId: '01a1b43b-3170-7bd5-b10f-e8fb79680984',
-        instructions: 'Kiểm tra hiện trường, tháo dỡ và thu hồi K-HCM-06.',
       });
       record = {
         ...record,
@@ -528,7 +556,7 @@ test('Manager assigns dismantling technician, confirms handover without mandator
   );
   await page.route(`**/api/operations/kiosks/${kioskId}`, (route) => {
     expect(route.request().method()).toBe('DELETE');
-    archived = true;
+    kioskDeletes += 1;
     return route.fulfill({ status: 204 });
   });
 
@@ -541,9 +569,7 @@ test('Manager assigns dismantling technician, confirms handover without mandator
     page.getByLabel('Kỹ thuật viên phụ trách'),
     '01a1b43b-3170-7bd5-b10f-e8fb79680984',
   );
-  await page
-    .getByLabel('Hướng dẫn tháo dỡ (10–2.000 ký tự)')
-    .fill('Kiểm tra hiện trường, tháo dỡ và thu hồi K-HCM-06.');
+  await expect(page.getByLabel('Hướng dẫn tháo dỡ (10–2.000 ký tự)')).toHaveCount(0);
   await page.getByRole('button', { name: 'Phân công tháo dỡ' }).click();
 
   await expect(
@@ -558,13 +584,12 @@ test('Manager assigns dismantling technician, confirms handover without mandator
   await completeButton.click();
 
   await expect(page.getByText('Đã hoàn tất tháo dỡ và bàn giao')).toBeVisible();
-  await page.getByRole('button', { name: 'Lưu trữ tủ K-HCM-06' }).click();
-  await page.getByRole('button', { name: 'Xác nhận lưu trữ tủ' }).click();
-  await expect(page.getByText(/Đã ngừng sử dụng và lưu trữ tủ K-HCM-06/)).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Lưu trữ tủ K-HCM-06' })).toHaveCount(0);
+  await expect(page.getByText('4 · Lưu trữ', { exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Cập nhật trạng thái tủ' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /Lưu trữ tủ/ })).toHaveCount(0);
   await page.reload();
   await page.getByRole('button', { name: 'Mở hồ sơ K-HCM-06', exact: true }).click();
-  await expect(page.getByText('Lịch sử được giữ lại.', { exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Lưu trữ tủ K-HCM-06' })).toHaveCount(0);
-  expect(archived).toBe(true);
+  await expect(page.getByText('Đã hoàn tất tháo dỡ và bàn giao')).toBeVisible();
+  await expect(page.getByRole('button', { name: /Lưu trữ tủ/ })).toHaveCount(0);
+  expect(kioskDeletes).toBe(0);
 });

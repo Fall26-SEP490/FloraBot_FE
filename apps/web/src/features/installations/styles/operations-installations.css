@@ -413,6 +413,29 @@
   border-radius: 8px;
   line-height: 1.5;
 }
+.operations-installations-view .installation-assigned-kiosk-label,
+.operations-installations-view .installation-time-label {
+  font-weight: 600;
+}
+.operations-installations-view .installation-assigned-kiosk {
+  display: flex;
+  align-items: center;
+  min-height: 46px;
+  padding: 9px 12px;
+  border: 1px solid #afceba;
+  border-radius: 8px;
+  background: #edf6ef;
+  color: #24553a;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  cursor: default;
+  user-select: none;
+}
+.operations-installations-view .installation-time-range {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
 .operations-installations-view .installation-schedule-footer {
   margin-top: 20px;
   padding-top: 16px;

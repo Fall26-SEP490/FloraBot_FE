@@ -14,6 +14,7 @@ import { InstallationScheduleForm } from './InstallationScheduleForm';
 interface InstallationActionCardsProps {
   appDetail: KioskApplicationResponse;
   isManager: boolean;
+  canAssignInstallation: boolean;
   actionPending: boolean;
   actionBlocked?: boolean;
   activeTechnicians: AccountDirectoryItem[];
@@ -45,6 +46,7 @@ interface InstallationActionCardsProps {
 export function InstallationActionCards({
   appDetail,
   isManager,
+  canAssignInstallation,
   actionPending,
   actionBlocked = false,
   activeTechnicians,
@@ -81,7 +83,7 @@ export function InstallationActionCards({
   const failureReasonId = useId();
 
   const selectedTechId = techDraft ?? (appDetail.assignedTechnicianId || '');
-  const selectedKioskId = kioskDraft ?? (appDetail.assignedKioskId || '');
+  const selectedKioskId = appDetail.assignedKioskId || kioskDraft || '';
   const scheduledDate = dateDraft ?? appDetail.scheduledDate?.slice(0, 10) ?? '';
   const timeWindow = windowDraft ?? appDetail.timeWindow ?? DEFAULT_TIME_WINDOW;
 
@@ -177,8 +179,7 @@ export function InstallationActionCards({
         </div>
       )}
 
-      {/* ACTION: CONFIRMED or SCHEDULED -> SCHEDULE TECHNICIAN & KIOSK */}
-      {(appDetail.status === 'CONFIRMED' || appDetail.status === 'SCHEDULED') && isManager && (
+      {canAssignInstallation && isManager && (
         <InstallationScheduleForm
           appDetail={appDetail}
           selectedTechId={selectedTechId}

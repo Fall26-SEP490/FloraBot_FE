@@ -22,19 +22,7 @@ export function sellerTerminationStage(input: {
   return { code: status, label: 'Đã chấp thuận' };
 }
 
-export function terminationNextStep(input: {
-  status: string;
-  removalTaskStatus?: string | null;
-  archived: boolean;
-  kioskStatus?: string;
-}) {
-  if (input.archived)
-    return {
-      owner: 'Hoàn tất',
-      text: 'Tủ đã ngừng sử dụng và lưu trữ.',
-      action: 'Xem hồ sơ',
-      attention: false,
-    };
+export function terminationNextStep(input: { status: string; removalTaskStatus?: string | null }) {
   if (input.status === 'REQUESTED')
     return {
       owner: 'Manager',
@@ -80,13 +68,10 @@ export function terminationNextStep(input: {
   }
   if (input.status === 'COMPLETED')
     return {
-      owner: 'Manager',
-      text:
-        input.kioskStatus && input.kioskStatus !== 'OFFLINE'
-          ? 'Tủ cần OFFLINE trước khi ngừng sử dụng và lưu trữ.'
-          : 'Đã bàn giao; kiểm tra điều kiện lưu trữ tủ.',
-      action: 'Kiểm tra lưu trữ',
-      attention: true,
+      owner: 'Hoàn tất',
+      text: 'Đã hoàn tất tháo dỡ và bàn giao.',
+      action: 'Xem hồ sơ',
+      attention: false,
     };
   return {
     owner: 'Đã kết thúc yêu cầu',

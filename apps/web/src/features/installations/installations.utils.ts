@@ -1,3 +1,4 @@
+import { vietnamDateTime } from '@/shared/lib/vietnam-date';
 import {
   ALLOWED_IMAGE_MIME_TYPES,
   MAX_EVIDENCE_SIZE_BYTES,
@@ -42,6 +43,22 @@ export function validateTimeWindow(timeWindow: string): { valid: boolean; error?
       error: 'Nhập khung giờ HH:mm - HH:mm, giờ kết thúc phải sau giờ bắt đầu.',
     };
   }
+  return { valid: true };
+}
+
+export function earliestInstallationStart(now = new Date()): string {
+  const nextMinute = Math.ceil(now.getTime() / 60_000) * 60_000;
+  return vietnamDateTime(new Date(nextMinute));
+}
+
+export function validateInstallationSchedule(date: string, timeWindow: string) {
+  const window = validateTimeWindow(timeWindow);
+  if (!window.valid) return window;
+
+  if (date + 'T' + timeWindow.trim().slice(0, 5) < earliestInstallationStart()) {
+    return { valid: false, error: 'Chọn giờ bắt đầu lắp đặt từ thời điểm hiện tại trở đi.' };
+  }
+
   return { valid: true };
 }
 

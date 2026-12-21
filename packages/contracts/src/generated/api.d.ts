@@ -18881,7 +18881,7 @@ export interface components {
         AssignKioskDismantlingTaskRequest: {
             /** Format: uuid */
             assigneeId: string;
-            instructions: string;
+            instructions?: null | string;
         };
         AssignKioskManagerRequest: {
             /** Format: uuid */

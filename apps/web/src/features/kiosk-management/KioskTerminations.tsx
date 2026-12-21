@@ -26,7 +26,7 @@ import { useLeases, ReturnWarning, blockers, LeaseNotices } from './LeaseNotices
 import { ApiError, queryClient, request, type Session } from '@/shared/lib/api';
 import StaffEvidence from '../task-management/components/StaffEvidence';
 import StaffTaskDetails from '../task-management/components/StaffTaskDetails';
-import type { StaffDirectoryMember, TaskDetail } from '../task-management/task-management.types';
+import type { StaffDirectoryMember } from '../task-management/task-management.types';
 import type { KioskLocationChangeResponse, SellerKioskItem } from './kiosk-management.types';
 import '../finance/styles/commerce-subscriptions.css';
 import {
@@ -469,11 +469,9 @@ function ManagerTerminationCard({
 }) {
   const [reason, setReason] = useState('');
   const [assigneeId, setAssigneeId] = useState('');
-  const [instructions, setInstructions] = useState('');
   const [notes, setNotes] = useState('');
   const [evidenceReference, setEvidenceReference] = useState('');
   const handover = handoverRequirements(item.reason, notes, evidenceReference);
-  const [confirmArchive, setConfirmArchive] = useState(false);
   const [notice, setNotice] = useState('');
   const [needsOutcomeCheck, setNeedsOutcomeCheck] = useState(false);
   const [checkingOutcome, setCheckingOutcome] = useState(false);
@@ -481,18 +479,10 @@ function ManagerTerminationCard({
   const markUncertainOutcome = (error: unknown) => {
     if (requiresOutcomeCheck(error)) {
       setNeedsOutcomeCheck(true);
-      setConfirmArchive(false);
       setNotice('');
     }
   };
   const managerRole = 'OPERATIONS_MANAGER' as const;
-  const kioskState = useQuery({
-    queryKey: ['termination-kiosk-state', item.kioskId, item.correlatedTaskId],
-    queryFn: () => request<TaskDetail>(`/operations/staff-tasks/${item.correlatedTaskId}`),
-    enabled: item.status === 'COMPLETED' && Boolean(item.correlatedTaskId),
-    refetchInterval: 30_000,
-  });
-
   const needsAssignment =
     item.status === 'ACCEPTED' &&
     (!item.correlatedTaskId || !item.removalTaskStatus || item.removalTaskStatus === 'CANCELLED');
@@ -516,13 +506,12 @@ function ManagerTerminationCard({
     mutationFn: () =>
       request<{ id: string }>(
         `/operations/kiosk-termination-requests/${item.id}/assign`,
-        { assigneeId, instructions: instructions.trim() },
+        { assigneeId },
         true,
         'POST',
       ),
     onError: markUncertainOutcome,
     onSuccess: async () => {
-      setInstructions('');
       setNotice('Đã phân công kỹ thuật viên tháo dỡ kiosk.');
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['operations-terminations'] }),
@@ -543,32 +532,10 @@ function ManagerTerminationCard({
       ),
     onError: markUncertainOutcome,
     onSuccess: async () => {
-      setNotice(
-        'Đã xác nhận bàn giao. Tiếp tục bước 4 để ngừng sử dụng và lưu trữ tủ khi đủ điều kiện.',
-      );
+      setNotice('Đã xác nhận bàn giao.');
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['operations-terminations'] }),
         queryClient.invalidateQueries({ queryKey: ['staff-tasks'] }),
-      ]);
-    },
-  });
-  const archive = useMutation({
-    mutationFn: () =>
-      request<void>(
-        `/operations/kiosks/${encodeURIComponent(item.kioskId)}`,
-        undefined,
-        true,
-        'DELETE',
-      ),
-    onError: markUncertainOutcome,
-    onSuccess: async () => {
-      setConfirmArchive(false);
-      setNotice(
-        `Đã ngừng sử dụng và lưu trữ tủ ${item.kioskCode || item.kioskName || item.kioskId}. Tủ không còn trong kho khả dụng; lịch sử được giữ lại.`,
-      );
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ['operations-terminations'] }),
-        queryClient.invalidateQueries({ queryKey: ['termination-kiosk-state', item.kioskId] }),
         queryClient.invalidateQueries({ queryKey: ['available-kiosks-inventory'] }),
         queryClient.invalidateQueries({ queryKey: ['eligible-kiosks'] }),
       ]);
@@ -583,13 +550,10 @@ function ManagerTerminationCard({
         { queryKey: ['operations-terminations'], type: 'active' },
         { throwOnError: true },
       );
-      if (item.status === 'COMPLETED' && item.correlatedTaskId)
-        await kioskState.refetch({ throwOnError: true });
       await queryClient.invalidateQueries({ queryKey: ['staff-tasks'] });
       review.reset();
       assign.reset();
       complete.reset();
-      archive.reset();
       setNeedsOutcomeCheck(false);
       setNotice(
         'Đã tải trạng thái mới nhất. Kiểm tra tiến trình và điều kiện còn thiếu trước khi thao tác tiếp.',
@@ -600,12 +564,6 @@ function ManagerTerminationCard({
       setCheckingOutcome(false);
     }
   }
-  const archived = archive.isSuccess || kioskState.data?.kioskStatus === 'DISABLED';
-  const awaitingKioskState =
-    item.status === 'COMPLETED' && Boolean(item.correlatedTaskId) && kioskState.isPending;
-  const mustGoOffline = Boolean(
-    kioskState.data && !['OFFLINE', 'DISABLED'].includes(kioskState.data.kioskStatus),
-  );
   const step1State =
     item.status === 'REQUESTED'
       ? 'active'
@@ -622,8 +580,6 @@ function ManagerTerminationCard({
   const nextStep = terminationNextStep({
     status: item.status,
     removalTaskStatus: item.correlatedTaskId ? item.removalTaskStatus : null,
-    archived,
-    kioskStatus: kioskState.data?.kioskStatus,
   });
 
   return (
@@ -646,18 +602,14 @@ function ManagerTerminationCard({
               </p>
             </div>
             <span className="termination-status-pill" data-status={item.status}>
-              {archived ? 'Đã lưu trữ tủ' : statusLabel[item.status] || item.status}
+              {statusLabel[item.status] || item.status}
             </span>
           </div>
 
           <div className="termination-next-action">
             <div>
-              {!archived && (
-                <>
-                  <span className="termination-owner">{nextStep.owner}</span>
-                  <p>{nextStep.text}</p>
-                </>
-              )}
+              <span className="termination-owner">{nextStep.owner}</span>
+              <p>{nextStep.text}</p>
             </div>
             <Button
               type="button"
@@ -685,7 +637,7 @@ function ManagerTerminationCard({
               </p>
             </div>
             <span className="termination-status-pill" data-status={item.status}>
-              {archived ? 'Đã lưu trữ tủ' : statusLabel[item.status] || item.status}
+              {statusLabel[item.status] || item.status}
             </span>
           </div>
         )}
@@ -717,19 +669,6 @@ function ManagerTerminationCard({
                     : 'Chờ báo cáo tháo dỡ'}
               </span>
             </li>
-            <li
-              className="termination-step"
-              data-state={archived ? 'done' : item.status === 'COMPLETED' ? 'active' : 'idle'}
-            >
-              <strong>4 · Lưu trữ</strong>
-              <span>
-                {archived
-                  ? 'Đã lưu trữ, kết thúc luồng'
-                  : item.status === 'COMPLETED'
-                    ? 'Kiểm tra điều kiện lưu trữ'
-                    : 'Chờ hoàn tất bàn giao'}
-              </span>
-            </li>
           </ol>
         )}
 
@@ -743,14 +682,12 @@ function ManagerTerminationCard({
               <strong>Kết quả xem xét:</strong> {item.reviewReason}
             </p>
           )}
-          {!archived && (item.lifecycleStatus || item.removalTaskStatus) && (
+          {(item.lifecycleStatus || item.removalTaskStatus) && (
             <p>
               <strong>Trạng thái chi tiết:</strong>{' '}
-              {archived
-                ? 'Tủ đã ngừng sử dụng, không còn trong kho khả dụng'
-                : lifecycleLabel[item.lifecycleStatus || ''] ||
-                  statusLabel[item.status] ||
-                  item.status}
+              {lifecycleLabel[item.lifecycleStatus || ''] ||
+                statusLabel[item.status] ||
+                item.status}
             </p>
           )}
         </div>
@@ -792,12 +729,7 @@ function ManagerTerminationCard({
             className="business-form termination-action-panel"
             onSubmit={(event) => {
               event.preventDefault();
-              if (
-                !needsOutcomeCheck &&
-                !assign.isPending &&
-                assigneeId &&
-                instructions.trim().length >= 10
-              ) {
+              if (!needsOutcomeCheck && !assign.isPending && assigneeId) {
                 assign.mutate();
               }
             }}
@@ -819,30 +751,8 @@ function ManagerTerminationCard({
                 </option>
               ))}
             </Select>
-            <label htmlFor={`term-instructions-${item.id}`}>
-              Hướng dẫn tháo dỡ (10–2.000 ký tự)
-            </label>
-            <textarea
-              id={`term-instructions-${item.id}`}
-              minLength={10}
-              maxLength={2000}
-              required
-              rows={3}
-              placeholder="Nhập hướng dẫn kiểm tra, tháo dỡ và thu hồi kiosk tại điểm đặt…"
-              value={instructions}
-              onChange={(event) => setInstructions(event.target.value)}
-              disabled={assign.isPending || needsOutcomeCheck}
-            />
             <div>
-              <Button
-                type="submit"
-                disabled={
-                  assign.isPending ||
-                  needsOutcomeCheck ||
-                  !assigneeId ||
-                  instructions.trim().length < 10
-                }
-              >
+              <Button type="submit" disabled={assign.isPending || needsOutcomeCheck || !assigneeId}>
                 {assign.isPending ? 'Đang phân công…' : 'Phân công tháo dỡ'}
               </Button>
             </div>
@@ -929,92 +839,9 @@ function ManagerTerminationCard({
             </div>
           </div>
         )}
-        {item.status === 'COMPLETED' && (
+        {item.status === 'COMPLETED' && item.completionNotes && (
           <div className="business-form termination-action-panel">
-            {item.completionNotes && <p>Ghi chú bàn giao: {item.completionNotes}</p>}
-            {archived ? (
-              <div role="status">
-                <p>Lịch sử được giữ lại.</p>
-              </div>
-            ) : (
-              <>
-                <h4>Bước 4 · Ngừng sử dụng và lưu trữ tủ</h4>
-                <p>Lưu trữ để ngừng sử dụng tủ. Lịch sử được giữ lại.</p>
-                {awaitingKioskState && <p role="status">Đang kiểm tra trạng thái tủ…</p>}
-                {kioskState.data && (
-                  <p>
-                    Trạng thái kết nối: <strong>{kioskState.data.kioskStatus}</strong>.
-                  </p>
-                )}
-                {mustGoOffline && <p>Tủ phải OFFLINE trước khi lưu trữ.</p>}
-                {kioskState.isError && (
-                  <p role="alert">
-                    Chưa đọc được trạng thái tủ. Tải lại trạng thái để kiểm tra trước khi lưu trữ.
-                  </p>
-                )}
-                {item.correlatedTaskId && (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    disabled={kioskState.isFetching || archive.isPending}
-                    onClick={() => void kioskState.refetch()}
-                  >
-                    Cập nhật trạng thái tủ
-                  </Button>
-                )}
-                {!confirmArchive ? (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    disabled={
-                      archive.isPending ||
-                      needsOutcomeCheck ||
-                      awaitingKioskState ||
-                      mustGoOffline ||
-                      kioskState.isError
-                    }
-                    onClick={() => setConfirmArchive(true)}
-                  >
-                    Lưu trữ tủ {item.kioskCode || item.kioskName || ''}
-                  </Button>
-                ) : (
-                  <div>
-                    <p>
-                      <strong>
-                        Xác nhận ngừng sử dụng và lưu trữ tủ{' '}
-                        {item.kioskCode || item.kioskName || item.kioskId}?
-                      </strong>{' '}
-                      Tủ phải OFFLINE, không còn gán shop/hợp đồng đang hiệu lực, hoa, ô khóa, đơn
-                      hàng, thanh toán, sự cố hoặc công việc chưa kết thúc. Lịch sử được giữ lại. Tủ
-                      đã lưu trữ sẽ không xuất hiện trong kho khả dụng.
-                    </p>
-                    <div className="business-inline">
-                      <Button
-                        type="button"
-                        disabled={
-                          archive.isPending ||
-                          needsOutcomeCheck ||
-                          awaitingKioskState ||
-                          mustGoOffline ||
-                          kioskState.isError
-                        }
-                        onClick={() => archive.mutate()}
-                      >
-                        {archive.isPending ? 'Đang lưu trữ…' : 'Xác nhận lưu trữ tủ'}
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        disabled={archive.isPending}
-                        onClick={() => setConfirmArchive(false)}
-                      >
-                        Quay lại
-                      </Button>
-                    </div>
-                  </div>
-                )}
-              </>
-            )}
+            <p>Ghi chú bàn giao: {item.completionNotes}</p>
           </div>
         )}
         {needsOutcomeCheck && (
@@ -1035,10 +862,8 @@ function ManagerTerminationCard({
           </div>
         )}
         {notice && <p role="status">{notice}</p>}
-        {(review.isError || assign.isError || complete.isError || archive.isError) && (
-          <p role="alert">
-            {textError(review.error || assign.error || complete.error || archive.error)}
-          </p>
+        {(review.isError || assign.isError || complete.isError) && (
+          <p role="alert">{textError(review.error || assign.error || complete.error)}</p>
         )}
       </div>
     </article>

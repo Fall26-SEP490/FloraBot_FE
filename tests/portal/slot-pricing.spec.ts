@@ -378,6 +378,8 @@ test('Manager downloads ESP32 configuration and schedules a technician from a re
     status: 'CONFIRMED',
     assignedKioskId: kiosk.id,
     assignedKioskCode: kiosk.code,
+    assignedTechnicianId: null as string | null,
+    assignedTechnicianName: null as string | null,
   };
   await page.route(`**/api/operations/kiosk-applications/${application.id}`, (route) =>
     route.fulfill({ json: { application: detail, evidencePhotos: [] } }),
@@ -397,10 +399,16 @@ test('Manager downloads ESP32 configuration and schedules a technician from a re
   let scheduled: unknown;
   await page.route(`**/api/operations/kiosk-applications/${application.id}/schedule`, (route) => {
     scheduled = route.request().postDataJSON();
-    detail = { ...detail, status: 'SCHEDULED' };
+    detail = {
+      ...detail,
+      status: 'SCHEDULED',
+      assignedTechnicianId: 'tech-install',
+      assignedTechnicianName: 'Kỹ thuật viên kiểm thử',
+    };
     return route.fulfill({ json: detail });
   });
 
+  await page.clock.setFixedTime(new Date('2026-12-19T02:00:00Z'));
   await page.goto(`/operations/installations?application=${application.id}`);
   await page.getByText('Cấu hình ESP32', { exact: true }).click();
   await page.getByRole('button', { name: 'Tải cấu hình ESP32' }).click();
@@ -409,12 +417,14 @@ test('Manager downloads ESP32 configuration and schedules a technician from a re
   await page.getByRole('button', { name: /Xác thực và tải/ }).click();
   expect((await download).suggestedFilename()).toBe('config.local.h');
 
-  await expect(page.getByLabel('Tủ kiosk cấp phát')).toHaveValue(kiosk.code);
+  await expect(page.getByRole('group', { name: 'Tủ kiosk cấp phát' })).toContainText(kiosk.code);
   await chooseSelect(page, 'Kỹ thuật viên phụ trách', 'tech-install');
   await chooseVietnamDate(page, 'Ngày dự kiến lắp đặt', '2026-12-20');
-  await page.getByLabel('Khung giờ').fill('09:00 - 12:00');
+  await chooseSelect(page, 'Giờ bắt đầu', '09:00');
+  await chooseSelect(page, 'Giờ kết thúc', '12:00');
   await page.getByRole('button', { name: 'Lưu lịch & Phân công' }).click();
   await expect(page.getByText(/Đã phân công KTV và lên lịch/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Lưu lịch & Phân công' })).toHaveCount(0);
   expect(scheduled).toEqual({
     technicianId: 'tech-install',
     kioskId: kiosk.id,

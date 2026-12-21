@@ -285,7 +285,8 @@ test.describe('Annual Kiosk Onboarding Workflow Tests', () => {
         createdAt: '2026-10-15T08:00:00Z',
         updatedAt: '2026-10-15T08:00:00Z',
         reviewNote: appStatus !== 'PAID_REVIEW' ? 'Đã gọi điện xác nhận vị trí mặt bằng' : null,
-        assignedTechnicianName: 'Nguyễn Kỹ Thuật',
+        assignedTechnicianId: assignedKiosk ? 'tech-01' : null,
+        assignedTechnicianName: assignedKiosk ? 'Nguyễn Kỹ Thuật' : null,
         assignedKioskCode: assignedKiosk,
         assignedKioskId: enrolledKiosks.find((kiosk) => kiosk.code === assignedKiosk)?.id ?? null,
         scheduledDate: '2026-10-18',
@@ -414,6 +415,7 @@ test.describe('Annual Kiosk Onboarding Workflow Tests', () => {
       return route.fulfill({ json: [] });
     });
 
+    await page.clock.setFixedTime(new Date('2026-10-17T02:00:00Z'));
     await page.setViewportSize({ width: 1024, height: 768 });
     await page.goto('/operations/installations');
 
@@ -452,8 +454,9 @@ test.describe('Annual Kiosk Onboarding Workflow Tests', () => {
     );
     await page.getByRole('button', { name: /Lưu lịch & Phân công/ }).click();
     await expect(page.getByText('Đã phân công KTV và lên lịch')).toBeVisible();
-    await expect(page.getByLabel('Tủ kiosk cấp phát')).toHaveValue('K-HCM-01');
-    await expect(page.getByLabel('Tủ kiosk cấp phát')).not.toBeEditable();
+    await expect(page.getByLabel('Lịch lắp đặt đã phân công')).toContainText('K-HCM-01');
+    await expect(page.getByRole('button', { name: /Lưu lịch & Phân công/ })).toHaveCount(0);
+    await expect(page.getByRole('combobox', { name: 'Tủ kiosk cấp phát' })).toHaveCount(0);
 
     // Advance to AWAITING_HANDOVER
     appStatus = 'AWAITING_HANDOVER';

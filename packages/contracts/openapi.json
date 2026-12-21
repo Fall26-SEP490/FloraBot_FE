@@ -20885,8 +20885,7 @@
       },
       "AssignKioskDismantlingTaskRequest": {
         "required": [
-          "assigneeId",
-          "instructions"
+          "assigneeId"
         ],
         "type": "object",
         "properties": {
@@ -20895,7 +20894,10 @@
             "format": "uuid"
           },
           "instructions": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           }
         },
         "additionalProperties": false

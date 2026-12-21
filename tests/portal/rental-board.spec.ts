@@ -231,7 +231,6 @@ for (const mapped of [true, false]) {
     'Manager cannot change rental details, mapped address ' + String(mapped),
     async ({ page }) => {
       let body: Record<string, unknown> | undefined;
-      page.on('dialog', (d) => d.accept());
       await page.route('**/api/**', (r) => {
         const path = new URL(r.request().url()).pathname;
         if (path === '/api/auth/me')
@@ -297,6 +296,14 @@ for (const mapped of [true, false]) {
         return;
       }
       await approve.click();
+      const confirm = board.getByRole('button', { name: 'Giữ tủ và mời thanh toán' });
+      await expect(board.getByRole('status')).toContainText('Giữ tủ K-01 cho Hoa An trong 24 giờ');
+      expect(body).toBeUndefined();
+      await board.getByRole('button', { name: 'Quay lại' }).click();
+      await expect(confirm).toHaveCount(0);
+      expect(body).toBeUndefined();
+      await approve.click();
+      await confirm.click();
       await expect
         .poll(() => body)
         .toEqual({ action: 'approve', id: 'request-1', unit: 'unit-1', fee: 1200000 });
