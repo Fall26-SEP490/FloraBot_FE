@@ -541,11 +541,12 @@ export default function Subscriptions({
   });
 
   // The API returns newest creations first. A renewal can start in a later year.
-  const history = subscriptionsQuery.data?.subscriptions ?? [];
-  const orderedKiosks = latestRentalFirst(kiosks.data ?? [], history);
+  const subscriptions = subscriptionsQuery.data?.subscriptions ?? [];
+  const history = subscriptions.filter((subscription) => subscription.status !== 'ACTIVE');
+  const orderedKiosks = latestRentalFirst(kiosks.data ?? [], subscriptions);
 
   // Keep period order for selecting the applicable term inside each kiosk.
-  const subList = [...history].sort((a, b) => b.periodFrom.localeCompare(a.periodFrom));
+  const subList = [...subscriptions].sort((a, b) => b.periodFrom.localeCompare(a.periodFrom));
   const nearestExpiry = subList
     .filter((s) => s.status === 'ACTIVE')
     .map((s) => s.periodTo)
@@ -711,7 +712,7 @@ export default function Subscriptions({
                           ? 'Đang tải lịch sử…'
                           : subscriptionsQuery.isError
                             ? 'Chưa tải được lịch sử. Hãy thử làm mới.'
-                            : 'Chưa có kỳ thuê nào.'}
+                            : 'Chưa có kỳ thuê trong lịch sử.'}
                       </span>
                     </td>
                   </tr>
