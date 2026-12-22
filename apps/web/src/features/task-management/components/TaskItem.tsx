@@ -933,7 +933,7 @@ export function TaskItem({
         ))}
       {reviewingRemoval && (
         <p>
-          Chờ xác nhận bàn giao tại <a href="/operations/terminations">Chấm dứt thuê kiosk</a>.
+          Chờ duyệt báo cáo tại <a href="/operations/terminations">Chấm dứt thuê kiosk</a>.
         </p>
       )}
     </>

@@ -48,7 +48,7 @@ type Page = Omit<components['schemas']['KioskTerminationPage'], 'items'> & {
 const statusLabel: Record<string, string> = {
   REQUESTED: 'Chờ xem xét',
   ACCEPTED: 'Đã chấp thuận, chờ bàn giao',
-  AWAITING_MANAGER_CONFIRMATION: 'Chờ duyệt báo cáo tháo dỡ',
+  AWAITING_MANAGER_CONFIRMATION: 'Chờ duyệt báo cáo',
   REJECTED: 'Đã từ chối',
   CANCELLED: 'Đã rút yêu cầu',
   COMPLETED: 'Đã bàn giao',
@@ -57,7 +57,7 @@ const lifecycleLabel: Record<string, string> = {
   TERMINATION_REQUESTED: 'Chờ quản lý xem xét',
   DISMANTLING_PENDING_ASSIGNMENT: 'Chờ phân công kỹ thuật viên tháo dỡ',
   DISMANTLING: 'Đang thực hiện tháo dỡ',
-  AWAITING_MANAGER_CONFIRMATION: 'Kỹ thuật viên đã báo cáo, chờ quản lý xác nhận bàn giao',
+  AWAITING_MANAGER_CONFIRMATION: 'Kỹ thuật viên đã gửi báo cáo tháo dỡ, chờ quản lý duyệt',
   TERMINATION_COMPLETED: 'Đã hoàn tất tháo dỡ và bàn giao',
   NORMAL: 'Đang vận hành bình thường',
 };

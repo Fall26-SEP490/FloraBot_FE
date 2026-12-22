@@ -13,7 +13,7 @@ export function sellerTerminationStage(input: {
   if (task === 'ASSIGNED') return { code: status, label: 'Đã phân công kỹ thuật viên' };
   if (task === 'CANCELLED') return { code: status, label: 'Chờ phân công kỹ thuật viên' };
   if (task === 'SUBMITTED' || lifecycle === 'AWAITING_MANAGER_CONFIRMATION')
-    return { code: 'SUBMITTED', label: 'Chờ xác nhận bàn giao' };
+    return { code: 'SUBMITTED', label: 'Chờ duyệt báo cáo' };
   if (task === 'COMPLETED') return { code: status, label: 'Đã xác nhận tháo dỡ' };
   if (task === 'IN_PROGRESS') return { code: 'IN_PROGRESS', label: 'Đang tháo dỡ' };
   if (lifecycle === 'DISMANTLING') return { code: status, label: 'Đang xử lý tháo dỡ' };

@@ -542,7 +542,9 @@ export default function Subscriptions({
 
   // The API returns newest creations first. A renewal can start in a later year.
   const subscriptions = subscriptionsQuery.data?.subscriptions ?? [];
-  const history = subscriptions.filter((subscription) => subscription.status !== 'ACTIVE');
+  const history = subscriptions.filter((subscription) =>
+    ['EXPIRED', 'TERMINATED'].includes(subscription.status),
+  );
   const orderedKiosks = latestRentalFirst(kiosks.data ?? [], subscriptions);
 
   // Keep period order for selecting the applicable term inside each kiosk.

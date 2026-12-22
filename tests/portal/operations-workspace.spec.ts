@@ -570,7 +570,7 @@ test('Manager assigns dismantling technician, and completes handover without arc
   await page.getByRole('button', { name: 'Phân công tháo dỡ' }).click();
 
   await expect(
-    page.getByText('Kỹ thuật viên đã báo cáo, chờ quản lý xác nhận bàn giao'),
+    page.getByText('Kỹ thuật viên đã gửi báo cáo tháo dỡ, chờ quản lý duyệt'),
   ).toBeVisible();
   const completeButton = page.getByRole('button', { name: 'Xác nhận tháo dỡ' });
   await expect(completeButton).toBeEnabled();

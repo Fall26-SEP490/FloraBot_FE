@@ -14,7 +14,9 @@ it('separates submitted reports from other accepted terminations', () => {
 
 it('keeps unresolved payments accessible on cancelled applications', () => {
   const app = { status: 'CANCELLED', paymentId: 'txn' };
-  expect(hidePreviousRental({ ...app, paymentStatus: 'CANCELLED' })).toBe(true);
+  for (const paymentStatus of ['CANCELLED', 'FAILED', 'EXPIRED']) {
+    expect(hidePreviousRental({ ...app, paymentStatus })).toBe(true);
+  }
   expect(hidePreviousRental({ status: 'CANCELLED' })).toBe(true);
   for (const paymentStatus of [null, 'PENDING', 'SUCCEEDED']) {
     expect(hidePreviousRental({ ...app, paymentStatus })).toBe(false);

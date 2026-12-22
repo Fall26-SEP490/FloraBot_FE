@@ -57,7 +57,7 @@ describe('Seller termination status', () => {
     ['ACCEPTED', 'CANCELLED', 'Chờ phân công kỹ thuật viên'],
     ['ACCEPTED', 'ASSIGNED', 'Đã phân công kỹ thuật viên'],
     ['ACCEPTED', 'IN_PROGRESS', 'Đang tháo dỡ'],
-    ['ACCEPTED', 'SUBMITTED', 'Chờ xác nhận bàn giao'],
+    ['ACCEPTED', 'SUBMITTED', 'Chờ duyệt báo cáo'],
     ['COMPLETED', 'SUBMITTED', 'Đã chấm dứt'],
     ['CANCELLED', 'CANCELLED', 'Đã rút yêu cầu'],
   ])('%s / %s', (status, removalTaskStatus, label) => {

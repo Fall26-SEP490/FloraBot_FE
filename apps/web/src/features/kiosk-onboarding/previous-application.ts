@@ -6,6 +6,7 @@ export function hidePreviousRental(app: {
   return (
     app.status === 'REFUNDED' ||
     (app.status === 'CANCELLED' &&
-      (app.paymentStatus === 'CANCELLED' || (!app.paymentId && !app.paymentStatus)))
+      (['CANCELLED', 'FAILED', 'EXPIRED'].includes(app.paymentStatus ?? '') ||
+        (!app.paymentId && !app.paymentStatus)))
   );
 }
