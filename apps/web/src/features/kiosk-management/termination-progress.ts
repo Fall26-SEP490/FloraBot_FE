@@ -22,6 +22,18 @@ export function sellerTerminationStage(input: {
   return { code: status, label: 'Đã chấp thuận' };
 }
 
+export function managerTerminationStatus(item: {
+  status: string;
+  removalTaskStatus?: string | null;
+  lifecycleStatus?: string | null;
+}) {
+  return item.status === 'ACCEPTED' &&
+    (item.removalTaskStatus === 'SUBMITTED' ||
+      (!item.removalTaskStatus && item.lifecycleStatus === 'AWAITING_MANAGER_CONFIRMATION'))
+    ? 'AWAITING_MANAGER_CONFIRMATION'
+    : item.status;
+}
+
 export function terminationNextStep(input: { status: string; removalTaskStatus?: string | null }) {
   if (input.status === 'REQUESTED')
     return {

@@ -132,11 +132,13 @@ export function useDirectory<T>(
 
 export function DirectoryTools<T>({
   directory: d,
+  searchPlaceholder = 'Tên, email hoặc số điện thoại',
   statuses = accountStatuses,
   roles = false,
   showRefresh = false,
 }: {
   directory: ReturnType<typeof useDirectory<T>>;
+  searchPlaceholder?: string;
   statuses?: readonly string[];
   roles?: boolean;
   showRefresh?: boolean;
@@ -159,7 +161,7 @@ export function DirectoryTools<T>({
             id={`${id}-search`}
             value={d.draft}
             maxLength={100}
-            placeholder="Tên, email hoặc số điện thoại"
+            placeholder={searchPlaceholder}
             onChange={(event) => d.setDraft(event.target.value)}
           />
         </div>

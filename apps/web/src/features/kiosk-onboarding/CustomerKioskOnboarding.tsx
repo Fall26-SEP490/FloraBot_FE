@@ -22,6 +22,7 @@ import { TerminalApplicationPanel } from './components/TerminalApplicationPanel'
 import { useKioskApplication } from './hooks/useKioskApplication';
 import { useKioskApplicationActions } from './hooks/useKioskApplicationActions';
 import { useKioskApplicationForm } from './hooks/useKioskApplicationForm';
+import { hidePreviousRental } from './previous-application';
 import './styles/onboarding.css';
 
 function CustomerKioskContent({
@@ -388,7 +389,7 @@ function CustomerKioskContent({
         {isTerminalStatus &&
           appData &&
           (!showRentalTabs || showCancelled) &&
-          !(additional && !applicationId && appData.status === 'REFUNDED') && (
+          !(additional && !applicationId && hidePreviousRental(appData)) && (
             <TerminalApplicationPanel
               appData={appData}
               reconcileNotice={actions.reconcileNotice}

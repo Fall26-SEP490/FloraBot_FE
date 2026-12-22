@@ -30,6 +30,7 @@ import type { StaffDirectoryMember } from '../task-management/task-management.ty
 import type { KioskLocationChangeResponse, SellerKioskItem } from './kiosk-management.types';
 import '../finance/styles/commerce-subscriptions.css';
 import {
+  managerTerminationStatus,
   handoverRequirements,
   sellerTerminationStage,
   terminationNextStep,
@@ -47,6 +48,7 @@ type Page = Omit<components['schemas']['KioskTerminationPage'], 'items'> & {
 const statusLabel: Record<string, string> = {
   REQUESTED: 'Chờ xem xét',
   ACCEPTED: 'Đã chấp thuận, chờ bàn giao',
+  AWAITING_MANAGER_CONFIRMATION: 'Chờ duyệt báo cáo tháo dỡ',
   REJECTED: 'Đã từ chối',
   CANCELLED: 'Đã rút yêu cầu',
   COMPLETED: 'Đã bàn giao',
@@ -601,8 +603,8 @@ function ManagerTerminationCard({
                 })}
               </p>
             </div>
-            <span className="termination-status-pill" data-status={item.status}>
-              {statusLabel[item.status] || item.status}
+            <span className="termination-status-pill" data-status={managerTerminationStatus(item)}>
+              {statusLabel[managerTerminationStatus(item)] || item.status}
             </span>
           </div>
 
@@ -636,8 +638,8 @@ function ManagerTerminationCard({
                 })}
               </p>
             </div>
-            <span className="termination-status-pill" data-status={item.status}>
-              {statusLabel[item.status] || item.status}
+            <span className="termination-status-pill" data-status={managerTerminationStatus(item)}>
+              {statusLabel[managerTerminationStatus(item)] || item.status}
             </span>
           </div>
         )}
@@ -686,7 +688,7 @@ function ManagerTerminationCard({
             <p>
               <strong>Trạng thái chi tiết:</strong>{' '}
               {lifecycleLabel[item.lifecycleStatus || ''] ||
-                statusLabel[item.status] ||
+                statusLabel[managerTerminationStatus(item)] ||
                 item.status}
             </p>
           )}
@@ -944,7 +946,7 @@ export function OperationsTerminations() {
   });
   const matchingRecords = recentFirst(records.data?.items ?? [], (item) => item.requestedAt).filter(
     (item) =>
-      (!status || item.status === status) &&
+      (!status || managerTerminationStatus(item) === status) &&
       matchesKiosk(item.kioskId, kioskFilter) &&
       matchesTaskSearch([item.kioskCode, item.kioskName, item.shopName, item.id], search),
   );
@@ -1030,6 +1032,9 @@ export function OperationsTerminations() {
               <option value="">Tất cả</option>
               <option value="REQUESTED">Chờ xem xét</option>
               <option value="ACCEPTED">Chờ bàn giao</option>
+              <option value="AWAITING_MANAGER_CONFIRMATION">
+                {statusLabel.AWAITING_MANAGER_CONFIRMATION}
+              </option>
               <option value="REJECTED">Đã từ chối</option>
               <option value="CANCELLED">Đã rút yêu cầu</option>
               <option value="COMPLETED">Đã bàn giao</option>
@@ -1072,8 +1077,8 @@ export function OperationsTerminations() {
                       </time>
                     </td>
                     <td data-label="Trạng thái">
-                      <span className="table-badge" data-state={item.status}>
-                        {statusLabel[item.status] || item.status}
+                      <span className="table-badge" data-state={managerTerminationStatus(item)}>
+                        {statusLabel[managerTerminationStatus(item)] || item.status}
                       </span>
                     </td>
                     <td data-label="Tháo dỡ">

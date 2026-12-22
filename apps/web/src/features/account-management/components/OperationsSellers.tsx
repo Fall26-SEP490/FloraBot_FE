@@ -31,11 +31,7 @@ import {
   type ProfileInput,
 } from './management';
 
-function shopPackageName(value: string | null | undefined) {
-  return value && /^Kiosk pricing [0-9a-f-]{36}$/i.test(value)
-    ? 'Giá thuê theo kiosk'
-    : value || 'Chưa có gói';
-}
+import { shopPackageName } from '../shop-package';
 
 const shopStatuses = ['PENDING', 'APPROVED', 'ACTIVE', 'PAST_DUE', 'SUSPENDED', 'CLOSED'];
 
@@ -367,7 +363,11 @@ export default function OperationsSellers({ session }: { session: Session }) {
         title="Danh sách shop hoa"
         count={d.query.data?.items.length}
       />
-      <DirectoryTools directory={d} statuses={shopStatuses} />
+      <DirectoryTools
+        directory={d}
+        statuses={shopStatuses}
+        searchPlaceholder="Tên shop hoặc số điện thoại"
+      />
       <LoadState
         pending={d.query.isPending}
         error={d.query.error}
