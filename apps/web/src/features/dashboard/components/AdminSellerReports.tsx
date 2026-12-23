@@ -1,4 +1,5 @@
 import { recentFirst } from '@/shared/lib/recent-first';
+import { shopPackageName } from '../../account-management/shop-package';
 import ReportPeriodPicker from './ReportPeriodPicker';
 import ReportTimestamp from './ReportTimestamp';
 import detailStyles from './report-details.module.css';
@@ -438,14 +439,15 @@ export function SellerReport({
                       (item) => {
                         const remaining = leaseDaysRemaining(item.expiresAt || item.periodTo);
                         const kiosk = kiosks.data?.find((k) => k.id === item.kioskId);
+                        const packageLabel = shopPackageName(item.packageName);
                         return (
                           <tr key={item.id}>
-                            <td title={`Gói thuê: ${item.packageName}`}>
+                            <td title={`Gói thuê: ${packageLabel}`}>
                               <strong>{item.kioskCode || kiosk?.code || 'Chưa có kiosk'}</strong>
                               <span className="lease-secondary">
                                 {item.kioskName || kiosk?.name || item.kioskId || '—'}
                               </span>
-                              <span className="sr-only">Gói thuê: {item.packageName}</span>
+                              <span className="sr-only">Gói thuê: {packageLabel}</span>
                             </td>
                             <td className="sheet-date">
                               <ReportTimestamp value={item.periodFrom} dateOnly />

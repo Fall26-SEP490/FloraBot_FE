@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useQuery, useMutation } from '@tanstack/react-query';
+import { ConfirmDialog } from '@/shared/components/Modal';
 import { request, queryClient } from '@/shared/lib/api';
 import './lease-notices.css';
 
@@ -66,6 +67,7 @@ export function ReturnWarning({ row }: { row: Lease }) {
 }
 function Notice({ row, manager }: { row: Lease; manager: boolean }) {
   const [reason, setReason] = useState('');
+  const [confirmExtend, setConfirmExtend] = useState<boolean | null>(null);
   const save = useMutation({
     mutationFn: (extend: boolean) =>
       request('/operations/kiosks/' + row.id + '/collection', { reason, extend }, true, 'POST'),
@@ -137,9 +139,7 @@ function Notice({ row, manager }: { row: Lease; manager: boolean }) {
                   type="button"
                   key={title}
                   disabled={save.isPending || reason.trim().length < 10}
-                  onClick={() => {
-                    if (window.confirm(title + ' cho ' + row.code + '?')) save.mutate(extend);
-                  }}
+                  onClick={() => setConfirmExtend(extend)}
                 >
                   {title}
                 </button>
@@ -148,6 +148,19 @@ function Notice({ row, manager }: { row: Lease; manager: boolean }) {
           })}
           {save.error && <p role="alert">{save.error.message}</p>}
           {save.isSuccess && <p role="status">Đã ghi nhận.</p>}
+          <ConfirmDialog
+            open={confirmExtend !== null}
+            title={confirmExtend ? 'Thêm 24 giờ thu hồi?' : 'Lập hồ sơ thu hồi?'}
+            description={`${confirmExtend ? 'Thêm 24 giờ thu hồi' : 'Lập hồ sơ thu hồi'} cho ${row.code}?`}
+            confirmLabel={confirmExtend ? 'Thêm 24 giờ' : 'Lập hồ sơ thu hồi'}
+            variant={confirmExtend ? 'primary' : 'danger'}
+            pending={save.isPending}
+            onCancel={() => setConfirmExtend(null)}
+            onConfirm={() => {
+              if (confirmExtend === null) return;
+              save.mutate(confirmExtend, { onSettled: () => setConfirmExtend(null) });
+            }}
+          />
         </details>
       )}
     </article>

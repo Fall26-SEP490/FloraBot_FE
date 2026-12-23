@@ -1,5 +1,6 @@
 import { useId, useState } from 'react';
 import { Button, Check, Lock } from '@florabot/ui';
+import { ConfirmDialog } from '@/shared/components/Modal';
 import type { UseQueryResult } from '@tanstack/react-query';
 import type { AccountDirectoryItem } from '../../account-management/account-management.types';
 import type {
@@ -76,6 +77,7 @@ export function InstallationActionCards({
   const [kioskDraft, setSelectedKioskId] = useState<string>();
   const [dateDraft, setScheduledDate] = useState<string>();
   const [windowDraft, setTimeWindow] = useState<string>();
+  const [confirmProvisionKey, setConfirmProvisionKey] = useState(false);
 
   const confirmNoteId = useId();
   const rejectReasonId = useId();
@@ -259,21 +261,26 @@ export function InstallationActionCards({
             </div>
             <Button
               variant="outline"
-              onClick={() => {
-                if (
-                  confirm(
-                    'Cấp lại khóa API sẽ vô hiệu hóa khóa cũ của tủ. Bạn có chắc chắn muốn cấp lại không?',
-                  )
-                ) {
-                  onProvisionKey(appDetail.assignedKioskId!);
-                }
-              }}
+              onClick={() => setConfirmProvisionKey(true)}
               disabled={provisionKeyPending}
             >
               <Lock size={16} aria-hidden="true" />
               {provisionKeyPending ? 'Đang cấp...' : 'Cấp lại khóa API'}
             </Button>
           </div>
+          <ConfirmDialog
+            open={confirmProvisionKey}
+            title="Cấp lại khóa API thiết bị?"
+            description="Cấp lại khóa API sẽ vô hiệu hóa khóa cũ của tủ. Bạn có chắc chắn muốn cấp lại không?"
+            confirmLabel="Cấp lại khóa"
+            variant="danger"
+            pending={provisionKeyPending}
+            onCancel={() => setConfirmProvisionKey(false)}
+            onConfirm={() => {
+              setConfirmProvisionKey(false);
+              if (appDetail.assignedKioskId) onProvisionKey(appDetail.assignedKioskId);
+            }}
+          />
         </details>
       )}
     </fieldset>

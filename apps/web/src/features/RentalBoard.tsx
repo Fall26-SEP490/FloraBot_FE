@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { rentalBoardQuery, rentalStateLabels, type Plan } from './kiosk-rentals/rental-board.api';
+import { ConfirmDialog } from '@/shared/components/Modal';
 import { request, queryClient } from '@/shared/lib/api';
 import { RefreshCw, Plus, ChevronDown } from '@florabot/ui';
 import './rental-board.css';
@@ -37,7 +38,14 @@ export default function RentalBoard({
   useEffect(() => {
     if (approval) approvalConfirmButton.current?.focus();
   }, [approval]);
-
+  const [pendingConfirm, setPendingConfirm] = useState<{
+    title: string;
+    description: string;
+    confirmLabel: string;
+    variant: 'danger' | 'primary';
+    payload: Record<string, unknown>;
+    resetForm?: HTMLFormElement;
+  } | null>(null);
   const save = useMutation({
     mutationFn: (body: Record<string, unknown>) => request(path, body, true, 'POST'),
     onSuccess: async (_, body) => {
@@ -82,31 +90,81 @@ export default function RentalBoard({
         setNotice('Chọn địa chỉ từ danh sách gợi ý để xác nhận vị trí.');
         return;
       }
-      if (
-        ['RETIRED', 'cancel', 'STOCK', 'add', 'REPAIR', 'reject', 'type'].includes(action) &&
-        !window.confirm(
-          action === 'STOCK'
-            ? 'Đã kiểm tra, xóa cấu hình của khách cũ và sẵn sàng cho thuê lại?'
-            : action === 'add'
-              ? 'Nhập ' + fields.count + ' tủ vào kho?'
-              : 'Xác nhận thay đổi này?',
-        )
-      )
-        return;
       const form = e.currentTarget;
-      setNotice('');
-      save.mutate(
-        { ...fields, ...extra, id, action: selectedAction },
-        {
-          onSuccess: () => {
-            if (action === 'add' || (action === 'type' && !id)) {
-              form.reset();
-              const details = form.closest('details');
-              if (details) details.open = false;
-            }
+      const payload: Record<string, unknown> = { ...fields, ...extra, id, action: selectedAction };
+      const shouldReset = action === 'add' || (action === 'type' && !id);
+
+      if (['RETIRED', 'cancel', 'STOCK', 'add', 'REPAIR', 'reject', 'type'].includes(action)) {
+        const dialogMeta: Record<
+          string,
+          {
+            title: string;
+            description: string;
+            confirmLabel: string;
+            variant: 'danger' | 'primary';
+          }
+        > = {
+          STOCK: {
+            title: 'Đưa tủ về kho cho thuê?',
+            description: 'Đã kiểm tra, xóa cấu hình của khách cũ và sẵn sàng cho thuê lại?',
+            confirmLabel: 'Đưa vào kho',
+            variant: 'primary',
           },
+          add: {
+            title: 'Nhập tủ vào kho?',
+            description: `Nhập ${String(fields.count ?? '')} tủ vào kho?`,
+            confirmLabel: 'Nhập kho',
+            variant: 'primary',
+          },
+          reject: {
+            title: 'Từ chối yêu cầu thuê?',
+            description: 'Yêu cầu sẽ bị từ chối kèm lý do bạn đã nhập.',
+            confirmLabel: 'Từ chối',
+            variant: 'danger',
+          },
+          cancel: {
+            title: 'Hủy yêu cầu thuê?',
+            description: 'Yêu cầu đang chờ duyệt sẽ bị hủy.',
+            confirmLabel: 'Hủy yêu cầu',
+            variant: 'danger',
+          },
+          RETIRED: {
+            title: 'Ngừng khai thác tủ?',
+            description: 'Tủ sẽ được chuyển sang trạng thái ngừng khai thác.',
+            confirmLabel: 'Ngừng khai thác',
+            variant: 'danger',
+          },
+          REPAIR: {
+            title: 'Chuyển tủ sang bảo trì?',
+            description: 'Tủ sẽ tạm ngưng cho thuê cho đến khi kiểm tra xong.',
+            confirmLabel: 'Chuyển bảo trì',
+            variant: 'primary',
+          },
+          type: {
+            title: id ? 'Lưu thông tin loại tủ?' : 'Tạo loại tủ mới?',
+            description: 'Xác nhận lưu thay đổi này?',
+            confirmLabel: id ? 'Lưu thay đổi' : 'Tạo loại tủ',
+            variant: 'primary',
+          },
+        };
+        setPendingConfirm({
+          ...dialogMeta[action],
+          payload,
+          resetForm: shouldReset ? form : undefined,
+        });
+        return;
+      }
+
+      setNotice('');
+      save.mutate(payload, {
+        onSuccess: () => {
+          if (shouldReset) {
+            form.reset();
+            const details = form.closest('details');
+            if (details) details.open = false;
+          }
         },
-      );
+      });
     };
   if (data.isPending) return <p>Đang kiểm tra kho tủ…</p>;
 
@@ -641,6 +699,31 @@ export default function RentalBoard({
         )}
       </fieldset>
       {!office && !configured && <p>Chưa có loại tủ cho thuê. Vui lòng quay lại sau.</p>}
+      <ConfirmDialog
+        open={!!pendingConfirm}
+        title={pendingConfirm?.title ?? ''}
+        description={pendingConfirm?.description ?? ''}
+        confirmLabel={pendingConfirm?.confirmLabel ?? 'Xác nhận'}
+        variant={pendingConfirm?.variant ?? 'primary'}
+        pending={save.isPending}
+        onCancel={() => setPendingConfirm(null)}
+        onConfirm={() => {
+          if (!pendingConfirm) return;
+          const { payload, resetForm } = pendingConfirm;
+          setNotice('');
+          save.mutate(payload, {
+            onSuccess: () => {
+              if (resetForm) {
+                resetForm.reset();
+                const details = resetForm.closest('details');
+                if (details) details.open = false;
+              }
+              setPendingConfirm(null);
+            },
+            onError: () => setPendingConfirm(null),
+          });
+        }}
+      />
     </section>
   );
 }

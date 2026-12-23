@@ -131,10 +131,7 @@ export function KioskApplicationForm({
           </fieldset>
         )}
 
-        <fieldset>
-          <legend>Tài khoản nhận hoàn phí</legend>
-          <RefundProfilePreview />
-        </fieldset>
+        <RefundProfilePreview variant="card" title="Tài khoản nhận hoàn phí" />
         {rentalReview}
 
         {submitHint && !isPending && (

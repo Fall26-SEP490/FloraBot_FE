@@ -23,7 +23,11 @@ export const workspaceSections = {
       'Theo dõi trạng thái sự cố và giao hoa trên toàn hệ thống ở chế độ chỉ đọc.',
     ],
     ['installations', 'Hồ sơ thuê kiosk', 'Tra cứu hồ sơ thuê theo từng giai đoạn lắp đặt.'],
-    ['shops', 'Shop hoa', 'Tra cứu shop và duyệt gói cho hồ sơ shop có sẵn trong hệ thống.'],
+    [
+      'shops',
+      'Shop hoa',
+      'Tra cứu danh sách shop hoa, trạng thái hoạt động và lịch sử thuê kiosk.',
+    ],
     [
       'slots',
       'Phân bổ kiosk',

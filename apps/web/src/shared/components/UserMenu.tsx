@@ -122,7 +122,6 @@ export function UserMenu({
         <div id={menuId} className="user-menu-popover" aria-label="Menu người dùng">
           <div className="user-menu-profile">
             <div className="user-menu-profile-identity">
-              {session.data?.role === 'SELLER' && <span>Tài khoản đăng nhập</span>}
               <strong>{accountName}</strong>
               {accountEmail && <span>{accountEmail}</span>}
             </div>

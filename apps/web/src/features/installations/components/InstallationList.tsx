@@ -8,6 +8,7 @@ import type { KioskApplicationPage, KioskApplicationResponse } from '../installa
 import { managerApplicationAction } from '../operations-presentation';
 import WorkspaceTable from '../../portal/components/WorkspaceTable';
 import { KIOSK_STATUS_LABELS } from '../installations.constants';
+import { shopPackageName } from '../../account-management/shop-package';
 
 interface InstallationListItemProps {
   item: KioskApplicationResponse;
@@ -35,8 +36,8 @@ function InstallationListItem({
         )}
       </td>
       <td data-label="Gói thuê">
-        <span className="table-truncate" title={item.packageName}>
-          {item.packageName}
+        <span className="table-truncate" title={shopPackageName(item.packageName)}>
+          {shopPackageName(item.packageName)}
         </span>
         <span className="table-secondary">
           {isManager && item.pricingMode !== 'KIOSK_FIXED' && item.pricingMode !== 'SLOT_PRICING'

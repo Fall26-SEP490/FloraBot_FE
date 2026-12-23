@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { Button } from '@florabot/ui';
+import { ConfirmDialog } from '@/shared/components/Modal';
 import { downloadEsp32, Esp32RequestError, readEsp32 } from './esp32-config';
 import { parseConfigHeader, validateConfig, type DeviceFields } from './usb/config.mjs';
 
@@ -50,9 +51,29 @@ export function Esp32UsbProvisioner({
   const [progress, setProgress] = useState(0);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+  const [transferPrompt, setTransferPrompt] = useState<{
+    from: string;
+    to: string;
+    resolve: (ok: boolean) => void;
+  } | null>(null);
+  const transferPromptRef = useRef<{ resolve: (ok: boolean) => void } | null>(null);
+
+  const openTransferPrompt = (from: string, to: string) =>
+    new Promise<boolean>((resolve) => {
+      transferPromptRef.current = { resolve };
+      setTransferPrompt({ from, to, resolve });
+    });
+
+  const settleTransferPrompt = (ok: boolean) => {
+    transferPromptRef.current = null;
+    transferPrompt?.resolve(ok);
+    setTransferPrompt(null);
+  };
 
   useEffect(() => {
     return () => {
+      transferPromptRef.current?.resolve(false);
+      transferPromptRef.current = null;
       active.current?.abort();
       fields.current = null;
     };
@@ -122,7 +143,7 @@ export function Esp32UsbProvisioner({
           config,
           installFirmware: data.has('installFirmware'),
           firmwareBase: '/api/esp32-firmware',
-          confirmTransfer: (from, to) => window.confirm(`Chuyển bo từ ${from} sang ${to}?`),
+          confirmTransfer: openTransferPrompt,
           beforeWrite: async () => {
             const current = await readEsp32(path, controller.signal);
             controller.signal.throwIfAborted();
@@ -234,6 +255,17 @@ export function Esp32UsbProvisioner({
           Đóng
         </Button>
       </div>
+      <ConfirmDialog
+        open={!!transferPrompt}
+        title="Chuyển cấu hình bo ESP32?"
+        description={
+          transferPrompt ? `Chuyển bo từ ${transferPrompt.from} sang ${transferPrompt.to}?` : ''
+        }
+        confirmLabel="Chuyển bo"
+        variant="danger"
+        onCancel={() => settleTransferPrompt(false)}
+        onConfirm={() => settleTransferPrompt(true)}
+      />
     </section>
   );
 }

@@ -53,9 +53,7 @@ for (const role of ['SELLER', 'CUSTOMER']) {
       );
       await trigger.click();
       const menu = page.locator('.user-menu-popover');
-      await expect(menu.getByText('Tài khoản đăng nhập', { exact: true })).toHaveCount(
-        role === 'SELLER' ? 1 : 0,
-      );
+      await expect(menu.getByText('Tài khoản đăng nhập', { exact: true })).toHaveCount(0);
       await expect(menu.locator('.user-menu-profile')).toContainText('Phong Trần Đình');
       await expect(menu.locator('.user-menu-profile')).toContainText('phingtran93@example.test');
       await expect(menu.getByRole('button', { name: 'Đăng xuất', exact: true })).toBeVisible();
