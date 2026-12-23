@@ -3,6 +3,7 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Button } from '@florabot/ui';
+import { ConfirmDialog } from '@/shared/components/Modal';
 import { ApiError, queryClient, request } from '@/shared/lib/api';
 import { CustomSelect } from '@/shared/components/CustomSelect';
 import { maintenancePath } from '../inventory/SlotMaintenance';
@@ -240,6 +241,7 @@ function StorePickupActions({
   const [code, setCode] = useState('');
   const [reason, setReason] = useState('');
   const [reporting, setReporting] = useState(false);
+  const [confirmRefund, setConfirmRefund] = useState(false);
   const update = useMutation({
     mutationFn: (action: 'READY' | 'COLLECT' | 'ISSUE' | 'REFUND') =>
       request(`/sellers/${sellerId}/preorder-retrievals/${item.requestId}/store-pickup`, {
@@ -262,19 +264,21 @@ function StorePickupActions({
         <Button
           variant="outline"
           disabled={update.isPending}
-          onClick={() => {
-            if (
-              window.confirm(
-                'Tạo yêu cầu hoàn tiền cho đơn này? Đơn sẽ kết thúc luồng nhận tại shop.',
-              )
-            ) {
-              update.mutate('REFUND');
-            }
-          }}
+          onClick={() => setConfirmRefund(true)}
         >
           Yêu cầu hoàn tiền
         </Button>
         {update.error && <p role="alert">{update.error.message}</p>}
+        <ConfirmDialog
+          open={confirmRefund}
+          title="Tạo yêu cầu hoàn tiền?"
+          description="Tạo yêu cầu hoàn tiền cho đơn này? Đơn sẽ kết thúc luồng nhận tại shop."
+          confirmLabel="Yêu cầu hoàn tiền"
+          variant="danger"
+          pending={update.isPending}
+          onCancel={() => setConfirmRefund(false)}
+          onConfirm={() => update.mutate('REFUND', { onSettled: () => setConfirmRefund(false) })}
+        />
       </div>
     );
   }

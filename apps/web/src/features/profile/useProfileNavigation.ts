@@ -53,7 +53,11 @@ export function useProfileNavigation(
     requestedSection.current = id;
     if (id === 'security')
       document
-        .querySelector<HTMLDetailsElement>('.profile-security-disclosure')
+        .querySelector<HTMLDetailsElement>('.profile-password-disclosure')
+        ?.setAttribute('open', '');
+    if (id === 'seller-shop-heading')
+      document
+        .querySelector<HTMLDetailsElement>('[data-profile-disclosure="seller-shop"]')
         ?.setAttribute('open', '');
     setCurrentSection(id);
   }, []);
@@ -118,7 +122,11 @@ export function useProfileNavigation(
       const id = window.location.hash.slice(1);
       if (id === 'security')
         document
-          .querySelector<HTMLDetailsElement>('.profile-security-disclosure')
+          .querySelector<HTMLDetailsElement>('.profile-password-disclosure')
+          ?.setAttribute('open', '');
+      if (id === 'seller-shop-heading')
+        document
+          .querySelector<HTMLDetailsElement>('[data-profile-disclosure="seller-shop"]')
           ?.setAttribute('open', '');
       requestedSection.current = sections.some(([section]) => section === id) ? id : null;
       schedule();

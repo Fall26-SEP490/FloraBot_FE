@@ -10,7 +10,7 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { Boxes, Button, CircleAlert, Clock, MapPin, Phone, RefreshCw } from '@florabot/ui';
 import { ApiError, queryClient, request, sessionQuery, type Session } from '@/shared/lib/api';
 import { ApplicationStatusPanel } from './components/ApplicationStatusPanel';
-import { Modal } from '@/shared/components/Modal';
+import { ConfirmDialog, Modal } from '@/shared/components/Modal';
 import { RentalRefundDialog } from './components/RentalRefundDialog';
 import { KioskApplicationForm } from './components/KioskApplicationForm';
 import { RentalAddressPicker } from './components/RentalAddressPicker';
@@ -59,6 +59,7 @@ function CustomerKioskContent({
 
   const [address, setAddress] = useState('');
   const [pin, setPin] = useState<{ latitude: number; longitude: number } | null>(null);
+  const [confirmCancelWaiting, setConfirmCancelWaiting] = useState(false);
   const [desiredName, setDesiredName] = useState('');
   const [rentalPhone, setRentalPhone] = useState('');
   const offers = {
@@ -453,22 +454,37 @@ function CustomerKioskContent({
                     </dd>
                   </div>
                 </dl>
-                <strong>Tài khoản nhận hoàn phí</strong>
-                <RefundProfilePreview />
+                <RefundProfilePreview
+                  variant="card"
+                  title="Tài khoản nhận hoàn phí"
+                  className="lease-pending-refund"
+                />
                 {rentalRequest.isError && <p role="alert">{rentalRequest.error.message}</p>}
                 <div className="lease-pending-actions">
                   <p>Quản lý sẽ xác nhận tủ và giá thuê trước khi bạn thanh toán.</p>
                   <Button
                     variant="outline"
                     disabled={rentalRequest.isPending}
-                    onClick={() => {
-                      if (window.confirm('Hủy yêu cầu thuê này?'))
-                        rentalRequest.mutate({ action: 'cancel', id: waitingRequest.id });
-                    }}
+                    onClick={() => setConfirmCancelWaiting(true)}
                   >
                     {rentalRequest.isPending ? 'Đang hủy…' : 'Hủy yêu cầu'}
                   </Button>
                 </div>
+                <ConfirmDialog
+                  open={confirmCancelWaiting}
+                  title="Hủy yêu cầu thuê kiosk?"
+                  description="Yêu cầu đang chờ duyệt sẽ bị hủy. Bạn có thể gửi lại yêu cầu mới bất cứ lúc nào."
+                  confirmLabel="Hủy yêu cầu"
+                  variant="danger"
+                  pending={rentalRequest.isPending}
+                  onCancel={() => setConfirmCancelWaiting(false)}
+                  onConfirm={() =>
+                    rentalRequest.mutate(
+                      { action: 'cancel', id: waitingRequest.id },
+                      { onSettled: () => setConfirmCancelWaiting(false) },
+                    )
+                  }
+                />
               </section>
             ) : (
               <div

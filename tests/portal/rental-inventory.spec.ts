@@ -93,8 +93,11 @@ for (const width of [390, 1440]) {
     await expect(stock).toContainText('Trong kho');
     await chooseOption(stock.getByRole('combobox'), 'REPAIR');
     expect(updates).toEqual([]);
-    page.once('dialog', (prompt) => prompt.accept());
     await stock.getByRole('button', { name: 'Lưu', exact: true }).click();
+    await page
+      .getByRole('dialog', { name: 'Chuyển tủ sang bảo trì?' })
+      .getByRole('button', { name: 'Xác nhận', exact: true })
+      .click();
     await expect(stock).toHaveCount(0);
     await expect(row.getByText('Bảo trì', { exact: true })).toBeVisible();
     expect(updates).toEqual([{ action: 'REPAIR', id: 'k1' }]);

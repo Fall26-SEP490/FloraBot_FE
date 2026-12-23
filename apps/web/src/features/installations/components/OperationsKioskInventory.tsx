@@ -16,7 +16,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Archive, ArrowUpRight, Boxes, Button, RotateCcw, Search, User } from '@florabot/ui';
 import { queryClient, request, type Session } from '@/shared/lib/api';
-import { Modal } from '../../../shared/components/Modal';
+import { ConfirmDialog, Modal } from '../../../shared/components/Modal';
 import { rentalMoney } from '../../kiosk-pricing/kiosk-pricing';
 import type { ManagerKioskRentalInventory } from '../installations.types';
 import { CreateKioskStockModal } from './CreateKioskStockModal';
@@ -750,64 +750,81 @@ function StockStateAction({
   onSaved: () => Promise<void>;
 }) {
   const [action, setAction] = useState('');
+  const [confirming, setConfirming] = useState(false);
   const save = useMutation({
     mutationFn: () => request('/kiosk-rentals', { action, id: kiosk.id }),
     onSuccess: async () => {
+      setConfirming(false);
       setAction('');
       await onSaved();
       onClose();
     },
+    onError: () => setConfirming(false),
   });
   return (
-    <Modal
-      open
-      title="Đổi trạng thái kho"
-      size="sm"
-      description={`${kiosk.name} · ${kiosk.code}`}
-      onClose={onClose}
-      closeDisabled={save.isPending}
-    >
-      <form
-        className="inventory-state-action"
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (!action || save.isPending) return;
-          if (
-            !window.confirm(
-              action === 'STOCK'
-                ? 'Đã kiểm tra, xóa cấu hình của khách cũ và sẵn sàng cho thuê lại?'
-                : 'Xác nhận đổi trạng thái tủ ' + kiosk.code + '?',
-            )
-          )
-            return;
-          save.mutate();
-        }}
+    <>
+      <Modal
+        open
+        title="Đổi trạng thái kho"
+        size="sm"
+        description={`${kiosk.name} · ${kiosk.code}`}
+        onClose={onClose}
+        closeDisabled={save.isPending || confirming}
       >
-        <p>
-          Hiện tại <strong>{rentalStatusLabels[kiosk.rentalStatus]}</strong>
-        </p>
-        <Select
-          aria-label={'Đổi trạng thái tủ ' + kiosk.code}
-          value={action}
-          disabled={save.isPending}
-          onChange={(e) => setAction(e.target.value)}
+        <form
+          className="inventory-state-action"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!action || save.isPending) return;
+            setConfirming(true);
+          }}
         >
-          <option value="">Chọn trạng thái mới</option>
-          {['STOCK', 'REPAIR', 'RETIRED']
-            .filter((state) => state !== kiosk.rentalStatus)
-            .map((state) => (
-              <option key={state} value={state}>
-                {rentalStateLabels[state]}
-              </option>
-            ))}
-        </Select>
-        {action && (
-          <Button type="submit" variant="outline" disabled={save.isPending}>
-            {save.isPending ? 'Đang lưu…' : 'Lưu'}
-          </Button>
-        )}
-        {save.isError && <p role="alert">{save.error.message}</p>}
-      </form>
-    </Modal>
+          <p>
+            Hiện tại <strong>{rentalStatusLabels[kiosk.rentalStatus]}</strong>
+          </p>
+          <Select
+            aria-label={'Đổi trạng thái tủ ' + kiosk.code}
+            value={action}
+            disabled={save.isPending}
+            onChange={(e) => setAction(e.target.value)}
+          >
+            <option value="">Chọn trạng thái mới</option>
+            {['STOCK', 'REPAIR', 'RETIRED']
+              .filter((state) => state !== kiosk.rentalStatus)
+              .map((state) => (
+                <option key={state} value={state}>
+                  {rentalStateLabels[state]}
+                </option>
+              ))}
+          </Select>
+          {action && (
+            <Button type="submit" variant="outline" disabled={save.isPending}>
+              {save.isPending ? 'Đang lưu…' : 'Lưu'}
+            </Button>
+          )}
+          {save.isError && <p role="alert">{save.error.message}</p>}
+        </form>
+      </Modal>
+      <ConfirmDialog
+        open={confirming}
+        title={
+          action === 'STOCK'
+            ? 'Đưa tủ về kho cho thuê?'
+            : action === 'RETIRED'
+              ? 'Ngừng khai thác tủ?'
+              : 'Chuyển tủ sang bảo trì?'
+        }
+        description={
+          action === 'STOCK'
+            ? 'Đã kiểm tra, xóa cấu hình của khách cũ và sẵn sàng cho thuê lại?'
+            : `Xác nhận đổi trạng thái tủ ${kiosk.code}?`
+        }
+        confirmLabel="Xác nhận"
+        variant={action === 'RETIRED' ? 'danger' : 'primary'}
+        pending={save.isPending}
+        onCancel={() => setConfirming(false)}
+        onConfirm={() => save.mutate()}
+      />
+    </>
   );
 }

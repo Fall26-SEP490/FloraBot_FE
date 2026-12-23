@@ -245,9 +245,12 @@ test('Manager assigns a reserved kiosk once using a valid installation time', as
   await expect(save).toHaveCount(0);
 
   // Re-provisioning API key displays real kiosk code (K-HCM-01) from assignedKioskCode
-  page.on('dialog', (dialog) => dialog.accept());
   await page.getByText('Thiết bị và khóa kết nối', { exact: true }).click();
   await page.getByRole('button', { name: 'Cấp lại khóa API' }).click();
+  await page
+    .getByRole('dialog', { name: 'Cấp lại khóa API thiết bị?' })
+    .getByRole('button', { name: 'Cấp lại khóa', exact: true })
+    .click();
   await expect(page.getByText('Cấu hình khóa thiết bị Kiosk (API Key)')).toBeVisible();
   await expect(page.locator('.provision-field-row strong')).toHaveText('K-HCM-01');
   await page.getByRole('button', { name: 'Tôi đã sao chép khóa - Đóng bảng này' }).click();

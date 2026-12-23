@@ -99,7 +99,7 @@ async function ensureSameKiosk(loader, hardwareId, confirmTransfer) {
     if (
       typeof existing.hardwareId === 'string' &&
       /^[a-zA-Z0-9_-]{1,64}$/.test(existing.hardwareId) &&
-      confirmTransfer?.(existing.hardwareId, hardwareId)
+      (await confirmTransfer?.(existing.hardwareId, hardwareId))
     )
       return;
     throw new Error('Bo đang có cấu hình của tủ khác. Kiểm tra lại cáp USB và đúng tủ được giao.');

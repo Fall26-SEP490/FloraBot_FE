@@ -169,11 +169,11 @@ function SellerDetail({ id, actorId, close }: { id: string; actorId: string; clo
                       <dd>{detail.data.contactEmail || 'Chưa cập nhật'}</dd>
                     </div>
                     <div>
-                      <dt>Gói hiện tại</dt>
+                      <dt>Gói thuê</dt>
                       <dd>{shopPackageName(detail.data.packageName)}</dd>
                     </div>
                     <div>
-                      <dt>Hạn gói</dt>
+                      <dt>Hạn thuê</dt>
                       <dd>
                         {dateText(detail.data.packageExpiresAtTs ?? detail.data.packageExpiresAt)}
                       </dd>

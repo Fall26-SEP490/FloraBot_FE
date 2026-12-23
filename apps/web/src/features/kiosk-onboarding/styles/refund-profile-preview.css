@@ -1,0 +1,187 @@
+/* Refund profile preview card & inline states (Kiosk Onboarding) */
+
+.refund-profile-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  border: 1px solid #dce5dd;
+  border-radius: 10px;
+  background: #f7faf7;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.refund-profile-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  min-width: 0;
+}
+
+.refund-profile-title-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.refund-profile-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: #e7f1e8;
+  color: #174b35;
+  flex-shrink: 0;
+}
+
+.refund-profile-title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: #183e2b;
+}
+
+.refund-profile-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.refund-profile-account {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.refund-profile-bank-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  min-width: 0;
+}
+
+.refund-profile-bank {
+  font-size: 14.5px;
+  font-weight: 700;
+  line-height: 1.4;
+  color: #14261c;
+}
+
+.refund-profile-mask {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: #e7f1e8;
+  color: #174b35;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.03em;
+}
+
+.refund-profile-holder {
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.45;
+  color: #3c5244;
+  letter-spacing: 0.02em;
+}
+
+.refund-profile-missing {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px solid #ecd89a;
+  border-radius: 8px;
+  background: #fff8e6;
+  color: #7a4904;
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.refund-profile-missing svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.refund-profile-status {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #4a6152;
+}
+
+.refund-profile-status.is-error {
+  color: #842323;
+  font-weight: 500;
+}
+
+.refund-profile-note {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #4a6152;
+}
+
+.refund-profile-card .refund-profile-note {
+  padding-top: 8px;
+  border-top: 1px solid #e4ede5;
+}
+
+.refund-profile-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  width: fit-content;
+  max-width: 100%;
+  min-height: 28px;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: #174b35;
+  text-decoration: none;
+}
+
+.refund-profile-link:hover {
+  color: #103827;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.refund-profile-link:focus-visible {
+  outline: 2px solid #174b35;
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.refund-profile-link svg {
+  flex-shrink: 0;
+}
+
+/* Inline variant inside description lists (e.g. ApplicationSummaryDetails) */
+.refund-profile-inline {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.lease-pending-refund {
+  margin-bottom: 16px;
+}

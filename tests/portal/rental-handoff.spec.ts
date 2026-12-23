@@ -103,7 +103,6 @@ test('Manager creates a manual refund with the completed order ID, amount and re
   page,
 }) => {
   let body: unknown;
-  page.on('dialog', (d) => d.accept());
   await page.route('**/api/**', (r) => {
     const p = new URL(r.request().url()).pathname;
     if (p === '/api/auth/me')
@@ -122,6 +121,10 @@ test('Manager creates a manual refund with the completed order ID, amount and re
     .getByLabel('Lý do hoàn', { exact: true })
     .fill('Đơn đã nhận nhưng hoa không đúng yêu cầu');
   await page.getByRole('button', { name: 'Tạo khoản hoàn', exact: true }).click();
+  await page
+    .getByRole('dialog', { name: 'Tạo khoản hoàn thủ công?' })
+    .getByRole('button', { name: 'Xác nhận tạo', exact: true })
+    .click();
   await expect
     .poll(() => body)
     .toMatchObject({

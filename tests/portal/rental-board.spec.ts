@@ -315,7 +315,6 @@ for (const mapped of [true, false]) {
 for (const width of [390, 1440]) {
   test('Manager creates stock through the familiar modal at ' + width, async ({ page }) => {
     await page.setViewportSize({ width, height: 950 });
-    page.on('dialog', (d) => d.accept());
     let types: Record<string, unknown>[] = [];
     let units: Record<string, unknown>[] = [];
     const writes: Record<string, unknown>[] = [];
