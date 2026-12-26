@@ -63,6 +63,7 @@ export type OperationsKioskApplicationDetail = KioskApplicationDetailResponse;
 export type EvidenceUploadResponse = components['schemas']['EvidenceUploadResponse'];
 
 export type KioskApplicationPage = components['schemas']['KioskApplicationPage'];
+export type RentalRequestListItem = components['schemas']['RentalRequestListItem'];
 export type OperationsKioskApplicationPage = KioskApplicationPage;
 
 export type EligibleKioskResponse = components['schemas']['EligibleKioskResponse'];

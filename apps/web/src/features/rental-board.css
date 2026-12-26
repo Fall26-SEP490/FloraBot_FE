@@ -194,13 +194,6 @@
   border: 0;
   margin: 0 auto;
 }
-.rent-board .request-search {
-  margin: 12px 0;
-  font-weight: 600;
-}
-.rent-board .request-search input {
-  font-weight: 400;
-}
 .rent-board .rent-request {
   padding: 16px;
   margin: 14px 0;
@@ -403,12 +396,13 @@
   }
 }
 
-.rent-board[data-view='requests'] {
+.rent-board[data-view='request'] {
   margin-top: 0;
 }
-.rent-board .rent-requests-table td {
-  vertical-align: middle;
+.rent-board[data-view='request'] header {
+  justify-content: flex-end;
 }
-.rent-board .rent-requests-table button {
-  max-width: 100%;
+.rent-board[data-view='request'] .rent-request-head {
+  flex-wrap: wrap;
+  white-space: normal;
 }

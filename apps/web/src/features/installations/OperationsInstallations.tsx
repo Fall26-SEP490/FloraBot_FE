@@ -7,7 +7,8 @@ import RentalBoard from '../RentalBoard';
 import '../portal/styles/operations-registers.css';
 import { CircleAlert } from '@florabot/ui';
 import { queryClient, type Session } from '@/shared/lib/api';
-import type { ProvisionedKeyInfo } from './installations.types';
+import type { ProvisionedKeyInfo, RentalRequestListItem } from './installations.types';
+import { KIOSK_STATUS_LABELS } from './installations.constants';
 import { useInstallationList } from './hooks/useInstallationList';
 import { InstallationList } from './components/InstallationList';
 import { InstallationDetails } from './components/InstallationDetails';
@@ -26,6 +27,7 @@ export default function OperationsInstallations({ session }: OperationsInstallat
 
   const lastDetailTrigger = useRef<HTMLButtonElement | null>(null);
   const [selectedAppDraft, setSelectedAppId] = useState<string | null>();
+  const [selectedRequest, setSelectedRequest] = useState<RentalRequestListItem | null>(null);
   const selectedAppId =
     selectedAppDraft === undefined ? searchParams.get('application') : selectedAppDraft;
 
@@ -64,9 +66,6 @@ export default function OperationsInstallations({ session }: OperationsInstallat
       )}
 
       <InstallationList
-        pendingRequests={
-          isManager ? <RentalBoard actor={session.id} role={session.role} view="requests" /> : null
-        }
         isManager={isManager}
         statusFilter={statusFilter}
         onStatusFilterChange={setStatusFilter}
@@ -77,9 +76,67 @@ export default function OperationsInstallations({ session }: OperationsInstallat
         isError={applicationsQuery.isError}
         isFetching={applicationsQuery.isFetching}
         selectedAppId={selectedAppId}
+        selectedRequestId={selectedRequest?.id}
         onSelectApp={handleSelectApp}
+        onSelectRequest={(item, trigger) => {
+          lastDetailTrigger.current = trigger;
+          setSelectedRequest(item);
+        }}
         onRefresh={handleRefresh}
       />
+
+      {selectedRequest && (
+        <Modal
+          open
+          placement="right"
+          title="Yêu cầu thuê kiosk"
+          size="lg"
+          className="installation-record-dialog"
+          onClose={() => {
+            setSelectedRequest(null);
+            lastDetailTrigger.current?.focus();
+          }}
+        >
+          {selectedRequest.status === 'WAITING' ? (
+            <RentalBoard
+              key={selectedRequest.id}
+              actor={session.id}
+              role={session.role}
+              view="request"
+              requestId={selectedRequest.id}
+            />
+          ) : (
+            <dl className="installation-request-summary">
+              <div>
+                <dt>Shop</dt>
+                <dd>{selectedRequest.shopName || 'Chưa có tên shop'}</dd>
+              </div>
+              <div>
+                <dt>Trạng thái</dt>
+                <dd>{KIOSK_STATUS_LABELS[selectedRequest.status]}</dd>
+              </div>
+              <div>
+                <dt>Loại tủ</dt>
+                <dd>{selectedRequest.typeName}</dd>
+              </div>
+              <div>
+                <dt>Liên hệ</dt>
+                <dd>{selectedRequest.phone}</dd>
+              </div>
+              <div>
+                <dt>Địa chỉ đăng ký</dt>
+                <dd>{selectedRequest.address}</dd>
+              </div>
+              {selectedRequest.reason && (
+                <div>
+                  <dt>Lý do</dt>
+                  <dd>{selectedRequest.reason}</dd>
+                </div>
+              )}
+            </dl>
+          )}
+        </Modal>
+      )}
 
       {selectedAppId && (
         <Modal

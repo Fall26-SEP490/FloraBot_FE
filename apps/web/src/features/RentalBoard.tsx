@@ -6,7 +6,6 @@ import { ConfirmDialog } from '@/shared/components/Modal';
 import { request, queryClient } from '@/shared/lib/api';
 import { RefreshCw, Plus, ChevronDown } from '@florabot/ui';
 import './rental-board.css';
-import WorkspaceTable from './portal/components/WorkspaceTable';
 import { RentalApprovalLocation } from './kiosk-onboarding/components/RentalApprovalLocation';
 
 const labels = rentalStateLabels;
@@ -17,8 +16,10 @@ export default function RentalBoard({
   actor,
   onCreate,
   view = 'all',
+  requestId,
 }: {
-  view?: 'all' | 'types' | 'requests';
+  view?: 'all' | 'types' | 'request';
+  requestId?: string;
   role: string;
   actor: string;
   children?: ReactNode;
@@ -30,12 +31,6 @@ export default function RentalBoard({
   const data = useQuery({
     ...rentalBoardQuery(actor),
   });
-  const [search, setSearch] = useState('');
-  const [selectedRequestId, setSelectedRequestId] = useState<string | null>(null);
-  const requestDetail = useRef<HTMLElement>(null);
-  useEffect(() => {
-    if (selectedRequestId) requestDetail.current?.focus();
-  }, [selectedRequestId]);
   const catalog = office && (view === 'types' || (role === 'ADMIN' && view === 'all'));
   const [expanded, setExpanded] = useState<string | null>(null);
   const [notice, setNotice] = useState('');
@@ -174,16 +169,14 @@ export default function RentalBoard({
     };
   if (data.isPending)
     return (
-      <p role="status">
-        {view === 'requests' ? 'Đang tải yêu cầu thuê…' : 'Đang kiểm tra kho tủ…'}
-      </p>
+      <p role="status">{view === 'request' ? 'Đang tải yêu cầu thuê…' : 'Đang kiểm tra kho tủ…'}</p>
     );
 
   if (!data.data?.types)
     return (
       <div>
         <span role="alert">
-          {view === 'requests' ? 'Chưa tải được yêu cầu thuê.' : 'Chưa tải được kho tủ.'}
+          {view === 'request' ? 'Chưa tải được yêu cầu thuê.' : 'Chưa tải được kho tủ.'}
         </span>{' '}
         <button type="button" onClick={() => data.refetch()}>
           Thử lại
@@ -192,15 +185,16 @@ export default function RentalBoard({
     );
   const { types, units, requests, configured } = data.data;
   const waiting = requests.filter((r) => r.state === 'WAITING');
-  if (view === 'requests' && !waiting.length && !data.isError)
-    return notice ? <p role={save.isError ? 'alert' : 'status'}>{notice}</p> : null;
-
-  const matching = waiting.filter((r) =>
-    [r.shop, r.typeName, r.name, r.phone, r.address]
-      .join(' ')
-      .toLocaleLowerCase('vi')
-      .includes(search.trim().toLocaleLowerCase('vi')),
-  );
+  const matching =
+    view === 'types'
+      ? []
+      : view === 'request'
+        ? waiting.filter((r) => r.id === requestId)
+        : waiting;
+  if (view === 'request' && !matching.length && !data.isError)
+    return (
+      <p role={save.isError ? 'alert' : 'status'}>{notice || 'Yêu cầu này không còn chờ duyệt.'}</p>
+    );
   const planFields = (p?: Plan) => (
     <>
       <label>
@@ -242,21 +236,15 @@ export default function RentalBoard({
       className={catalog ? 'rent-board type-catalog' : 'rent-board'}
       data-view={view}
       aria-label={
-        view === 'requests'
-          ? 'Yêu cầu thuê kiosk'
-          : office
-            ? 'Kho và giá thuê'
-            : 'Chọn loại tủ thuê'
+        view === 'request' ? 'Yêu cầu thuê kiosk' : office ? 'Kho và giá thuê' : 'Chọn loại tủ thuê'
       }
     >
       <header>
-        {view === 'requests' ? (
-          <h3>Yêu cầu thuê chờ duyệt ({waiting.length})</h3>
-        ) : catalog ? (
+        {catalog ? (
           <h3>{types.length} loại tủ</h3>
-        ) : (
+        ) : view !== 'request' ? (
           <h2>{office ? 'Kho và giá thuê' : 'Thuê theo loại tủ'}</h2>
-        )}
+        ) : null}
         <button
           type="button"
           onClick={() => {
@@ -267,22 +255,8 @@ export default function RentalBoard({
           {catalog && <RefreshCw size={15} aria-hidden="true" />} Làm mới
         </button>
       </header>
-      {view === 'requests' && data.isError && (
+      {view === 'request' && data.isError && (
         <p role="alert">Chưa cập nhật được yêu cầu thuê. Vui lòng làm mới.</p>
-      )}
-      {view === 'requests' && (waiting.length > 1 || search) && (
-        <label className="request-search">
-          Tìm yêu cầu
-          <input
-            type="search"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Tên shop, địa chỉ, loại tủ hoặc số điện thoại"
-          />
-        </label>
-      )}
-      {view === 'requests' && waiting.length > 0 && !matching.length && (
-        <p role="status">Không có yêu cầu phù hợp.</p>
       )}
       {notice && <p role={save.isError ? 'alert' : 'status'}>{notice}</p>}
       {manage && view === 'all' && (
@@ -292,13 +266,13 @@ export default function RentalBoard({
         </p>
       )}
       <fieldset disabled={save.isPending || data.isFetching}>
-        {office && view !== 'requests' && !onCreate && (
+        {office && view !== 'request' && !onCreate && (
           <details>
             <summary>＋ Thêm loại tủ</summary>
             <form onSubmit={submit('type')}>{planFields()}</form>
           </details>
         )}
-        {manage && view !== 'requests' && types.length === 0 && (
+        {manage && view !== 'request' && types.length === 0 && (
           <p>Chưa có loại tủ. Bấm Tạo kiosk mới để khai báo loại và nhập kho.</p>
         )}
         {!office && requests[0]?.state === 'REJECTED' && (
@@ -307,47 +281,7 @@ export default function RentalBoard({
         {!office && requests[0]?.state === 'EXPIRED' && (
           <p>Đã hết thời gian giữ tủ. Bạn có thể đăng ký lại.</p>
         )}
-        {view === 'requests' && matching.length > 0 && (
-          <WorkspaceTable label="Danh sách yêu cầu thuê chờ duyệt">
-            <table className="rent-requests-table" aria-label="Yêu cầu thuê chờ duyệt">
-              <thead>
-                <tr>
-                  <th scope="col">Shop</th>
-                  <th scope="col">Loại tủ</th>
-                  <th scope="col">Thao tác</th>
-                </tr>
-              </thead>
-              <tbody>
-                {matching.map((r) => (
-                  <tr key={r.id}>
-                    <td>{r.shop || 'Chưa có tên shop'}</td>
-                    <td>{r.typeName}</td>
-                    <td>
-                      <button
-                        type="button"
-                        aria-expanded={selectedRequestId === r.id}
-                        aria-controls={
-                          selectedRequestId === r.id ? 'rental-request-detail' : undefined
-                        }
-                        onClick={() =>
-                          setSelectedRequestId(selectedRequestId === r.id ? null : r.id)
-                        }
-                      >
-                        {selectedRequestId === r.id ? 'Thu gọn' : 'Xem yêu cầu'}
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </WorkspaceTable>
-        )}
-        {(view === 'types'
-          ? []
-          : view === 'requests'
-            ? matching.filter((r) => r.id === selectedRequestId)
-            : matching
-        ).map((r) => {
+        {matching.map((r) => {
           const t = types.find((p) => p.id === r.typeId);
           const located =
             Boolean(r.address?.trim()) &&
@@ -362,14 +296,7 @@ export default function RentalBoard({
               : undefined;
 
           return (
-            <article
-              className="rent-request"
-              key={r.id}
-              id={view === 'requests' ? 'rental-request-detail' : undefined}
-              aria-label={view === 'requests' ? 'Chi tiết yêu cầu thuê' : undefined}
-              ref={view === 'requests' ? requestDetail : undefined}
-              tabIndex={view === 'requests' ? -1 : undefined}
-            >
+            <article className="rent-request" key={r.id}>
               <div className="rent-request-head">
                 <strong>{r.shop}</strong>
                 <span>{r.typeName}</span>
@@ -622,7 +549,7 @@ export default function RentalBoard({
             })}
           </div>
         )}
-        {!catalog && view !== 'requests' && (office || !waiting.length) && (
+        {!catalog && view !== 'request' && (office || !waiting.length) && (
           <div className="rent-plans">
             {types.map((p) => {
               const list = units.filter((k) => k.typeId === p.id);

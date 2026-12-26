@@ -237,8 +237,29 @@ for (const mapped of [true, false]) {
           return r.fulfill({
             json: { id: 'manager', name: 'Manager', role: 'OPERATIONS_MANAGER' },
           });
-        if (path === '/api/operations/kiosk-applications')
-          return r.fulfill({ json: { items: [], page: 1, hasMore: false } });
+        if (path === '/api/operations/kiosk-applications') {
+          const params = new URL(r.request().url()).searchParams;
+          const requests = [
+            { id: 'request-1', status: 'WAITING', shopName: 'Hoa An' },
+            { id: 'request-2', status: 'CANCELLED', shopName: 'Hoa Bình' },
+          ].map((item) => ({
+            ...item,
+            address: 'Địa chỉ mong muốn',
+            typeName: 'Tủ 4 ô',
+            phone: '0901234567',
+            createdAt: '2026-12-18T04:30:00Z',
+          }));
+          return r.fulfill({
+            json: {
+              items: [],
+              page: 1,
+              hasMore: false,
+              rentalRequests: requests.filter(
+                (item) => !params.has('status') || item.status === params.get('status'),
+              ),
+            },
+          });
+        }
         if (path === '/api/kiosk-rentals') {
           if (r.request().method() === 'POST') {
             body = r.request().postDataJSON();
@@ -277,12 +298,20 @@ for (const mapped of [true, false]) {
         return r.fulfill({ json: [] });
       });
       await page.goto('/operations/installations');
-      await page.getByRole('button', { name: 'Xem yêu cầu thuê' }).click();
-      const board = page.getByRole('region', { name: 'Yêu cầu thuê kiosk', exact: true });
-      await board
-        .getByRole('table', { name: 'Yêu cầu thuê chờ duyệt' })
+      const table = page.getByRole('table', { name: 'Danh sách hồ sơ thuê kiosk' });
+      await expect(table.getByRole('row', { name: /Hoa Bình.*Đã hủy/ })).toBeVisible();
+      const statusFilter = page.getByRole('combobox', { name: 'Trạng thái' });
+      await statusFilter.click();
+      await page.getByRole('option', { name: 'Đã hủy', exact: true }).click();
+      await expect(table.getByRole('row', { name: /Hoa Bình.*Đã hủy/ })).toBeVisible();
+      await expect(table.getByRole('row', { name: /Hoa An/ })).toHaveCount(0);
+      await statusFilter.click();
+      await page.getByRole('option', { name: 'Tất cả trạng thái', exact: true }).click();
+      await table
+        .getByRole('row', { name: /Hoa An.*Yêu cầu thuê chờ duyệt/ })
         .getByRole('button', { name: 'Xem yêu cầu' })
         .click();
+      const board = page.getByRole('dialog', { name: 'Yêu cầu thuê kiosk', exact: true });
       await board.getByText('Duyệt và cấp tủ', { exact: true }).click();
       await board.getByLabel('Tủ trong kho').selectOption('unit-1');
       const approve = board.getByRole('button', { name: 'Duyệt · 1.200.000 đ / năm' });

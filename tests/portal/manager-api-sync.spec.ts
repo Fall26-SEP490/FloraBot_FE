@@ -108,9 +108,10 @@ test('Manager sees assigned stock after a reload, no ESP32 actions for other man
     .getByRole('navigation', { name: 'Chọn việc cần xử lý' })
     .getByRole('link', { name: /Yêu cầu thuê chờ duyệt/ })
     .click();
-  await expect(page.getByRole('region', { name: 'Yêu cầu thuê kiosk', exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'Về danh sách hồ sơ' }).click();
-  await expect(page).toHaveURL(/operations\/installations/);
+  await expect(page).toHaveURL(/operations\/installations\?status=WAITING$/);
+  await expect(page.getByRole('combobox', { name: 'Trạng thái' })).toContainText(
+    'Yêu cầu thuê chờ duyệt',
+  );
   await expect(page.getByText('Hàng đợi hồ sơ')).toHaveCount(0);
   await page.goto('/operations/kiosks');
   await expect(page.getByRole('button', { name: /^Yêu cầu thuê/ })).toHaveCount(0);
@@ -130,9 +131,9 @@ test('Old rental request links open the installation queue', async ({ page }) =>
   await setupManagerUsability(page);
   await page.goto('/operations/kiosks?view=requests');
   await expect(page).toHaveURL(/\/operations\/installations\?view=requests$/);
-  await expect(page.getByRole('region', { name: 'Yêu cầu thuê kiosk', exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'Về danh sách hồ sơ' }).click();
-  await expect(page.getByRole('button', { name: 'Xem yêu cầu thuê' })).toBeVisible();
+  await expect(page.getByRole('combobox', { name: 'Trạng thái' })).toContainText(
+    'Yêu cầu thuê chờ duyệt',
+  );
 });
 
 test('Manager can use the navigation on a tablet with the keyboard', async ({ page }) => {

@@ -657,6 +657,20 @@
   border: 0;
   box-shadow: none;
 }
+.installation-request-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  gap: 16px;
+  margin: 0;
+}
+.installation-request-summary dt {
+  font-size: 0.86rem;
+  color: #52665b;
+}
+.installation-request-summary dd {
+  margin: 4px 0 0;
+  overflow-wrap: anywhere;
+}
 @media (max-width: 640px) {
   .workspace-portal-root
     .installation-register-table

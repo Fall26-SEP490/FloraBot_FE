@@ -4,10 +4,14 @@ import IconActionButton from '@/shared/components/IconActionButton';
 import Select from '@/shared/components/Select';
 import { rentalAllocation } from '../../kiosk-pricing/ApplicationRentalSummary';
 import { Button, CircleAlert, ClipboardList, Eye, RefreshCw } from '@florabot/ui';
-import type { KioskApplicationPage, KioskApplicationResponse } from '../installations.types';
+import type {
+  KioskApplicationPage,
+  KioskApplicationResponse,
+  RentalRequestListItem,
+} from '../installations.types';
 import { managerApplicationAction } from '../operations-presentation';
 import WorkspaceTable from '../../portal/components/WorkspaceTable';
-import { KIOSK_STATUS_LABELS } from '../installations.constants';
+import { KIOSK_STATUS_LABELS, WAITING_RENTAL_REQUEST_LABEL } from '../installations.constants';
 import { shopPackageName } from '../../account-management/shop-package';
 
 interface InstallationListItemProps {
@@ -73,7 +77,6 @@ function InstallationListItem({
 }
 
 interface InstallationListProps {
-  pendingRequests?: React.ReactNode;
   isManager: boolean;
   statusFilter: string;
   onStatusFilterChange: (status: string) => void;
@@ -84,12 +87,13 @@ interface InstallationListProps {
   isError: boolean;
   isFetching: boolean;
   selectedAppId?: string | null;
+  selectedRequestId?: string;
   onSelectApp: (appId: string | null, triggerButton: HTMLButtonElement) => void;
+  onSelectRequest: (item: RentalRequestListItem, triggerButton: HTMLButtonElement) => void;
   onRefresh: () => void;
 }
 
 export function InstallationList({
-  pendingRequests,
   isManager,
   statusFilter,
   onStatusFilterChange,
@@ -100,9 +104,23 @@ export function InstallationList({
   isError,
   isFetching,
   selectedAppId,
+  selectedRequestId,
   onSelectApp,
+  onSelectRequest,
   onRefresh,
 }: InstallationListProps) {
+  const rentalRequests = isManager ? (applicationsPage?.rentalRequests ?? []) : [];
+  const rows = recentFirst(
+    [
+      ...(applicationsPage?.items ?? []).map((item) => ({ kind: 'application' as const, item })),
+      ...rentalRequests.map((item) => ({ kind: 'request' as const, item })),
+    ],
+    (row) => row.item.createdAt,
+  );
+  const orderedRows = [
+    ...rows.filter((row) => row.kind === 'request' && row.item.status === 'WAITING'),
+    ...rows.filter((row) => row.kind !== 'request' || row.item.status !== 'WAITING'),
+  ];
   return (
     <section
       className={`operations-queue-section ${styles.panel}`}
@@ -129,6 +147,7 @@ export function InstallationList({
               onChange={(e) => onStatusFilterChange(e.target.value)}
             >
               <option value="ALL">Tất cả trạng thái</option>
+              {isManager && <option value="WAITING">{WAITING_RENTAL_REQUEST_LABEL}</option>}
               {Object.entries(KIOSK_STATUS_LABELS).map(([status, label]) => (
                 <option key={status} value={status}>
                   {label}
@@ -147,8 +166,6 @@ export function InstallationList({
           )}
         </div>
       </div>
-
-      {pendingRequests && <div className={styles.pendingRequests}>{pendingRequests}</div>}
 
       {isLoading && (
         <p role="status" className="kiosk-status-loading">
@@ -179,7 +196,7 @@ export function InstallationList({
                 </tr>
               </thead>
               <tbody>
-                {applicationsPage.items.length === 0 ? (
+                {orderedRows.length === 0 ? (
                   <tr>
                     <td colSpan={6} className="table-empty-cell">
                       <div className="operations-empty">
@@ -189,20 +206,29 @@ export function InstallationList({
                     </td>
                   </tr>
                 ) : (
-                  recentFirst(applicationsPage.items, (item) => item.createdAt).map((item) => (
-                    <InstallationListItem
-                      key={item.id}
-                      item={item}
-                      isManager={isManager}
-                      isSelected={selectedAppId === item.id}
-                      onSelect={(event) => {
-                        onSelectApp(
-                          selectedAppId === item.id ? null : item.id,
-                          event.currentTarget,
-                        );
-                      }}
-                    />
-                  ))
+                  orderedRows.map((row) =>
+                    row.kind === 'request' ? (
+                      <RentalRequestRow
+                        key={row.item.id}
+                        item={row.item}
+                        isSelected={selectedRequestId === row.item.id}
+                        onSelect={(event) => onSelectRequest(row.item, event.currentTarget)}
+                      />
+                    ) : (
+                      <InstallationListItem
+                        key={row.item.id}
+                        item={row.item}
+                        isManager={isManager}
+                        isSelected={selectedAppId === row.item.id}
+                        onSelect={(event) => {
+                          onSelectApp(
+                            selectedAppId === row.item.id ? null : row.item.id,
+                            event.currentTarget,
+                          );
+                        }}
+                      />
+                    ),
+                  )
                 )}
               </tbody>
             </table>
@@ -229,5 +255,41 @@ export function InstallationList({
         </div>
       )}
     </section>
+  );
+}
+
+function RentalRequestRow({
+  item,
+  isSelected,
+  onSelect,
+}: Omit<InstallationListItemProps, 'item' | 'isManager'> & { item: RentalRequestListItem }) {
+  const waiting = item.status === 'WAITING';
+  return (
+    <tr className={isSelected ? 'is-selected-row' : waiting ? styles.waitingRow : undefined}>
+      <td data-label="Shop & liên hệ">
+        <strong>{item.shopName || 'Chưa có tên shop'}</strong>
+        <span className="table-secondary">{item.phone}</span>
+      </td>
+      <td data-label="Kiosk / Kỹ thuật viên">
+        <span className="table-secondary">Chưa cấp tủ</span>
+      </td>
+      <td data-label="Gói thuê">{item.typeName}</td>
+      <td data-label="Ngày tiếp nhận">
+        <time dateTime={item.createdAt}>
+          {new Date(item.createdAt).toLocaleDateString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })}
+        </time>
+      </td>
+      <td data-label="Trạng thái">
+        <span className="table-badge" data-state={item.status}>
+          {waiting ? WAITING_RENTAL_REQUEST_LABEL : KIOSK_STATUS_LABELS[item.status] || item.status}
+        </span>
+      </td>
+      <td data-label="Thao tác">
+        <Button variant={waiting ? 'default' : 'outline'} onClick={onSelect} aria-haspopup="dialog">
+          <Eye size={16} aria-hidden="true" />
+          <span>{waiting ? 'Xem yêu cầu' : 'Chi tiết'}</span>
+        </Button>
+      </td>
+    </tr>
   );
 }

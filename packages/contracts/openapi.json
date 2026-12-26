@@ -11086,6 +11086,7 @@
         "tags": [
           "KioskOnboarding"
         ],
+        "description": "Operations Managers can pass includeRentalRequests=true to page through installation applications and unlinked WAITING, CANCELLED or REJECTED rental requests together.",
         "parameters": [
           {
             "name": "status",
@@ -11116,6 +11117,13 @@
                 "string"
               ],
               "format": "int32"
+            }
+          },
+          {
+            "name": "includeRentalRequests",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
             }
           }
         ],
@@ -23712,6 +23720,15 @@
           },
           "hasMore": {
             "type": "boolean"
+          },
+          "rentalRequests": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/RentalRequestListItem"
+            }
           }
         },
         "additionalProperties": false
@@ -27889,6 +27906,54 @@
               "type": "string",
               "format": "uuid"
             }
+          }
+        },
+        "additionalProperties": false
+      },
+      "RentalRequestListItem": {
+        "required": [
+          "id",
+          "status",
+          "createdAt",
+          "shopName",
+          "phone",
+          "typeName",
+          "address",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "shopName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "phone": {
+            "type": "string"
+          },
+          "typeName": {
+            "type": "string"
+          },
+          "address": {
+            "type": "string"
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         },
         "additionalProperties": false

@@ -1,5 +1,7 @@
 import type { KioskApplicationStatus } from './installations.types';
 
+export const WAITING_RENTAL_REQUEST_LABEL = 'Yêu cầu thuê chờ duyệt';
+
 export const KIOSK_STATUS_LABELS: Record<string, string> = {
   AWAITING_PAYMENT: 'Chờ thanh toán phí thuê',
   PAID_REVIEW: 'Đã thanh toán - Chờ xác nhận liên hệ',

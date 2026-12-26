@@ -25,22 +25,12 @@
   font-size: 18px;
   line-height: 1.4;
 }
-.pendingRequests {
-  min-width: 0;
-  padding: 0 18px;
+.table .waitingRow {
+  background: #f6faf5;
 }
-.pendingRequests > :global(.rent-board) {
-  background: #f5f9f5;
-}
-.pendingRequests :global(.rent-board) > header {
-  margin-bottom: 12px;
-}
-.pendingRequests :global(.rent-board) > header h3 {
-  margin: 0;
-}
-.pendingRequests :global(.rent-request-head) {
-  flex-wrap: wrap;
-  white-space: normal;
+.table :global(.table-badge)[data-state='WAITING'] {
+  background: #fff2d7;
+  color: #684504;
 }
 .heading p {
   margin: 6px 0 0;

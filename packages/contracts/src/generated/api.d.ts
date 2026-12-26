@@ -11157,12 +11157,14 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description Operations Managers can pass includeRentalRequests=true to page through installation applications and unlinked WAITING, CANCELLED or REJECTED rental requests together. */
         get: {
             parameters: {
                 query?: {
                     status?: string;
                     page?: number | string;
                     limit?: number | string;
+                    includeRentalRequests?: boolean;
                 };
                 header?: never;
                 path?: never;
@@ -19585,6 +19587,7 @@ export interface components {
             /** Format: int32 */
             page: number | string;
             hasMore: boolean;
+            rentalRequests?: null | components["schemas"]["RentalRequestListItem"][];
         };
         KioskApplicationResponse: {
             /** Format: uuid */
@@ -20641,6 +20644,18 @@ export interface components {
             /** Format: uuid */
             id: string;
             ids?: null | string[];
+        };
+        RentalRequestListItem: {
+            /** Format: uuid */
+            id: string;
+            status: string;
+            /** Format: date-time */
+            createdAt: string;
+            shopName: null | string;
+            phone: string;
+            typeName: string;
+            address: string;
+            reason: null | string;
         };
         ReorderProductPhotosRequest: {
             photoIds: string[];
