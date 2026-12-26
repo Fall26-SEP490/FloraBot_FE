@@ -167,7 +167,25 @@ function OrderActions({
     const timer = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(timer);
   }, []);
-  const [action, setAction] = useState<'quote' | 'fulfill' | 'cancel' | 'accept' | null>(null);
+  const canQuote =
+    mode === 'seller' &&
+    row.state === 'REQUESTED' &&
+    !row.orderStatus &&
+    !requestPickupElapsed(row, now);
+  const canCancel =
+    mode !== 'admin' &&
+    !isStorePickup(row.state) &&
+    (!row.orderStatus
+      ? row.state === 'REQUESTED' || (mode === 'member' && row.state === 'QUOTED')
+      : row.orderStatus === 'AWAITING_PAYMENT' ||
+        (mode === 'seller' && row.orderStatus === 'PAID'));
+  const [selectedAction, setAction] = useState<'quote' | 'fulfill' | 'cancel' | 'accept' | null>(
+    null,
+  );
+  const action =
+    (selectedAction === 'quote' && !canQuote) || (selectedAction === 'cancel' && !canCancel)
+      ? null
+      : selectedAction;
   const actionHeading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     if (mode === 'member' && action) actionHeading.current?.focus();
@@ -490,9 +508,7 @@ function OrderActions({
           kind === 'quote'
             ? reject
               ? 'Đã từ chối yêu cầu.'
-              : row.state === 'QUOTED'
-                ? 'Đã cập nhật báo giá.'
-                : 'Đã gửi báo giá.'
+              : 'Đã gửi báo giá.'
             : 'Đã cập nhật yêu cầu.',
         );
       }
@@ -554,13 +570,6 @@ function OrderActions({
       if (kind === 'payment-link') setLoadingPayment(false);
     }
   }
-  const canCancel =
-    mode !== 'admin' &&
-    !isStorePickup(row.state) &&
-    (!row.orderStatus
-      ? ['REQUESTED', 'QUOTED'].includes(row.state)
-      : row.orderStatus === 'AWAITING_PAYMENT' ||
-        (mode !== 'member' && row.orderStatus === 'PAID'));
   function openCancellation() {
     setAction('cancel');
     setConfirm(false);
@@ -836,40 +845,31 @@ function OrderActions({
                 </ReceiptContextLink>
               </Button>
             )}
-          {mode === 'seller' &&
-            !requestPickupElapsed(row, now) &&
-            ['REQUESTED', 'QUOTED'].includes(row.state) && (
-              <Button
-                variant={sellerWaitingForQuote ? 'outline' : 'default'}
-                disabled={busy || uncertain}
-                onClick={() => {
-                  const savedPrice = row.quotedFlowerPrice ?? row.quotedPrice;
-                  setPriceDraft(savedPrice == null ? null : String(savedPrice));
-                  setNote(row.quoteNote ?? '');
-                  setReject(false);
-                  setPickup(vietnamDateTime(row.pickupAt));
-                  setQuoteQuantities(
-                    Object.fromEntries(
-                      requestedAccessories.map(({ accessoryId, quantity }) => [
-                        accessoryId,
-                        Number(
-                          row.state === 'QUOTED'
-                            ? (row.quotedAccessories?.find(
-                                (item) => item.accessoryId === accessoryId,
-                              )?.quantity ?? 0)
-                            : quantity,
-                        ),
-                      ]),
-                    ),
-                  );
-                  setQuantityDrafts({});
-                  setAction('quote');
-                  setConfirm(false);
-                }}
-              >
-                {sellerWaitingForQuote ? 'Chỉnh sửa báo giá' : 'Báo giá hoặc từ chối'}
-              </Button>
-            )}
+          {canQuote && (
+            <Button
+              disabled={busy || uncertain}
+              onClick={() => {
+                const savedPrice = row.quotedFlowerPrice ?? row.quotedPrice;
+                setPriceDraft(savedPrice == null ? null : String(savedPrice));
+                setNote(row.quoteNote ?? '');
+                setReject(false);
+                setPickup(vietnamDateTime(row.pickupAt));
+                setQuoteQuantities(
+                  Object.fromEntries(
+                    requestedAccessories.map(({ accessoryId, quantity }) => [
+                      accessoryId,
+                      Number(quantity),
+                    ]),
+                  ),
+                );
+                setQuantityDrafts({});
+                setAction('quote');
+                setConfirm(false);
+              }}
+            >
+              Báo giá hoặc từ chối
+            </Button>
+          )}
           {mode === 'seller' &&
             row.kind === 'CUSTOM' &&
             row.orderStatus === 'PAID' &&
@@ -1541,9 +1541,7 @@ function OrderActions({
                         : action === 'accept' && mode === 'member'
                           ? 'Đồng ý báo giá'
                           : action === 'quote'
-                            ? sellerWaitingForQuote
-                              ? 'Cập nhật báo giá'
-                              : 'Gửi báo giá'
+                            ? 'Gửi báo giá'
                             : 'Xác nhận gửi'}
               </Button>
             )}

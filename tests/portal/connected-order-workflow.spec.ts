@@ -472,8 +472,8 @@ test('Customer request with accessories → seller quote → customer payment �
     page.getByRole('region', { name: 'Chi tiết báo giá' }).getByText('400.000 đ', { exact: true }),
   ).toBeVisible();
   await expect(page.getByRole('button', { name: 'Báo giá hoặc từ chối' })).toHaveCount(0);
-  await page.getByRole('button', { name: 'Chỉnh sửa báo giá' }).click();
-  await expect(page.getByRole('button', { name: 'Cập nhật báo giá', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Chỉnh sửa báo giá' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Hủy yêu cầu', exact: true })).toHaveCount(0);
   role = 'CUSTOMER';
   await page.goto('/tai-khoan#web-orders');
   await page.locator('details[id^="preorder-"] > summary').click();

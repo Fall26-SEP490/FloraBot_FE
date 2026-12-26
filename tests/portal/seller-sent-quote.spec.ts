@@ -6,7 +6,7 @@ for (const [width, accessories] of [
   [390, false],
   [1440, true],
 ] as const) {
-  test(`seller sent quote stays compact and preserves actions at ${width} with accessories ${accessories}`, async ({
+  test(`seller sent quote keeps chat and hides editing and cancellation at ${width} with accessories ${accessories}`, async ({
     page,
   }, testInfo) => {
     test.setTimeout(60_000);
@@ -46,7 +46,7 @@ for (const [width, accessories] of [
     await expect(
       drawer.getByText('Chỉ chuẩn bị hoa sau khi khách thanh toán.', { exact: true }),
     ).toBeVisible();
-    await expect(drawer.getByText('Ghi chú cho khách', { exact: true })).toBeVisible();
+    await expect(drawer.getByText('Ghi chú của shop', { exact: true })).toBeVisible();
     const total = drawer.getByRole('region', { name: 'Chi tiết báo giá', exact: true });
     await expect(total.getByText('Tổng báo giá', { exact: true })).toBeVisible();
     if (accessories) {
@@ -58,21 +58,13 @@ for (const [width, accessories] of [
     }
     const edit = drawer.getByRole('button', { name: 'Chỉnh sửa báo giá', exact: true });
     const cancel = drawer.getByRole('button', { name: 'Hủy yêu cầu', exact: true });
-    await expect(edit).toBeEnabled();
-    await expect(cancel).toBeEnabled();
+    await expect(edit).toHaveCount(0);
+    await expect(cancel).toHaveCount(0);
+    await expect(drawer.getByRole('button', { name: 'Nhắn khách', exact: true })).toBeEnabled();
     expect(await drawer.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(
       true,
     );
     await page.screenshot({ path: testInfo.outputPath(`sent-quote-${width}-${accessories}.png`) });
-    if (!accessories) {
-      await edit.click();
-      await expect(drawer.getByLabel('Giá bó hoa (đồng)', { exact: true })).toHaveValue('10000');
-      await expect(drawer.getByLabel('Ghi chú cho khách', { exact: true })).toHaveValue(
-        quoted.quoteNote,
-      );
-      await drawer.locator('form').getByRole('button', { name: 'Đóng', exact: true }).click();
-      await expect(edit).toBeVisible();
-    }
     expect(model.writes).toEqual([]);
   });
 }
