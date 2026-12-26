@@ -34,6 +34,7 @@ const inventoryTabs = [
   ['rented', 'Đang cho thuê'],
   ['reserved', 'Đã giữ'],
   ['repair', 'Kiểm tra / sửa'],
+  ['other', 'Lưu trữ / khác'],
   ['new', 'Vừa nhập'],
 ] as const;
 
@@ -164,6 +165,7 @@ export default function OperationsKioskInventory({ session }: { session: Session
     rented: pool.filter((k) => inventorySection(k) === 'rented'),
     reserved: pool.filter((k) => inventorySection(k) === 'reserved'),
     repair: pool.filter((k) => inventorySection(k) === 'repair'),
+    other: pool.filter((k) => inventorySection(k) === 'other'),
     new: pool.filter((k) => createdIds.includes(k.id)),
   };
   const matches = sections[scope].filter(
@@ -200,16 +202,35 @@ export default function OperationsKioskInventory({ session }: { session: Session
             {inventoryNotice}
           </p>
         )}
-        <div className="inventory-toolbar">
-          <Button variant="outline" onClick={() => setTypesOpen(true)}>
-            Loại tủ và giá thuê
-          </Button>
-          <Button onClick={() => setCreateTypeId('')}>Nhập tủ vào kho</Button>
-          <IconActionButton
-            action="reload"
-            label="Làm mới danh sách tủ"
-            onClick={() => void refreshInventory()}
-          />
+        <div className="inventory-head">
+          <div className="inventory-scope" role="group" aria-label="Phạm vi danh sách tủ">
+            {inventoryTabs.map(([key, label]) =>
+              key === 'new' && !createdIds.length ? null : (
+                <button
+                  type="button"
+                  key={key}
+                  aria-pressed={scope === key}
+                  onClick={() => changeScope(key)}
+                >
+                  {label}
+                  {kiosksQuery.isSuccess && !rentalQuery.isPending && (
+                    <span className="inventory-scope-count"> ({sections[key].length})</span>
+                  )}
+                </button>
+              ),
+            )}
+          </div>
+          <div className="inventory-toolbar">
+            <Button variant="outline" onClick={() => setTypesOpen(true)}>
+              Loại tủ và giá thuê
+            </Button>
+            <Button onClick={() => setCreateTypeId('')}>Nhập tủ vào kho</Button>
+            <IconActionButton
+              action="reload"
+              label="Làm mới danh sách tủ"
+              onClick={() => void refreshInventory()}
+            />
+          </div>
         </div>
         <div className="inventory-filters" data-scope={scope}>
           <div className="kiosk-form-field">
@@ -280,23 +301,6 @@ export default function OperationsKioskInventory({ session }: { session: Session
             Chỉ xem tủ tôi quản lý
             {rentalQuery.isSuccess && kiosksQuery.isSuccess ? ' (' + mine.length + ')' : ''}
           </label>
-        </div>
-        <div className="inventory-scope" role="group" aria-label="Phạm vi danh sách tủ">
-          {inventoryTabs.map(([key, label]) =>
-            key === 'new' && !createdIds.length ? null : (
-              <button
-                type="button"
-                key={key}
-                aria-pressed={scope === key}
-                onClick={() => changeScope(key)}
-              >
-                {label}
-                {kiosksQuery.isSuccess && !rentalQuery.isPending && (
-                  <span> ({sections[key].length})</span>
-                )}
-              </button>
-            ),
-          )}
         </div>
         {groupKey && (
           <div className="inventory-group-heading">
@@ -442,7 +446,7 @@ export default function OperationsKioskInventory({ session }: { session: Session
                           data-state={
                             kiosk.rentalStatus === 'RENTED'
                               ? 'ACTIVE'
-                              : kiosk.rentalStatus === 'RESERVED'
+                              : ['RESERVED', 'INSPECTION', 'REPAIR'].includes(kiosk.rentalStatus)
                                 ? 'PENDING'
                                 : undefined
                           }
@@ -463,6 +467,7 @@ export default function OperationsKioskInventory({ session }: { session: Session
                       <td
                         data-label="Shop đang thuê"
                         className="inventory-tenant"
+                        data-empty={!kiosk.shopName?.trim() || undefined}
                         title={kiosk.shopName?.trim() || undefined}
                       >
                         {kiosk.shopName?.trim() || '—'}
@@ -520,7 +525,7 @@ export default function OperationsKioskInventory({ session }: { session: Session
                               Kho
                             </Button>
                           )}
-                        {!kiosk.rentalTypeId && (
+                        {!kiosk.rentalTypeId && kiosk.rentalStatus !== 'ARCHIVED' && (
                           <>
                             <Button
                               variant="outline"

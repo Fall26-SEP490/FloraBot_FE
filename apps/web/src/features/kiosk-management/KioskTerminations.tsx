@@ -627,22 +627,6 @@ function ManagerTerminationCard({
         </>
       )}
       <div id={`termination-body-${item.id}`} hidden={!expanded}>
-        {inDialog && (
-          <div className="termination-card-head">
-            <div>
-              <strong>{item.kioskName || item.kioskCode}</strong>
-              <p className="termination-meta-time">
-                Yêu cầu ngày{' '}
-                {new Date(item.requestedAt).toLocaleDateString('vi-VN', {
-                  timeZone: 'Asia/Ho_Chi_Minh',
-                })}
-              </p>
-            </div>
-            <span className="termination-status-pill" data-status={managerTerminationStatus(item)}>
-              {statusLabel[managerTerminationStatus(item)] || item.status}
-            </span>
-          </div>
-        )}
         {item.status !== 'REJECTED' && item.status !== 'CANCELLED' && (
           <ol className="termination-stepper" aria-label="Tiến trình chấm dứt thuê">
             <li className="termination-step" data-state={step1State}>
@@ -675,6 +659,19 @@ function ManagerTerminationCard({
         )}
 
         <div className="termination-info-box">
+          {inDialog && (
+            <p>
+              <strong>Kiosk:</strong> {item.kioskName || item.kioskCode}
+            </p>
+          )}
+          {inDialog && (
+            <p>
+              <strong>Ngày yêu cầu:</strong>{' '}
+              {new Date(item.requestedAt).toLocaleDateString('vi-VN', {
+                timeZone: 'Asia/Ho_Chi_Minh',
+              })}
+            </p>
+          )}
           <p>
             <strong>{handover.inventoryRequired ? 'Lý do thu hồi:' : 'Lý do của shop:'}</strong>{' '}
             {item.reason || 'Chưa có thông tin'}
@@ -684,14 +681,15 @@ function ManagerTerminationCard({
               <strong>Kết quả xem xét:</strong> {item.reviewReason}
             </p>
           )}
-          {(item.lifecycleStatus || item.removalTaskStatus) && (
-            <p>
-              <strong>Trạng thái chi tiết:</strong>{' '}
-              {lifecycleLabel[item.lifecycleStatus || ''] ||
-                statusLabel[managerTerminationStatus(item)] ||
-                item.status}
-            </p>
-          )}
+          {(!inDialog || item.status !== 'REQUESTED') &&
+            (item.lifecycleStatus || item.removalTaskStatus) && (
+              <p>
+                <strong>Trạng thái chi tiết:</strong>{' '}
+                {lifecycleLabel[item.lifecycleStatus || ''] ||
+                  statusLabel[managerTerminationStatus(item)] ||
+                  item.status}
+              </p>
+            )}
         </div>
 
         {item.status === 'REQUESTED' && (
@@ -699,7 +697,7 @@ function ManagerTerminationCard({
             className="business-form termination-action-panel"
             onSubmit={(event) => event.preventDefault()}
           >
-            <h4>Xem xét yêu cầu chấm dứt</h4>
+            <h3>Xem xét yêu cầu chấm dứt</h3>
             <label htmlFor={`term-review-${item.id}`}>Lý do xem xét (10–2.000 ký tự)</label>
             <textarea
               id={`term-review-${item.id}`}
@@ -736,7 +734,7 @@ function ManagerTerminationCard({
               }
             }}
           >
-            <h4>Phân công kỹ thuật viên tháo dỡ</h4>
+            <h3>Phân công kỹ thuật viên tháo dỡ</h3>
 
             <label htmlFor={`term-assignee-${item.id}`}>Kỹ thuật viên phụ trách</label>
             <Select
@@ -791,7 +789,7 @@ function ManagerTerminationCard({
           <div className="business-form termination-action-panel">
             {handover.inventoryRequired && (
               <>
-                <h4>Xác nhận hoàn tất bàn giao</h4>
+                <h3>Xác nhận hoàn tất bàn giao</h3>
                 <p>
                   Thu hồi quá hạn. Đối chiếu báo cáo kỹ thuật với hàng thực tế tại tủ. Ghi rõ số
                   lượng hoa, phụ kiện đã thu hồi và đính kèm ảnh kiểm kê.
@@ -1116,6 +1114,17 @@ export function OperationsTerminations() {
           }
           placement="right"
           className="termination-record-dialog"
+          headerActions={records.data?.items
+            .filter((item) => item.id === expandedId)
+            .map((item) => (
+              <span
+                key={item.id}
+                className="termination-status-pill"
+                data-status={managerTerminationStatus(item)}
+              >
+                {statusLabel[managerTerminationStatus(item)] || item.status}
+              </span>
+            ))}
         >
           {records.data?.items
             .filter((item) => item.id === expandedId)

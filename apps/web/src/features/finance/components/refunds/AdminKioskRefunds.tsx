@@ -16,6 +16,7 @@ import {
   EyeOff,
   FileText,
 } from '@florabot/ui';
+import { Modal } from '@/shared/components/Modal';
 import { ApiError, queryClient, request, type Session } from '@/shared/lib/api';
 import type {
   AdminKioskRefundSummary,
@@ -30,6 +31,13 @@ interface AdminKioskRefundsProps {
   session: Session;
 }
 
+const REFUND_STAGE_LABELS = {
+  REFUNDED: 'Đã hoàn tiền',
+  APPROVED: 'Chờ chuyển khoản',
+  MISSING_DESTINATION: 'Chờ bổ sung thông tin',
+  REFUND_PENDING: 'Chờ duyệt',
+};
+
 function RefundDetailCard({
   refund: selectedRefund,
   onInvalidate,
@@ -41,10 +49,6 @@ function RefundDetailCard({
   onCompleted: (message: string) => void;
   onClose: () => void;
 }) {
-  const heading = useRef<HTMLHeadingElement>(null);
-  useEffect(() => {
-    heading.current?.focus();
-  }, []);
   const [transferRef, setTransferRef] = useState('');
   const [evidenceReference, setEvidenceReference] = useState('');
   const [proofFile, setProofFile] = useState<File | null>(null);
@@ -226,349 +230,316 @@ function RefundDetailCard({
   const busy = approveMutation.isPending || confirmMutation.isPending || uploadingProof;
   const formattedAmount = `${Number(selectedRefund.amount).toLocaleString('vi-VN')} đ`;
 
+  const stage =
+    selectedRefund.status === 'REFUNDED'
+      ? 'REFUNDED'
+      : isApproved
+        ? 'APPROVED'
+        : missingDestination
+          ? 'MISSING_DESTINATION'
+          : 'REFUND_PENDING';
+
   return (
-    <section className="akr-workspace" aria-labelledby="refund-action-heading">
-      {/* Workspace Header */}
-      <div className="akr-ws-header">
-        <div className="akr-ws-title-col">
-          <div className="akr-ws-title-row">
-            <h2 id="refund-action-heading" tabIndex={-1} ref={heading}>
-              Xử lý hoàn tiền: {selectedRefund.shopName}
-            </h2>
-            <span
-              className="kiosk-status-pill"
-              data-status={
-                selectedRefund.status === 'REFUNDED'
-                  ? 'REFUNDED'
-                  : isApproved
-                    ? 'APPROVED'
-                    : missingDestination
-                      ? 'MISSING_DESTINATION'
-                      : 'REFUND_PENDING'
-              }
-            >
-              {selectedRefund.status === 'REFUNDED'
-                ? 'Đã hoàn tiền'
-                : isApproved
-                  ? 'Đã duyệt · Chờ chi'
-                  : missingDestination
-                    ? 'Chờ bổ sung thông tin'
-                    : 'Chờ duyệt'}
-            </span>
+    <Modal
+      open
+      placement="right"
+      size="lg"
+      className="kiosk-refund-dialog"
+      title={`Hoàn phí · ${selectedRefund.shopName}`}
+      closeDisabled={busy}
+      onClose={onClose}
+      headerActions={
+        <span className="kiosk-status-pill" data-status={stage}>
+          {REFUND_STAGE_LABELS[stage]}
+        </span>
+      }
+    >
+      <div className="akr-panel">
+        <dl className="akr-facts">
+          <div>
+            <dt>Số tiền hoàn</dt>
+            <dd>{formattedAmount}</dd>
           </div>
-          <p className="akr-ws-subtitle">Lý do hủy: {selectedRefund.refundReason || '—'}</p>
-        </div>
-
-        <div className="akr-ws-header-right">
-          <div className="akr-amount-chip">
-            <span className="akr-amount-chip-label">Số tiền hoàn</span>
-            <strong className="akr-amount-chip-value">{formattedAmount}</strong>
+          <div>
+            <dt>Ngày yêu cầu</dt>
+            <dd>{new Date(selectedRefund.createdAt).toLocaleDateString('vi-VN')}</dd>
           </div>
-          <button type="button" className="akr-close-link" disabled={busy} onClick={onClose}>
-            Thu gọn
-          </button>
-        </div>
-      </div>
+          <div data-wide>
+            <dt>Lý do</dt>
+            <dd>{selectedRefund.refundReason || '—'}</dd>
+          </div>
+        </dl>
 
-      {actionSuccess && (
-        <div role="status" className="status-notice notice-success akr-banner">
-          <Check size={16} aria-hidden="true" />
-          <span>{actionSuccess}</span>
-        </div>
-      )}
+        {actionSuccess && (
+          <div role="status" className="status-notice notice-success akr-banner">
+            <Check size={16} aria-hidden="true" />
+            <span>{actionSuccess}</span>
+          </div>
+        )}
 
-      {actionError && (
-        <div role="alert" className="kiosk-field-error-banner akr-banner">
-          <CircleAlert size={16} aria-hidden="true" />
-          <span>{actionError}</span>
-          {uncertain && (
-            <Button
-              variant="outline"
-              onClick={() => {
-                onClose();
-                onInvalidate();
-              }}
-            >
-              Kiểm tra lại danh sách
-            </Button>
-          )}
-        </div>
-      )}
-
-      {/* Step 1: Compact Full-Width Approval Strip (No Dead Whitespace) */}
-      <div className={`akr-step1-bar ${isApproved ? 'is-approved' : ''}`}>
-        <div className="akr-step1-main">
-          <span className={`akr-step-badge ${isApproved ? 'is-done' : ''}`} aria-hidden="true">
-            {isApproved ? <Check size={14} strokeWidth={2.5} /> : '1'}
-          </span>
-          <div className="akr-step1-copy">
-            <h3>Bước 1: Phê duyệt hoàn tiền</h3>
-            {isApproved ? (
-              <p>
-                Đã phê duyệt bởi Quản lý vận hành{' '}
-                <code>{selectedRefund.refundApprovedBy?.slice(0, 8)}</code>
-              </p>
-            ) : missingDestination ? (
-              <p>
-                Chờ bổ sung thông tin nhận hoàn. Nếu đã là Seller, hãy cập nhật tài khoản ngân hàng
-                và số điện thoại trong Hồ sơ cá nhân.
-              </p>
-            ) : (
-              <p>Kiểm tra lý do hủy và xác nhận tính hợp lệ của yêu cầu hoàn tiền.</p>
+        {actionError && (
+          <div role="alert" className="kiosk-field-error-banner akr-banner">
+            <CircleAlert size={16} aria-hidden="true" />
+            <span>{actionError}</span>
+            {uncertain && (
+              <Button
+                variant="outline"
+                onClick={() => {
+                  onClose();
+                  onInvalidate();
+                }}
+              >
+                Kiểm tra lại danh sách
+              </Button>
             )}
           </div>
-        </div>
-
-        {!isApproved && !missingDestination && selectedRefund.status === 'REFUND_PENDING' && (
-          <Button
-            className="akr-step1-btn"
-            onClick={() => approveMutation.mutate(selectedRefund.id)}
-            disabled={approveMutation.isPending}
-          >
-            <Check size={16} aria-hidden="true" />
-            {approveMutation.isPending ? 'Đang duyệt...' : 'Phê duyệt hoàn tiền (Bước 1)'}
-          </Button>
         )}
-      </div>
 
-      {/* Step 2: Balanced 2-Column Payout Workspace */}
-      <div className="akr-step2-grid">
-        {/* Left Card: Bank Account Transfer Details */}
-        <div className="akr-card akr-bank-card">
-          <div className="akr-card-head">
-            <h3>Thông tin chuyển khoản</h3>
-            {isApproved &&
-              !missingDestination &&
-              !uncertain &&
-              selectedRefund.status === 'REFUND_PENDING' && (
-                <>
-                  {revealedBank ? (
-                    <Button
-                      variant="outline"
-                      className="akr-compact-btn"
-                      onClick={() => setRevealedBank(null)}
-                    >
-                      <EyeOff size={15} aria-hidden="true" />
-                      Ẩn số tài khoản
-                    </Button>
-                  ) : (
-                    <Button
-                      variant="outline"
-                      className="akr-compact-btn"
-                      onClick={handleRevealBank}
-                      disabled={revealingBank}
-                    >
-                      <Eye size={15} aria-hidden="true" />
-                      {revealingBank
-                        ? 'Đang truy xuất...'
-                        : 'Xem số tài khoản đầy đủ để chuyển tiền'}
-                    </Button>
-                  )}
-                </>
-              )}
-          </div>
-
-          {missingDestination ? (
-            <p className="akr-empty-note">
+        <section className="akr-step" aria-label="Bước 1: Duyệt hoàn tiền">
+          <h3>
+            <span className={`akr-step-badge ${isApproved ? 'is-done' : ''}`} aria-hidden="true">
+              {isApproved ? <Check size={14} strokeWidth={2.5} /> : '1'}
+            </span>
+            Duyệt hoàn tiền
+          </h3>
+          {isApproved ? (
+            <p>Đã duyệt.</p>
+          ) : missingDestination ? (
+            <p>
               {selectedRefund.bankAccountSuffix && (
                 <strong>
-                  {selectedRefund.bankName} · ••••{selectedRefund.bankAccountSuffix}{' '}
+                  {selectedRefund.bankName} · ••••{selectedRefund.bankAccountSuffix}.{' '}
                 </strong>
               )}
               {selectedRefund.destinationIssue ||
-                'Chủ shop cần kiểm tra thông tin ngân hàng cá nhân.'}
+                'Chưa có tài khoản nhận hoàn. Chủ shop cần cập nhật tài khoản ngân hàng và số điện thoại trong Hồ sơ cá nhân.'}
             </p>
           ) : (
-            <dl className="akr-receipt-dl" role={revealedBank ? 'status' : undefined}>
-              <div className="akr-dl-row">
-                <dt>Số tiền cần chuyển</dt>
-                <dd className="akr-dl-amount">{formattedAmount}</dd>
-              </div>
-              <div className="akr-dl-row">
-                <dt>Ngân hàng</dt>
-                <dd>{revealedBank ? revealedBank.bankName : selectedRefund.bankName || '—'}</dd>
-              </div>
-              <div className="akr-dl-row">
-                <dt>Số tài khoản</dt>
-                <dd className="akr-account-cell">
-                  {revealedBank ? (
-                    <>
-                      <code className="akr-account-revealed">{revealedBank.accountNumber}</code>
-                      <button
-                        type="button"
-                        className="akr-copy-pill"
-                        onClick={() => handleCopyAccount(revealedBank.accountNumber)}
-                      >
-                        {copiedAccount ? (
-                          <>
-                            <Check size={12} aria-hidden="true" />
-                            <span>Đã chép</span>
-                          </>
-                        ) : (
-                          'Sao chép'
-                        )}
-                      </button>
-                    </>
-                  ) : (
-                    <span className="akr-account-masked">
-                      {selectedRefund.bankAccountSuffix
-                        ? '••••' + selectedRefund.bankAccountSuffix
-                        : 'Đã ẩn'}
-                    </span>
-                  )}
-                </dd>
-              </div>
-              <div className="akr-dl-row">
-                <dt>Chủ tài khoản</dt>
-                <dd>{revealedBank ? revealedBank.holder : selectedRefund.bankHolder || '—'}</dd>
-              </div>
-              {revealedBank?.contactPhone && (
+            <>
+              <p>Kiểm tra lý do trước khi duyệt. Duyệt xong mới xem được số tài khoản đầy đủ.</p>
+              {selectedRefund.status === 'REFUND_PENDING' && (
+                <Button
+                  aria-label="Phê duyệt hoàn tiền (Bước 1)"
+                  onClick={() => approveMutation.mutate(selectedRefund.id)}
+                  disabled={approveMutation.isPending}
+                >
+                  {approveMutation.isPending ? 'Đang duyệt...' : 'Phê duyệt hoàn tiền'}
+                </Button>
+              )}
+            </>
+          )}
+        </section>
+
+        <section
+          className="akr-step"
+          aria-label="Bước 2: Chuyển khoản và xác nhận"
+          data-waiting={!isApproved || missingDestination || undefined}
+        >
+          <h3>
+            <span
+              className={`akr-step-badge ${selectedRefund.status === 'REFUNDED' ? 'is-done' : ''}`}
+              aria-hidden="true"
+            >
+              {selectedRefund.status === 'REFUNDED' ? <Check size={14} strokeWidth={2.5} /> : '2'}
+            </span>
+            Chuyển khoản và xác nhận
+          </h3>
+          {missingDestination ? (
+            <p>Mở sau khi shop bổ sung tài khoản và khoản hoàn được duyệt.</p>
+          ) : !isApproved ? (
+            <p>Mở sau khi duyệt ở bước 1.</p>
+          ) : (
+            <>
+              <dl className="akr-receipt-dl" role={revealedBank ? 'status' : undefined}>
                 <div className="akr-dl-row">
-                  <dt>Số điện thoại liên hệ</dt>
-                  <dd className="akr-tabular">{revealedBank.contactPhone}</dd>
+                  <dt>Số tiền cần chuyển</dt>
+                  <dd className="akr-dl-amount">{formattedAmount}</dd>
+                </div>
+                <div className="akr-dl-row">
+                  <dt>Ngân hàng</dt>
+                  <dd>{revealedBank ? revealedBank.bankName : selectedRefund.bankName || '—'}</dd>
+                </div>
+                <div className="akr-dl-row">
+                  <dt>Số tài khoản</dt>
+                  <dd className="akr-account-cell">
+                    {revealedBank ? (
+                      <>
+                        <code className="akr-account-revealed">{revealedBank.accountNumber}</code>
+                        <button
+                          type="button"
+                          className="akr-copy-pill"
+                          onClick={() => handleCopyAccount(revealedBank.accountNumber)}
+                        >
+                          {copiedAccount ? (
+                            <>
+                              <Check size={12} aria-hidden="true" />
+                              <span>Đã chép</span>
+                            </>
+                          ) : (
+                            'Sao chép'
+                          )}
+                        </button>
+                      </>
+                    ) : (
+                      <span className="akr-account-masked">
+                        {selectedRefund.bankAccountSuffix
+                          ? '••••' + selectedRefund.bankAccountSuffix
+                          : 'Đã ẩn'}
+                      </span>
+                    )}
+                  </dd>
+                </div>
+                <div className="akr-dl-row">
+                  <dt>Chủ tài khoản</dt>
+                  <dd>{revealedBank ? revealedBank.holder : selectedRefund.bankHolder || '—'}</dd>
+                </div>
+                {revealedBank?.contactPhone && (
+                  <div className="akr-dl-row">
+                    <dt>Số điện thoại liên hệ</dt>
+                    <dd className="akr-tabular">{revealedBank.contactPhone}</dd>
+                  </div>
+                )}
+              </dl>
+              {!uncertain && selectedRefund.status === 'REFUND_PENDING' && (
+                <Button
+                  variant="outline"
+                  className="akr-reveal"
+                  aria-label={
+                    revealedBank ? 'Ẩn số tài khoản' : 'Xem số tài khoản đầy đủ để chuyển tiền'
+                  }
+                  onClick={revealedBank ? () => setRevealedBank(null) : handleRevealBank}
+                  disabled={revealingBank}
+                >
+                  {revealedBank ? (
+                    <EyeOff size={15} aria-hidden="true" />
+                  ) : (
+                    <Eye size={15} aria-hidden="true" />
+                  )}
+                  {revealedBank
+                    ? 'Ẩn số tài khoản'
+                    : revealingBank
+                      ? 'Đang truy xuất...'
+                      : 'Xem số tài khoản'}
+                </Button>
+              )}
+              {selectedRefund.status === 'REFUNDED' ? (
+                <div className="status-notice notice-success">
+                  <Check size={16} aria-hidden="true" />
+                  <span>Khoản tiền đã được chi trả hoàn tất.</span>
+                </div>
+              ) : uncertain ? (
+                <p role="status">Tạm dừng xác nhận để kiểm tra kết quả chi.</p>
+              ) : (
+                <div className="akr-confirm-form">
+                  {/* Styled Proof Upload */}
+                  <div className="akr-field">
+                    <label className="akr-label" htmlFor="proof-file-input">
+                      Ảnh chứng từ *
+                    </label>
+                    <div className="akr-upload-row">
+                      <input
+                        id="proof-file-input"
+                        ref={fileInputRef}
+                        className="sr-only"
+                        type="file"
+                        disabled={busy}
+                        accept="image/png,image/jpeg,image/webp"
+                        onChange={(e) => {
+                          const file = e.target.files?.[0] || null;
+                          setEvidenceReference('');
+                          setProofFile(file);
+                          setProofStatus('');
+                        }}
+                      />
+                      <label htmlFor="proof-file-input" className="akr-file-drop">
+                        <FileText size={16} className="akr-file-icon" aria-hidden="true" />
+                        <span className="akr-file-name">
+                          {proofFile ? proofFile.name : 'PNG, JPG, WebP · tối đa 5 MB'}
+                        </span>
+                        <span className="akr-file-browse">Chọn tệp</span>
+                      </label>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        className="akr-upload-btn"
+                        onClick={handleUploadProof}
+                        disabled={!proofFile || busy}
+                      >
+                        <Plus size={15} aria-hidden="true" />
+                        {uploadingProof ? 'Đang tải...' : 'Tải chứng từ'}
+                      </Button>
+                    </div>
+                    {proofStatus && (
+                      <small className="akr-hint" role="status">
+                        {proofStatus}
+                      </small>
+                    )}
+                    {evidenceReference && (
+                      <small className="akr-hint akr-hint--success">
+                        Đã có mã chứng từ. Chọn ảnh khác để thay thế.
+                      </small>
+                    )}
+                  </div>
+
+                  {/* Transfer Reference Input */}
+                  <div className="akr-field">
+                    <label className="akr-label" htmlFor={transferRefInputId}>
+                      Mã giao dịch ngân hàng *
+                    </label>
+                    <input
+                      aria-label="Mã giao dịch ngân hàng / Mã chuẩn chi *"
+                      id={transferRefInputId}
+                      className="akr-input"
+                      type="text"
+                      minLength={3}
+                      disabled={busy}
+                      value={transferRef}
+                      onChange={(e) => setTransferRef(e.target.value)}
+                      placeholder="Ví dụ: VCB-FT-991288319"
+                      required
+                    />
+                  </div>
+
+                  <div className="akr-submit-wrap">
+                    <Button
+                      className="akr-submit-btn"
+                      onClick={() => {
+                        if (busy || uncertain || selectedRefund.status !== 'REFUND_PENDING') return;
+                        if (transferRef.trim().length < 3) {
+                          setActionError('Mã giao dịch ngân hàng cần ít nhất 3 ký tự.');
+                          return;
+                        }
+                        if (!evidenceReference.trim()) {
+                          setActionError(
+                            'Vui lòng tải lên ảnh chứng từ chuyển tiền trước khi xác nhận.',
+                          );
+                          return;
+                        }
+                        confirmMutation.mutate({
+                          id: selectedRefund.id,
+                          reference: transferRef.trim(),
+                          evidenceReference: evidenceReference.trim(),
+                        });
+                      }}
+                      disabled={
+                        busy ||
+                        uncertain ||
+                        selectedRefund.status !== 'REFUND_PENDING' ||
+                        !evidenceReference ||
+                        transferRef.trim().length < 3
+                      }
+                    >
+                      <Banknote size={17} aria-hidden="true" />
+                      {confirmMutation.isPending ? 'Đang ghi nhận...' : 'Xác nhận đã chuyển khoản'}
+                    </Button>
+                  </div>
                 </div>
               )}
-            </dl>
+            </>
           )}
-        </div>
-
-        {/* Right Card: Step 2 Upload Evidence & Confirm Payout */}
-        <div className="akr-card akr-confirm-card">
-          <div className="akr-card-head">
-            <div className="akr-step2-title">
-              <span
-                className={`akr-step-badge ${selectedRefund.status === 'REFUNDED' ? 'is-done' : ''}`}
-                aria-hidden="true"
-              >
-                {selectedRefund.status === 'REFUNDED' ? <Check size={14} strokeWidth={2.5} /> : '2'}
-              </span>
-              <h3>Bước 2: Chuyển khoản thực tế & Xác nhận</h3>
-            </div>
-          </div>
-
-          {selectedRefund.status === 'REFUNDED' ? (
-            <div className="status-notice notice-success">
-              <Check size={16} aria-hidden="true" />
-              <span>Khoản tiền đã được chi trả hoàn tất.</span>
-            </div>
-          ) : uncertain ? (
-            <p role="status">Tạm dừng xác nhận để kiểm tra kết quả chi.</p>
-          ) : missingDestination ? (
-            <p>{selectedRefund.destinationIssue || 'Chưa đủ thông tin nhận hoàn.'}</p>
-          ) : !isApproved ? (
-            <p className="akr-empty-note">
-              Cần hoàn thành Bước 1 (Phê duyệt) trước khi có thể tải chứng từ và xác nhận chi trả.
-            </p>
-          ) : (
-            <div className="akr-confirm-form">
-              {/* Styled Proof Upload */}
-              <div className="akr-field">
-                <label className="akr-label" htmlFor="proof-file-input">
-                  Ảnh chứng từ chuyển khoản ngân hàng (bắt buộc)
-                </label>
-                <div className="akr-upload-row">
-                  <input
-                    id="proof-file-input"
-                    ref={fileInputRef}
-                    className="sr-only"
-                    type="file"
-                    disabled={busy}
-                    accept="image/png,image/jpeg,image/webp"
-                    onChange={(e) => {
-                      const file = e.target.files?.[0] || null;
-                      setEvidenceReference('');
-                      setProofFile(file);
-                      setProofStatus('');
-                    }}
-                  />
-                  <label htmlFor="proof-file-input" className="akr-file-drop">
-                    <FileText size={16} className="akr-file-icon" aria-hidden="true" />
-                    <span className="akr-file-name">
-                      {proofFile
-                        ? proofFile.name
-                        : 'Chọn ảnh chứng từ (PNG, JPG, WebP · tối đa 5 MB)'}
-                    </span>
-                    <span className="akr-file-browse">Chọn tệp</span>
-                  </label>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="akr-upload-btn"
-                    onClick={handleUploadProof}
-                    disabled={!proofFile || busy}
-                  >
-                    <Plus size={15} aria-hidden="true" />
-                    {uploadingProof ? 'Đang tải...' : 'Tải chứng từ'}
-                  </Button>
-                </div>
-                {proofStatus && (
-                  <small className="akr-hint" role="status">
-                    {proofStatus}
-                  </small>
-                )}
-                {evidenceReference && (
-                  <small className="akr-hint akr-hint--success">
-                    Đã có mã chứng từ. Chọn ảnh khác để thay thế.
-                  </small>
-                )}
-              </div>
-
-              {/* Transfer Reference Input */}
-              <div className="akr-field">
-                <label className="akr-label" htmlFor={transferRefInputId}>
-                  Mã giao dịch ngân hàng / Mã chuẩn chi *
-                </label>
-                <input
-                  id={transferRefInputId}
-                  className="akr-input"
-                  type="text"
-                  minLength={3}
-                  disabled={busy}
-                  value={transferRef}
-                  onChange={(e) => setTransferRef(e.target.value)}
-                  placeholder="Ví dụ: VCB-FT-991288319"
-                  required
-                />
-              </div>
-
-              <div className="akr-submit-wrap">
-                <Button
-                  className="akr-submit-btn"
-                  onClick={() => {
-                    if (busy || uncertain || selectedRefund.status !== 'REFUND_PENDING') return;
-                    if (transferRef.trim().length < 3) {
-                      setActionError('Mã giao dịch ngân hàng cần ít nhất 3 ký tự.');
-                      return;
-                    }
-                    if (!evidenceReference.trim()) {
-                      setActionError(
-                        'Vui lòng tải lên ảnh chứng từ chuyển tiền trước khi xác nhận.',
-                      );
-                      return;
-                    }
-                    confirmMutation.mutate({
-                      id: selectedRefund.id,
-                      reference: transferRef.trim(),
-                      evidenceReference: evidenceReference.trim(),
-                    });
-                  }}
-                  disabled={
-                    busy ||
-                    uncertain ||
-                    selectedRefund.status !== 'REFUND_PENDING' ||
-                    !evidenceReference ||
-                    transferRef.trim().length < 3
-                  }
-                >
-                  <Banknote size={17} aria-hidden="true" />
-                  {confirmMutation.isPending ? 'Đang ghi nhận...' : 'Xác nhận đã chuyển khoản'}
-                </Button>
-              </div>
-            </div>
-          )}
-        </div>
+        </section>
       </div>
-    </section>
+    </Modal>
   );
 }
 
@@ -609,192 +580,182 @@ export default function AdminKioskRefunds({ session }: AdminKioskRefundsProps) {
         </div>
       )}
 
-      {/* Compact Meta Toolbar */}
-      <div className="akr-toolbar">
-        <div className="akr-toolbar-count">
-          <span>Yêu cầu đang chờ</span>
-          <strong className="akr-count-pill">
-            {refundsQuery.isSuccess ? refunds.length : '—'}
-          </strong>
-        </div>
-        <div className="akr-toolbar-right">
-          <span className="akr-security-note" role="status">
-            <CircleAlert size={14} aria-hidden="true" />
-            Sau khi duyệt, quản lý có thể xem số tài khoản để chuyển tiền.
-          </span>
-          <IconActionButton
-            variant="outline"
-            className="refresh-btn"
-            onClick={() => void refundsQuery.refetch()}
-            disabled={refundsQuery.isFetching}
-            action="reload"
-            label="Làm mới"
-          />
-        </div>
-      </div>
+      <section className="akr-register" aria-label="Hồ sơ hoàn phí">
+        {refundsQuery.isLoading && (
+          <p role="status" className="kiosk-status-loading">
+            <RefreshCw className="spin" size={16} aria-hidden="true" /> Đang tải danh sách hoàn
+            tiền...
+          </p>
+        )}
 
-      {refundsQuery.isLoading && (
-        <p role="status" className="kiosk-status-loading">
-          <RefreshCw className="spin" size={16} aria-hidden="true" /> Đang tải danh sách hoàn
-          tiền...
-        </p>
-      )}
+        {refundsQuery.isError && (
+          <div role="alert" className="kiosk-field-error-banner">
+            <CircleAlert size={18} aria-hidden="true" />
+            <span>Không thể tải danh sách hoàn tiền.</span>
+            <Button variant="outline" onClick={() => void refundsQuery.refetch()}>
+              Thử lại
+            </Button>
+          </div>
+        )}
 
-      {refundsQuery.isError && (
-        <div role="alert" className="kiosk-field-error-banner">
-          <CircleAlert size={18} aria-hidden="true" />
-          <span>Không thể tải danh sách hoàn tiền. Vui lòng thử lại.</span>
-        </div>
-      )}
+        {refunds.length === 0 && !refundsQuery.isLoading && !refundsQuery.isError && (
+          <div className="kiosk-empty-state">
+            <Check size={32} aria-hidden="true" />
+            <h3>Không có yêu cầu hoàn tiền nào đang chờ</h3>
+          </div>
+        )}
 
-      {refunds.length === 0 && !refundsQuery.isLoading && !refundsQuery.isError && (
-        <div className="kiosk-empty-state">
-          <Check size={32} aria-hidden="true" />
-          <h3>Không có yêu cầu hoàn tiền nào đang chờ</h3>
-        </div>
-      )}
-
-      {refunds.length > 0 && (
-        <div className="akr-filters">
-          <label>
-            Tìm theo shop
-            <input
-              className="akr-input"
-              type="search"
-              placeholder="Tên shop"
-              value={search}
-              onChange={(e) => {
-                setSearch(e.target.value);
-                setSelectedRefundId(null);
-              }}
+        {refunds.length > 0 && (
+          <div className="akr-filters">
+            <label>
+              Tìm theo shop
+              <input
+                className="akr-input"
+                type="search"
+                placeholder="Tên shop"
+                value={search}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setSelectedRefundId(null);
+                }}
+              />
+            </label>
+            <div className="akr-stage">
+              <label htmlFor="rental-refund-stage">Tiến độ</label>
+              <select
+                id="rental-refund-stage"
+                className="akr-input"
+                value={filter}
+                onChange={(e) => {
+                  setFilter(e.target.value);
+                  setSelectedRefundId(null);
+                }}
+              >
+                <option value="all">Tất cả</option>
+                <option value="approve">Chờ duyệt</option>
+                <option value="pay">Chờ chi</option>
+                <option value="missing">Chờ bổ sung thông tin</option>
+              </select>
+            </div>
+            {(search || filter !== 'all') && (
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setSearch('');
+                  setFilter('all');
+                }}
+              >
+                Xóa bộ lọc
+              </Button>
+            )}
+            <IconActionButton
+              variant="outline"
+              onClick={() => void refundsQuery.refetch()}
+              disabled={refundsQuery.isFetching}
+              action="reload"
+              label="Làm mới"
             />
-          </label>
-          <div className="akr-stage">
-            <label htmlFor="rental-refund-stage">Tiến độ</label>
-            <select
-              id="rental-refund-stage"
-              className="akr-input"
-              value={filter}
-              onChange={(e) => {
-                setFilter(e.target.value);
-                setSelectedRefundId(null);
-              }}
-            >
-              <option value="all">Tất cả</option>
-              <option value="approve">Chờ duyệt</option>
-              <option value="pay">Chờ chi</option>
-              <option value="missing">Chờ bổ sung thông tin</option>
-            </select>
           </div>
-          <Button
-            variant="outline"
-            disabled={!search && filter === 'all'}
-            onClick={() => {
-              setSearch('');
-              setFilter('all');
-            }}
-          >
-            Xóa bộ lọc
-          </Button>
-        </div>
-      )}
-      {refunds.length > 0 && visibleRefunds.length === 0 && (
-        <p role="status">Không có hồ sơ khớp với bộ lọc.</p>
-      )}
-      {visibleRefunds.length > 0 && (
-        <div className="akr-table-card">
-          <div className="table-responsive">
-            <table className="kiosk-data-table akr-table" aria-label="Danh sách hoàn tiền kiosk">
-              <thead>
-                <tr>
-                  <th scope="col">Shop & Ngày tạo</th>
-                  <th scope="col" className="akr-col-right">
-                    Số tiền hoàn
-                  </th>
-                  <th scope="col">Tài khoản nhận</th>
-                  <th scope="col">Lý do hoàn</th>
-                  <th scope="col">Tiến độ phê duyệt</th>
-                  <th scope="col" className="akr-col-right">
-                    Thao tác
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {visibleRefunds.map((item) => {
-                  const isApproved = !!item.refundApprovedBy && item.hasRefundDestination;
-                  const isSelected = selectedRefundId === item.id;
+        )}
+        {refunds.length > 0 && visibleRefunds.length === 0 && (
+          <p role="status">Không có hồ sơ khớp với bộ lọc.</p>
+        )}
+        {visibleRefunds.length > 0 && (
+          <div className="akr-table-card">
+            <div className="table-responsive">
+              <table className="kiosk-data-table akr-table" aria-label="Danh sách hoàn tiền kiosk">
+                <thead>
+                  <tr>
+                    <th scope="col">Shop</th>
+                    <th scope="col" className="akr-col-right">
+                      Số tiền
+                    </th>
+                    <th scope="col">Tài khoản nhận</th>
+                    <th scope="col">Lý do</th>
+                    <th scope="col">Tiến độ</th>
+                    <th scope="col" className="akr-col-right">
+                      Thao tác
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {visibleRefunds.map((item) => {
+                    const isApproved = !!item.refundApprovedBy && item.hasRefundDestination;
+                    const isSelected = selectedRefundId === item.id;
 
-                  return (
-                    <tr key={item.id} className={isSelected ? 'is-selected-row' : ''}>
-                      <td data-label="Shop & ngày tạo">
-                        <strong className="akr-shop-name">{item.shopName}</strong>
-                        <div className="table-sub-text akr-tabular">
-                          {new Date(item.createdAt).toLocaleDateString('vi-VN')}
-                        </div>
-                      </td>
-                      <td data-label="Số tiền hoàn" className="akr-col-right">
-                        <strong className="refund-amount-text akr-tabular">
-                          {Number(item.amount).toLocaleString('vi-VN')} đ
-                        </strong>
-                      </td>
-                      <td data-label="Tài khoản nhận">
-                        {item.bankAccountSuffix ? (
-                          <>
-                            <div className="akr-bank-name">{item.bankName}</div>
-                            <div className="table-sub-text akr-tabular">
-                              ••••{item.bankAccountSuffix}
-                              {item.bankHolder ? ' (' + item.bankHolder + ')' : ''}
-                            </div>
-                          </>
-                        ) : (
-                          <span className="akr-missing-pill">
-                            {item.hasRefundDestination ? 'Đã cung cấp' : 'Chưa cung cấp'}
+                    return (
+                      <tr key={item.id} className={isSelected ? 'is-selected-row' : ''}>
+                        <td data-label="Shop">
+                          <strong className="akr-shop-name">{item.shopName}</strong>
+                          <div className="table-sub-text akr-tabular">
+                            {new Date(item.createdAt).toLocaleDateString('vi-VN')}
+                          </div>
+                        </td>
+                        <td data-label="Số tiền" className="akr-col-right">
+                          <strong className="refund-amount-text akr-tabular">
+                            {Number(item.amount).toLocaleString('vi-VN')} đ
+                          </strong>
+                        </td>
+                        <td data-label="Tài khoản nhận">
+                          {item.bankAccountSuffix ? (
+                            <>
+                              <div className="akr-bank-name">{item.bankName}</div>
+                              <div className="table-sub-text akr-tabular">
+                                ••••{item.bankAccountSuffix}
+                                {item.bankHolder ? ' (' + item.bankHolder + ')' : ''}
+                              </div>
+                            </>
+                          ) : (
+                            <span className="akr-missing-pill">
+                              {item.hasRefundDestination ? 'Đã cung cấp' : 'Chưa có'}
+                            </span>
+                          )}
+                        </td>
+                        <td data-label="Lý do">
+                          <span
+                            className="refund-reason-cell"
+                            title={item.refundReason ?? undefined}
+                          >
+                            {item.refundReason || '—'}
                           </span>
-                        )}
-                      </td>
-                      <td data-label="Lý do hoàn">
-                        <span className="refund-reason-cell" title={item.refundReason ?? undefined}>
-                          {item.refundReason || '—'}
-                        </span>
-                      </td>
-                      <td data-label="Tiến độ phê duyệt">
-                        {item.status === 'REFUNDED' ? (
-                          <span className="kiosk-status-pill" data-status="REFUNDED">
-                            Đã chi trả
-                          </span>
-                        ) : isApproved ? (
-                          <span className="kiosk-status-pill" data-status="APPROVED">
-                            Đã duyệt (Chờ chi)
-                          </span>
-                        ) : !item.hasRefundDestination ? (
-                          <span className="kiosk-status-pill" data-status="MISSING_DESTINATION">
-                            Chờ bổ sung thông tin
-                          </span>
-                        ) : (
-                          <span className="kiosk-status-pill" data-status="REFUND_PENDING">
-                            Chờ duyệt (Bước 1)
-                          </span>
-                        )}
-                      </td>
-                      <td data-label="Thao tác" className="akr-col-right">
-                        <Button
-                          variant={isSelected ? 'default' : 'outline'}
-                          className="akr-row-btn"
-                          onClick={() => {
-                            setSelectedRefundId(isSelected ? null : item.id);
-                          }}
-                        >
-                          {isSelected ? 'Đóng' : 'Xử lý'}
-                        </Button>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+                        </td>
+                        <td data-label="Tiến độ">
+                          {item.status === 'REFUNDED' ? (
+                            <span className="kiosk-status-pill" data-status="REFUNDED">
+                              {REFUND_STAGE_LABELS.REFUNDED}
+                            </span>
+                          ) : isApproved ? (
+                            <span className="kiosk-status-pill" data-status="APPROVED">
+                              {REFUND_STAGE_LABELS.APPROVED}
+                            </span>
+                          ) : !item.hasRefundDestination ? (
+                            <span className="kiosk-status-pill" data-status="MISSING_DESTINATION">
+                              Chờ bổ sung thông tin
+                            </span>
+                          ) : (
+                            <span className="kiosk-status-pill" data-status="REFUND_PENDING">
+                              {REFUND_STAGE_LABELS.REFUND_PENDING}
+                            </span>
+                          )}
+                        </td>
+                        <td data-label="Thao tác" className="akr-col-right">
+                          <Button
+                            variant="outline"
+                            className="akr-row-btn"
+                            onClick={() => setSelectedRefundId(item.id)}
+                          >
+                            Xử lý
+                          </Button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
           </div>
-        </div>
-      )}
+        )}
+      </section>
 
       {selectedRefund && (
         <RefundDetailCard

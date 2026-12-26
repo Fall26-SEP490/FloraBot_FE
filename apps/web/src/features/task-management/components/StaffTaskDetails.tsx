@@ -7,7 +7,7 @@ import { Button } from '@florabot/ui';
 import { request } from '@/shared/lib/api';
 import { TASK_DETAIL_ACTIONS, TASK_DETAIL_STATES } from '../task-management.constants';
 import type { StaffTaskDetailsProps, TaskDetail } from '../task-management.types';
-import { formatTaskDate } from '../task-management.utils';
+import { formatTaskDate, formatTaskShortDate } from '../task-management.utils';
 import TechnicianIoTHealth from './TechnicianIoTHealth';
 
 export type { StaffTaskDetailsProps };
@@ -24,6 +24,67 @@ export function staffTaskDetailsQuery(
     queryKey: ['staff-detail', taskId, actorId ?? 'none', scopeKey, version, page],
     queryFn: () => request<TaskDetail>(`${apiBase}/${taskId}?page=${page}`),
   };
+}
+
+/** Device facts on one grid; readings the kiosk never sent are left out instead of spelled out. */
+function ManagerTaskFacts({ detail }: { detail: TaskDetail }) {
+  const { incident, slotObservation: slot } = detail;
+  const time = (value: string) => (
+    <time dateTime={value} title={formatTaskDate(value)}>
+      {formatTaskShortDate(value)}
+    </time>
+  );
+  const opened = slot?.latestUnlock?.doorOpenedAt;
+  const closed = slot?.latestUnlock?.doorClosedAt;
+  return (
+    <>
+      {incident && (
+        <section className="manager-task-incident" aria-label="Nội dung sự cố">
+          <p>
+            <strong data-incident-status={incident.status}>
+              {TASK_DETAIL_STATES[incident.status] || incident.status}
+            </strong>
+            {time(incident.createdAt)}
+          </p>
+          <p>{incident.reason}</p>
+          {incident.decision && <p>Kết quả: {incident.decision}</p>}
+        </section>
+      )}
+      <dl className="manager-task-facts">
+        <div>
+          <dt>Tủ</dt>
+          <dd>
+            {TASK_DETAIL_STATES[detail.kioskStatus] || detail.kioskStatus}
+            {detail.lastHeartbeatAt ? time(detail.lastHeartbeatAt) : <span>Chưa có tín hiệu</span>}
+          </dd>
+        </div>
+        {detail.slotCode && (
+          <div>
+            <dt>Ô {detail.slotCode}</dt>
+            <dd>{TASK_DETAIL_STATES[detail.slotStatus || ''] || detail.slotStatus}</dd>
+          </div>
+        )}
+        {slot && (
+          <div>
+            <dt>Cảm biến hoa</dt>
+            <dd>
+              {slot.hasFlowers == null ? 'Chưa rõ' : slot.hasFlowers ? 'Có vật trong ô' : 'Ô trống'}
+              {detail.slotObservedAt && time(detail.slotObservedAt)}
+            </dd>
+          </div>
+        )}
+        {slot && (
+          <div>
+            <dt>Cửa</dt>
+            <dd>
+              {closed ? 'Đã đóng' : opened ? 'Đã mở' : 'Chưa có dữ liệu'}
+              {closed ? time(closed) : opened ? time(opened) : null}
+            </dd>
+          </div>
+        )}
+      </dl>
+    </>
+  );
 }
 
 export default function StaffTaskDetails({
@@ -51,6 +112,26 @@ export default function StaffTaskDetails({
   const tableHistory = role === 'ADMIN';
   const history = newestFirst(details.data?.history ?? []);
   const compact = technician && history.length > 3 && expandedPage !== page;
+  const manager = role === 'OPERATIONS_MANAGER';
+  const incident = details.data?.incident;
+  const incidentSection = incident && (
+    <section aria-label="Nội dung sự cố">
+      <h3>
+        {incident.kind === 'DISPENSE_FAILED' ? 'Nhận hoa không thành công' : 'Sự cố thiết bị'}
+      </h3>
+      <p className="task-incident-meta">
+        <span data-incident-status={incident.status}>
+          {TASK_DETAIL_STATES[incident.status] || incident.status}
+        </span>{' '}
+        · {formatTaskDate(incident.createdAt)}
+      </p>
+      <p>{incident.reason}</p>
+      {incident.decision && <p>Kết quả xử lý: {incident.decision}</p>}
+      {role !== 'ADMIN' && role !== 'TECHNICIAN' && role !== 'OPERATIONS_MANAGER' && (
+        <p>Gửi báo cáo để chủ shop theo dõi.</p>
+      )}
+    </section>
+  );
   return (
     <details
       className="staff-task-details"
@@ -91,7 +172,8 @@ export default function StaffTaskDetails({
         </>
       ) : (
         <>
-          {(!technician || view === 'device') && (
+          {manager && <ManagerTaskFacts detail={details.data} />}
+          {!manager && (!technician || view === 'device') && (
             <>
               <dl className="account-details">
                 <div>
@@ -157,34 +239,33 @@ export default function StaffTaskDetails({
                   </dl>
                 </section>
               )}
-              {details.data.incident && (
-                <section aria-label="Nội dung sự cố">
-                  <h3>
-                    {details.data.incident.kind === 'DISPENSE_FAILED'
-                      ? 'Nhận hoa không thành công'
-                      : 'Sự cố thiết bị'}
-                  </h3>
-                  <p>
-                    {TASK_DETAIL_STATES[details.data.incident.status] ||
-                      details.data.incident.status}{' '}
-                    · {formatTaskDate(details.data.incident.createdAt)}
-                  </p>
-                  <p>{details.data.incident.reason}</p>
-                  {details.data.incident.decision && (
-                    <p>Kết quả xử lý: {details.data.incident.decision}</p>
-                  )}
-                  {role !== 'ADMIN' && role !== 'TECHNICIAN' && role !== 'OPERATIONS_MANAGER' && (
-                    <p>Gửi báo cáo để chủ shop theo dõi.</p>
-                  )}
-                </section>
-              )}
+              {incidentSection}
             </>
           )}
           {(!technician || view === 'history') && (
             <>
-              {!technician && <h3>Lịch sử công việc</h3>}
+              {!technician && <h3>{manager ? 'Lịch sử' : 'Lịch sử công việc'}</h3>}
               {details.data.history.length === 0 ? (
                 <p>Chưa có lịch sử ở trang này.</p>
+              ) : manager ? (
+                <ol className="manager-task-timeline" aria-label="Lịch sử công việc">
+                  {history.map((event) => (
+                    <li key={event.id}>
+                      <p>
+                        <strong>
+                          {event.toStatus && event.toStatus !== event.fromStatus
+                            ? TASK_DETAIL_STATES[event.toStatus] || event.toStatus
+                            : TASK_DETAIL_ACTIONS[event.action] || event.action}
+                        </strong>
+                        {event.actorName && <span>{event.actorName}</span>}
+                      </p>
+                      <time dateTime={event.createdAt} title={formatTaskDate(event.createdAt)}>
+                        {formatTaskShortDate(event.createdAt)}
+                      </time>
+                      {event.report && <p className="task-history-report">{event.report}</p>}
+                    </li>
+                  ))}
+                </ol>
               ) : tableHistory ? (
                 <WorkspaceTable label="Lịch sử công việc">
                   <table>

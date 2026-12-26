@@ -13,7 +13,7 @@ export default function ManagerTaskReview({
   role,
   readOnly,
   evidence,
-  location,
+  summary,
   decision,
   showReadiness,
   readinessError,
@@ -27,7 +27,7 @@ export default function ManagerTaskReview({
   role: ActiveTaskRole;
   readOnly: boolean;
   evidence: ReactNode;
-  location: ReactNode;
+  summary: ReactNode;
   decision: ReactNode;
   showReadiness: boolean;
   readinessError: boolean;
@@ -38,17 +38,14 @@ export default function ManagerTaskReview({
     <div className={styles.review}>
       <div className={styles.overview}>
         <section className={styles.report} aria-label="Báo cáo kỹ thuật viên">
-          <h4>Nội dung báo cáo gửi duyệt</h4>
+          <h3>Nội dung báo cáo gửi duyệt</h3>
           <p>{task.report || 'Chưa có nội dung báo cáo.'}</p>
         </section>
+        {summary}
         <div className={styles.evidence}>{evidence}</div>
-        <details className={styles.context}>
-          <summary>Địa điểm & hướng dẫn</summary>
-          {location}
-        </details>
       </div>
       <div className={styles.decision}>
-        <h4 className={styles.decisionTitle}>Quyết định nghiệm thu</h4>
+        <h3 className={styles.decisionTitle}>Quyết định nghiệm thu</h3>
         {checkingReadiness && <p role="status">Đang kiểm tra thông tin sự cố…</p>}
         {readinessError && (
           <div>

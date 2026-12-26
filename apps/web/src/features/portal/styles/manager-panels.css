@@ -476,3 +476,133 @@
     }
   }
 }
+
+/* Record panels: even spacing, one status, and the same disclosure everywhere. */
+.manager-workspace.manager-workspace .management-modal.termination-record-dialog {
+  & .termination-card > [id^='termination-body-'] {
+    gap: 14px;
+    padding: 0;
+  }
+  & .termination-card > [id^='termination-body-'] > * {
+    margin: 0;
+  }
+  & .termination-info-box {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px 20px;
+    padding: 14px 16px;
+    border: 0;
+    border-radius: 9px;
+    background: #f5f7f6;
+  }
+  & .termination-info-box p {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+  & .termination-info-box p:nth-child(n + 3) {
+    grid-column: 1 / -1;
+    font-weight: 400;
+  }
+  & .termination-info-box p > strong {
+    display: block;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--manager-muted);
+  }
+  & .termination-action-panel {
+    display: grid;
+    gap: 10px;
+    margin: 0;
+    padding: 14px 16px;
+  }
+  & .termination-action-panel > * {
+    margin: 0;
+  }
+  & .termination-action-panel .business-inline {
+    display: flex;
+    justify-content: flex-start;
+    gap: 8px;
+    margin: 0;
+  }
+  & .termination-task-box {
+    display: grid;
+    gap: 12px;
+  }
+}
+.manager-workspace.manager-workspace .management-modal.installation-record-dialog {
+  & .detail-panel-content {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+  & .detail-panel-content > * {
+    margin: 0;
+  }
+  & .detail-panel-content details {
+    margin: 0;
+    padding: 0;
+    border: 1px solid var(--manager-line);
+    border-radius: 9px;
+    background: #fff;
+  }
+  & .detail-panel-content details > summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 44px;
+    margin: 0;
+    padding: 10px 14px;
+    list-style: none;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--color-workspace-ink);
+    cursor: pointer;
+  }
+  & .detail-panel-content details > summary::-webkit-details-marker {
+    display: none;
+  }
+  & .detail-panel-content details > summary::after {
+    content: '';
+    flex-shrink: 0;
+    width: 7px;
+    height: 7px;
+    margin: 0 3px 0 0;
+    border: solid currentColor;
+    border-width: 0 1.5px 1.5px 0;
+    transform: rotate(45deg);
+  }
+  & .detail-panel-content details[open] > summary::after {
+    transform: rotate(225deg);
+  }
+  & .detail-panel-content details > :not(summary) {
+    margin: 0;
+    padding: 0 14px 14px;
+  }
+}
+
+/* The grid gap alone separates blocks in record panels. */
+.manager-workspace.manager-workspace
+  .management-modal.management-modal--right:is(
+    .termination-record-dialog,
+    .installation-record-dialog
+  ) {
+  & .termination-card > [id^='termination-body-'][id] > :is(ol, div, form, section, p),
+  & .detail-panel-content.detail-panel-content > * {
+    margin: 0;
+  }
+  & .detail-panel-content.detail-panel-content > .manager-registration {
+    padding: 0;
+  }
+  & .detail-panel-content.detail-panel-content > fieldset {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+  & .detail-panel-content.detail-panel-content details > .button {
+    margin: 0 14px 14px;
+    padding: 10px 16px;
+  }
+}

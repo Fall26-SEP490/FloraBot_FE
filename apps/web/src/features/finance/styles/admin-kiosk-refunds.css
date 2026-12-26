@@ -751,3 +751,186 @@
     white-space: normal;
   }
 }
+
+/* Manager register plus right-hand panel for one refund. */
+.manager-workspace.manager-workspace .admin-kiosk-refunds-view {
+  & .akr-register {
+    border: 1px solid #dfe4e1;
+    border-radius: 12px;
+    background: #fff;
+    overflow: hidden;
+  }
+  & .akr-register > :is(p, .kiosk-field-error-banner) {
+    margin: 0;
+    padding: 16px 18px;
+  }
+  & .akr-filters {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 240px;
+    grid-auto-flow: column;
+    grid-auto-columns: max-content;
+    align-items: end;
+    gap: 12px;
+    margin: 0;
+    padding: 16px 18px;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  & .akr-filters > label,
+  & .akr-stage {
+    display: grid;
+    gap: 6px;
+    margin: 0;
+  }
+  & .akr-filters label {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 550;
+    line-height: 1.4;
+  }
+  & .akr-filters .akr-input {
+    height: 40px;
+    min-height: 40px;
+    margin: 0;
+    padding: 0 12px;
+    font-size: 14px;
+    font-weight: 400;
+  }
+  & .akr-filters .button {
+    min-height: 40px;
+    margin: 0;
+    font-size: 13px;
+  }
+  & .akr-table-card {
+    margin: 0;
+    border: 0;
+    border-top: 1px solid #dfe4e1;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  & .akr-table {
+    font-size: 14px;
+  }
+  & .akr-table .refund-amount-text {
+    color: inherit;
+  }
+  & .akr-table :is(th, td):last-child {
+    padding-right: 44px;
+  }
+  & .akr-panel {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+    padding: 18px 20px;
+  }
+  & .akr-panel :is(p, h3, dl, dd, .akr-banner) {
+    margin: 0;
+  }
+  & .akr-facts {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px 20px;
+    padding: 14px 16px;
+    border-radius: 9px;
+    background: #f5f7f6;
+  }
+  & .akr-facts > [data-wide] {
+    grid-column: 1 / -1;
+  }
+  & .akr-facts dt {
+    font-size: 12px;
+    color: #596660;
+  }
+  & .akr-facts dd {
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+  & .akr-step {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    padding: 14px 16px;
+    border: 1px solid #dfe4e1;
+    border-radius: 9px;
+  }
+  & .akr-step h3 {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 15px;
+    line-height: 1.4;
+  }
+  & .akr-step p {
+    font-size: 14px;
+    line-height: 1.55;
+    color: #43564c;
+  }
+  & .akr-step > .button {
+    justify-self: start;
+    min-height: 40px;
+    font-size: 14px;
+  }
+  & .akr-step[data-waiting] {
+    background: #fafbfa;
+  }
+  & .akr-step[data-waiting] .akr-step-badge {
+    background: #dfe6e2;
+    color: #43564c;
+  }
+  & .akr-receipt-dl {
+    min-height: 0;
+  }
+  & .akr-confirm-form {
+    padding-top: 14px;
+    border-top: 1px solid #dfe4e1;
+  }
+  @media (max-width: 700px) {
+    & .akr-filters {
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-auto-flow: row;
+    }
+    & .akr-filters > label {
+      grid-column: 1 / -1;
+    }
+    & .akr-panel {
+      padding: 14px;
+    }
+  }
+}
+.manager-workspace.manager-workspace .admin-kiosk-refunds-view {
+  & .akr-table .button {
+    min-width: 76px;
+    min-height: 38px;
+    margin: 0;
+    white-space: nowrap;
+  }
+  & .akr-table :is(th, td):last-child {
+    width: 140px;
+    white-space: nowrap;
+  }
+  & .akr-table :is(th, td) {
+    padding-block: 11px;
+    font-size: 14px;
+  }
+  & .akr-panel .akr-field label {
+    margin: 0;
+    font-size: 14px;
+  }
+  & .akr-panel .akr-upload-row {
+    align-items: stretch;
+  }
+  & .akr-panel .akr-upload-row .button {
+    min-height: 44px;
+    margin: 0;
+    font-size: 14px;
+  }
+  & .akr-panel .akr-input {
+    font-size: 15px;
+  }
+  & .akr-panel .akr-dl-amount {
+    color: inherit;
+  }
+}

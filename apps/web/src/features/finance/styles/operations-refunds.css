@@ -161,14 +161,228 @@
   }
 }
 
-.manager-workspace .admin-refunds .refund-crosslink {
-  background: #f1f7f4;
-  color: #34574b;
-  padding: 0.75rem 1rem;
-  border-radius: 8px;
+/* Order refunds: one register, one line per refund, facts before actions. */
+.manager-workspace.manager-workspace .admin-refunds {
+  padding: 0;
+  overflow: hidden;
+  & > :is(p, nav) {
+    margin: 0;
+    padding: 12px 18px;
+  }
+  & > .refund-notice:empty {
+    display: none;
+  }
+  & .admin-filterbar.admin-filterbar.admin-filterbar {
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    margin: 0;
+    padding: 16px 18px;
+    align-items: end;
+  }
+  & .admin-filterbar.admin-filterbar.admin-filterbar label {
+    margin: 0 0 6px;
+  }
+  & .manual-refund {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-top: 1px solid #dfe4e1;
+    border-radius: 0;
+  }
+  & .manual-refund > summary {
+    padding: 13px 18px;
+    font-size: 14px;
+  }
+  & .manual-refund > form {
+    max-width: 560px;
+    padding: 0 18px 18px;
+  }
+  & .refund-crosslink {
+    font-size: 13px;
+  }
+  & .refund-crosslink a {
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  & .refund-empty {
+    border-top: 1px solid #dfe4e1;
+    text-align: center;
+    color: #596660;
+    padding-block: 32px;
+  }
+  & .admin-shop-list {
+    display: block;
+    margin: 0;
+    border-top: 1px solid #dfe4e1;
+  }
+  & .admin-shop-list > li {
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  & .admin-shop-list > li + li {
+    border-top: 1px solid #dfe4e1;
+  }
+  & .admin-shop-list > li > details {
+    padding: 0;
+    border: 0;
+  }
+  & .admin-shop-list > li > details > summary {
+    display: grid;
+    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 1fr) 20px;
+    align-items: center;
+    gap: 4px 16px;
+    width: 100%;
+    max-width: none;
+    min-height: 0;
+    margin: 0;
+    padding: 11px 44px 11px 18px;
+    border: 0;
+  }
+  & .admin-shop-list > li > details > summary > span:not(.refund-summary-status) {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+  & .admin-shop-list > li > details > summary::before,
+  & .admin-shop-list > li > details > summary::after {
+    content: none;
+  }
+  & .admin-shop-list > li > details > summary:hover,
+  & .admin-shop-list > li > details[open] > summary {
+    background: #f5f8f6;
+  }
+  & .refund-summary-main {
+    display: block;
+    min-width: 0;
+  }
+  & .refund-summary-main > :is(strong, time) {
+    display: block;
+    overflow-wrap: anywhere;
+  }
+  & .refund-summary-main time {
+    font-size: 13px;
+    font-weight: 400;
+    color: #596660;
+  }
+  & .refund-summary-amount {
+    text-align: right;
+    font-size: 14px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  & .refund-summary-status {
+    justify-self: start;
+    margin-left: 16px;
+    padding: 3px 9px;
+    border-radius: 6px;
+    background: #eef2f0;
+    color: #43564c;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  & .refund-summary-status[data-state='REVIEW'] {
+    background: #fff0cf;
+    color: #694108;
+  }
+  & .refund-summary-status[data-state='SUCCEEDED'] {
+    background: #e3f3e8;
+    color: #1d5a37;
+  }
+  & .refund-summary-toggle {
+    justify-self: end;
+  }
+  & .refund-summary-toggle svg {
+    transition: transform 0.15s;
+  }
+  & details[open] > summary .refund-summary-toggle svg {
+    transform: rotate(180deg);
+  }
+  & .withdrawal-detail {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    max-width: none;
+    margin: 0;
+    padding: 14px 18px 18px;
+    background: #fbfcfb;
+  }
+  & .withdrawal-detail > * {
+    margin: 0;
+  }
+  & .withdrawal-detail :is(p, h4) {
+    max-width: 78ch;
+    margin: 0;
+  }
+  & .withdrawal-detail form {
+    display: grid;
+    gap: 8px;
+    margin: 0;
+  }
+  & .withdrawal-detail .stock-actions {
+    margin: 4px 0 0;
+  }
+  & .withdrawal-detail > .button {
+    justify-self: start;
+  }
+  & .withdrawal-detail > [data-icon-action] {
+    position: absolute;
+    top: 10px;
+    right: 18px;
+  }
+  & .withdrawal-detail .status-notice {
+    padding: 10px 14px;
+    border: 0;
+    border-radius: 8px;
+    background: #eef4fb;
+    color: #1f466e;
+  }
+  & .refund-facts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+    gap: 12px 24px;
+    margin: 0;
+    padding-right: 52px;
+  }
+  & .refund-facts dt {
+    font-size: 12px;
+    color: #596660;
+  }
+  & .refund-facts dd {
+    margin: 2px 0 0;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+  & .refund-facts [data-attention] dd {
+    color: #8a4b08;
+  }
+  & .refund-facts .refund-id {
+    font-size: 12px;
+    font-weight: 400;
+  }
+  @media (max-width: 600px) {
+    & .admin-shop-list > li > details > summary {
+      grid-template-columns: minmax(0, 1fr) auto 20px;
+      padding-right: 14px;
+      padding-left: 14px;
+    }
+    & .refund-summary-status {
+      grid-row: 2;
+      grid-column: 1 / -1;
+      margin: 0;
+    }
+    & .admin-filterbar.admin-filterbar.admin-filterbar .admin-filter-actions {
+      width: auto;
+    }
+  }
 }
-.manager-workspace .admin-refunds .refund-crosslink a {
-  font-weight: 650;
-  text-decoration: underline;
-  text-underline-offset: 3px;
+.manager-workspace.manager-workspace .admin-refunds .manual-refund > form label {
+  margin: 0;
 }

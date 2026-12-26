@@ -104,7 +104,6 @@ function FilteredTaskList(props: StaffTasksProps) {
   const [kioskFilter, setKioskFilter] = useState('');
   const searchRef = useRef<HTMLInputElement>(null);
   const [reload, setReload] = useState(0);
-  const [focusedTaskId, setFocusedTaskId] = useState<string | null>(null);
   const [transitionResult, setTransitionResult] = useState<{
     id: string;
     kioskName: string;
@@ -372,14 +371,6 @@ function FilteredTaskList(props: StaffTasksProps) {
           <AdminTaskAssignment
             actorId={actorId}
             linkedTasks={tasks.data?.items ?? []}
-            onOpenTask={(id) => {
-              setTaskSearch('');
-              setFocusedTaskId(id);
-              setSelectedAdminTask(id);
-              setManagerView('tasks');
-              setStatus('');
-              setPage(1);
-            }}
             apiBase={apiBase}
             role={role}
             allowedKinds={allowedKinds}
@@ -710,7 +701,6 @@ function FilteredTaskList(props: StaffTasksProps) {
                   key={`${task.id}-${task.version}-${reload}`}
                   hidden={!matchesSearch(task)}
                   task={task}
-                  focused={focusedTaskId === task.id}
                   mode={mode}
                   actorRole={role}
                   actorId={actorId}

@@ -15,6 +15,7 @@ import type {
 } from '../task-management.types';
 import {
   formatTaskDate,
+  formatTaskShortDate,
   getEvidenceStorageKey,
   restoreEvidenceAttempt,
 } from '../task-management.utils';
@@ -197,7 +198,11 @@ export default function StaffEvidence({
                       {' · '}
                     </>
                   )}
-                  <time dateTime={item.createdAt}>{formatTaskDate(item.createdAt)}</time>
+                  <time dateTime={item.createdAt} title={formatTaskDate(item.createdAt)}>
+                    {role === 'OPERATIONS_MANAGER'
+                      ? formatTaskShortDate(item.createdAt)
+                      : formatTaskDate(item.createdAt)}
+                  </time>
                 </li>
               ))}
             </ol>

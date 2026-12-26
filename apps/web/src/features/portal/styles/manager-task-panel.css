@@ -215,3 +215,358 @@
     }
   }
 }
+
+/* Job detail panel: one summary, one grid of device facts, a short timeline. */
+.manager-workspace.manager-workspace #staff-tasks .management-modal.management-modal--right {
+  & .staff-task-heading {
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  & .staff-task-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    margin: 12px 0 0;
+    padding: 0;
+    border: 0;
+  }
+  & .staff-cancel-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 16px;
+    margin: 0;
+  }
+  & .staff-cancel-actions > .button {
+    min-height: 40px;
+    margin: 0 0 0 auto;
+    padding: 6px 14px;
+    font-size: 14px;
+  }
+  & .staff-cancel-actions > .button[aria-expanded='false'] {
+    color: #a3281f;
+    border-color: #e6bcb8;
+  }
+  & .staff-cancel-actions > .button[aria-expanded='false']:hover:not(:disabled) {
+    background: #fdf3f2;
+  }
+  & .staff-secondary-details {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    margin: 0;
+  }
+
+  & .manager-task-summary {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px 20px;
+    margin: 0;
+    padding: 14px 16px;
+    border-radius: 9px;
+    background: #f5f7f6;
+  }
+  & .manager-task-summary > [data-wide] {
+    grid-column: 1 / -1;
+  }
+  & :is(.manager-task-summary, .manager-task-facts) :is(dt, dd) {
+    margin: 0;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+  & :is(.manager-task-summary, .manager-task-facts) dt {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--manager-muted);
+  }
+  & :is(.manager-task-summary, .manager-task-facts) dd {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--color-workspace-ink);
+  }
+  & .manager-task-summary > [data-wide] dd {
+    font-weight: 400;
+    white-space: pre-wrap;
+  }
+  & :is(.manager-task-summary, .manager-task-facts) dd > :is(span, time) {
+    display: block;
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--manager-muted);
+  }
+  & .staff-task-details > :is(.manager-task-incident, .manager-task-facts, .manager-task-timeline) {
+    margin: 14px;
+  }
+  & .manager-task-incident {
+    padding: 10px 14px;
+    border-radius: 8px;
+    background: #fff7e9;
+  }
+  & .manager-task-incident p {
+    max-width: none;
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.55;
+    overflow-wrap: anywhere;
+  }
+  & .manager-task-incident p:first-child {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 2px 12px;
+  }
+  & .manager-task-facts {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px 16px;
+  }
+  & .staff-task-details > h3 {
+    margin: 0 14px;
+    padding-top: 14px;
+    border-top: 1px solid var(--manager-line);
+    font-size: 14px;
+  }
+  & .manager-task-timeline {
+    display: grid;
+    gap: 12px;
+    padding: 0;
+    list-style: none;
+  }
+  & .staff-task-details > .manager-task-timeline {
+    margin-top: 10px;
+  }
+  & .manager-task-timeline > li {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 2px 12px;
+    align-items: baseline;
+    padding: 0 0 0 18px;
+  }
+  & .manager-task-timeline > li::before {
+    content: '';
+    position: absolute;
+    top: 7px;
+    left: 0;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #b9c9bf;
+  }
+  & .manager-task-timeline > li:first-child::before {
+    background: var(--color-workspace-accent);
+  }
+  & .manager-task-timeline p {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+  & .manager-task-timeline strong {
+    font-weight: 600;
+  }
+  & .manager-task-timeline p > span {
+    margin-left: 8px;
+    font-size: 13px;
+    color: var(--manager-muted);
+  }
+  & .manager-task-timeline .task-history-report {
+    grid-column: 1 / -1;
+    font-size: 13px;
+    color: var(--manager-muted);
+  }
+  & .staff-transition-form[data-cancelling] .staff-transition-header {
+    display: none;
+  }
+  & .staff-transition-form[data-cancelling] .staff-submit-btn {
+    justify-self: end;
+    width: auto;
+    background: #a3281f;
+    border-color: #a3281f;
+  }
+  & [data-incident-status] {
+    font-weight: 600;
+    color: #2f5d47;
+  }
+  & [data-incident-status='OPEN'] {
+    color: #8a4b08;
+  }
+
+  & .manager-task-adjustments {
+    margin: 0;
+    padding: 0;
+    border: 1px solid var(--manager-line);
+    border-radius: 9px;
+    background: #fff;
+  }
+  & .manager-task-adjustments :is(summary) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 46px;
+    margin: 0;
+    padding: 12px 14px;
+    border: 0;
+    list-style: none;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--color-workspace-ink);
+    cursor: pointer;
+  }
+  & .manager-task-adjustments summary::-webkit-details-marker {
+    display: none;
+  }
+  & .manager-task-adjustments summary::after {
+    content: '';
+    flex-shrink: 0;
+    width: 7px;
+    height: 7px;
+    margin-right: 3px;
+    border: solid currentColor;
+    border-width: 0 1.5px 1.5px 0;
+    transform: rotate(45deg);
+  }
+  & .manager-task-adjustments details[open] > summary::after,
+  & .manager-task-adjustments[open] > summary::after {
+    transform: rotate(225deg);
+  }
+  & .manager-task-adjustments > details {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-top: 1px solid var(--manager-line);
+    border-radius: 0;
+    background: transparent;
+  }
+  & .manager-task-adjustments > details > :not(summary) {
+    margin: 0 14px 14px;
+  }
+  & .manager-task-adjustments .staff-instructions-editor .button {
+    margin-top: 12px;
+  }
+  @media (max-width: 560px) {
+    & .manager-task-facts {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+}
+
+/* The address row carries its own small actions while a report is reviewed. */
+.manager-workspace.manager-workspace #staff-tasks .management-modal.management-modal--right {
+  & .manager-task-summary dd > .manager-address-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 14px;
+    margin-top: 2px;
+  }
+  & .manager-address-actions > :is(a, button) {
+    min-height: 28px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 28px;
+    color: var(--color-workspace-accent);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+  }
+}
+
+/* Incident register: one fact per column, two short lines per row. */
+.manager-workspace.manager-workspace #staff-tasks {
+  & .operations-section-heading > div:first-child {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+  }
+  & .manager-incident-count {
+    font-size: 13px;
+    color: var(--manager-muted);
+  }
+  & .manager-incident-table :is(strong, small) {
+    display: block;
+    overflow-wrap: anywhere;
+  }
+  & .manager-incident-table strong {
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.45;
+    color: var(--color-workspace-ink);
+  }
+  & .manager-incident-table :is(small, time) {
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--manager-muted);
+  }
+  & .manager-incident-table td .button {
+    min-height: 38px;
+    padding: 6px 12px;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+  @media (min-width: 761px) {
+    & .manager-incident-table {
+      width: 100%;
+      table-layout: fixed;
+    }
+    & .manager-incident-table :is(th, td) {
+      padding: 11px 12px;
+      vertical-align: middle;
+    }
+    & .manager-incident-table :is(th, td):first-child {
+      padding-left: 18px;
+    }
+    & .manager-incident-table th:nth-child(1) {
+      width: auto;
+    }
+    & .manager-incident-table th:nth-child(2) {
+      width: 28%;
+    }
+    & .manager-incident-table th:nth-child(3) {
+      width: 14%;
+    }
+    /* Leaves room for the floating support buttons. */
+    & .manager-incident-table th:nth-child(4) {
+      width: 190px;
+    }
+    & .manager-incident-table :is(th, td):last-child {
+      padding-right: 44px;
+    }
+  }
+}
+
+/* Assigned jobs: search and status filters share one row on wide screens. */
+@media (min-width: 1000px) {
+  .manager-workspace.manager-workspace
+    #staff-tasks
+    :has(> .task-page-search):has(> .staff-task-toolbar > :not([hidden])) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    & > * {
+      grid-column: 1 / -1;
+      min-width: 0;
+    }
+    & > .task-page-search {
+      grid-column: 1;
+      padding-right: 0;
+    }
+    & > .staff-task-toolbar {
+      grid-column: 2;
+      margin: 0;
+      padding: 12px 18px 12px 10px;
+    }
+    & > .staff-task-toolbar :is([data-custom-select] button, .button) {
+      height: 40px;
+      min-height: 40px;
+      margin: 0;
+      font-size: 14px;
+    }
+  }
+}

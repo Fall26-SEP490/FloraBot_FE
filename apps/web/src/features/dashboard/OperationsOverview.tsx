@@ -30,6 +30,7 @@ import { managerApplicationAction } from '../installations/operations-presentati
 import { rentalBoardQuery } from '../kiosk-rentals/rental-board.api';
 import type { AdminRefundPage, AdminKioskRefundSummary } from '../finance/finance.types';
 import { readOperationsCount } from './operations-queue';
+import { ACTIVE_TASK_STATUSES } from '@/features/task-management/task-management.constants';
 
 const stages = [
   { status: 'PAID_REVIEW', label: 'Chờ xác nhận', hint: 'Liên hệ chủ shop' },
@@ -103,6 +104,8 @@ export default function OperationsOverview({ session }: { session: Session }) {
             `/operations/incidents?status=OPEN&page=${page}`,
           ),
         signal,
+        undefined,
+        (item) => !item.task || !ACTIVE_TASK_STATUSES.includes(item.task.status),
       ),
   });
   const orderRefunds = useQuery({
@@ -147,7 +150,7 @@ export default function OperationsOverview({ session }: { session: Session }) {
     {
       icon: CircleAlert,
       status: 'OPEN',
-      label: 'Sự cố đang mở',
+      label: 'Sự cố chờ phân công',
       href: '/operations/tasks',
       query: incidents,
     },

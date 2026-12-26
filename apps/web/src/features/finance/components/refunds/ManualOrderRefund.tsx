@@ -66,10 +66,6 @@ export default function ManualOrderRefund() {
     <>
       <details className="manual-refund">
         <summary>Tạo khoản hoàn cho đơn đã hoàn tất</summary>
-        <p>
-          Nhập mã đơn đầy đủ. Hệ thống kiểm tra trạng thái đơn và khoản hoàn đã tồn tại trước khi
-          tạo.
-        </p>
         <form onSubmit={submit}>
           <fieldset disabled={busy || uncertain}>
             <label>
