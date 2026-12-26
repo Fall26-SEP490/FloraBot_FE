@@ -26,6 +26,7 @@ import { LeaseReview } from '../../../kiosk-onboarding/components/LeaseReview';
 import { rentalBoardQuery } from '../../../kiosk-rentals/rental-board.api';
 import { rentalMoney } from '../../../kiosk-pricing/kiosk-pricing';
 import { rememberPaymentReturn } from '../../../orders/payment-return';
+import { SellerTerminationCard } from '../../../kiosk-management/KioskTerminations';
 import '../../styles/commerce-subscriptions.css';
 
 type SubscriptionResponse = components['schemas']['SubscriptionResponse'];
@@ -45,7 +46,7 @@ const subscriptionStatusLabel: Record<string, string> = {
   EXPIRED: 'Hết hạn',
   PAST_DUE: 'Quá hạn',
   CANCELLED: 'Đã hủy',
-  TERMINATED: 'Đã chấm dứt',
+  TERMINATED: 'Đã hủy',
 };
 
 function KioskRenewalCard({
@@ -207,14 +208,17 @@ function KioskRenewalCard({
                 : 'Chưa có kỳ thuê'}
           </span>
         </td>
-        <td data-label="Thao tác">
-          <button
-            type="button"
-            className="button button-outline"
-            onClick={() => setDetailOpen(true)}
-          >
-            {renewal ? 'Thanh toán' : 'Gia hạn'}
-          </button>
+        <td data-label="Thao tác" onClick={(event) => event.stopPropagation()}>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              className="button button-outline"
+              onClick={() => setDetailOpen(true)}
+            >
+              {renewal ? 'Thanh toán' : 'Gia hạn'}
+            </button>
+            {currentSub && <SellerTerminationCard compact kiosk={kiosk} sellerId={sellerId} />}
+          </div>
         </td>
       </tr>
       {(detailOpen || (returned && !returnDismissed)) &&

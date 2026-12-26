@@ -1,3 +1,4 @@
+import { checkSlot } from '../inventory/available-slot';
 import Select from '@/shared/components/Select';
 import styles from './seller-orders.module.css';
 import { useState } from 'react';
@@ -7,15 +8,17 @@ import { ApiError, queryClient, request } from '@/shared/lib/api';
 
 export default function AssignPreorderStock({
   sellerId,
+  kioskId,
   orderId,
   slotId,
   onAssigned,
   onClose,
 }: {
   sellerId: string;
+  kioskId: string;
   orderId: string;
   slotId: string;
-  onAssigned: () => void;
+  onAssigned: (taskId: string) => void;
   onClose: () => void;
 }) {
   const [assigneeId, setAssigneeId] = useState('');
@@ -41,14 +44,18 @@ export default function AssignPreorderStock({
       instructions: instructions.trim(),
       slotId,
     };
-    setPending(payload);
     setBusy(true);
     setError('');
     try {
-      await request(`/sellers/${sellerId}/preorders/${orderId}/assignment`, payload);
+      if (!pending) await checkSlot(kioskId, slotId, 'PREORDER');
+      setPending(payload);
+      const task = await request<{ id: string }>(
+        `/sellers/${sellerId}/preorders/${orderId}/assignment`,
+        payload,
+      );
       setPending(null);
-      await queryClient.invalidateQueries({ queryKey: ['staff-tasks'] });
-      onAssigned();
+      onAssigned(task.id);
+      void queryClient.invalidateQueries({ queryKey: ['staff-tasks'] });
     } catch (cause) {
       if (cause instanceof ApiError && [400, 403, 404, 409].includes(cause.status)) {
         setPending(null);

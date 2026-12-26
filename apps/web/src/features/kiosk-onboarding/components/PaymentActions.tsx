@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { request } from '@/shared/lib/api';
+import { rentalBoardQuery } from '../../kiosk-rentals/rental-board.api';
 import { Banknote, Button, CircleAlert, RefreshCw } from '@florabot/ui';
 
 interface PaymentActionsProps {
@@ -24,10 +24,7 @@ export function PaymentActions({
   const [now, setNow] = useState(() => Date.now());
   const rental = useQuery({
     queryKey: ['rental-deadline', applicationId],
-    queryFn: () =>
-      request<{ requests?: { applicationId?: string; deadline?: string; state: string }[] }>(
-        '/kiosk-rentals',
-      ),
+    queryFn: rentalBoardQuery(applicationId ?? '').queryFn,
     enabled: !!applicationId,
     refetchInterval: 30000,
   });

@@ -6,7 +6,15 @@ type Overview = components['schemas']['SubscriptionOverviewResponse'];
 export function sellerSubscriptionsQuery(sellerId: Session['sellerId']) {
   return {
     queryKey: ['seller-subscriptions-overview', sellerId],
-    queryFn: () => request<Overview>(`/sellers/${sellerId}/subscriptions`),
+    queryFn: async () => {
+      const subscriptions: Overview['subscriptions'] = [];
+      for (let page = 1; page <= 1000; page++) {
+        const result = await request<Overview>(`/sellers/${sellerId}/subscriptions?page=${page}`);
+        subscriptions.push(...result.subscriptions);
+        if (!result.hasMore) return { ...result, subscriptions };
+      }
+      throw new Error('Chưa tải hết lịch sử kỳ thuê.');
+    },
     enabled: Boolean(sellerId),
   };
 }

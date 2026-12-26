@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { chooseOption } from '../fixtures/select';
 import { setupSellerUsability, sampleRequest, shopId, kioskId } from '../fixtures/seller-usability';
 
-test('seller assigns preorder without self-loading controls and can then cancel', async ({
+test('seller assigns preorder without self-loading controls and cannot assign twice or cancel', async ({
   page,
 }, testInfo) => {
   test.setTimeout(90_000);
@@ -17,7 +17,7 @@ test('seller assigns preorder without self-loading controls and can then cancel'
   await page.route(`**/api/sellers/${shopId}/preorders?*`, (route) =>
     route.fulfill({ json: { items: [row], page: 1, hasMore: false } }),
   );
-  await page.route(`**/api/me/kiosks/${kioskId}/slots`, (route) =>
+  await page.route(`**/api/me/kiosks/${kioskId}/slots?*`, (route) =>
     route.fulfill({
       json: [
         {
@@ -53,7 +53,10 @@ test('seller assigns preorder without self-loading controls and can then cancel'
   await page.getByRole('button', { name: 'Nạp hoa cho đơn này', exact: true }).click();
 
   let assigned = false;
-  await page.route(`**/api/sellers/${shopId}/staff`, (route) =>
+  await page.route(`**/api/sellers/${shopId}/staff-tasks/task-1`, (route) =>
+    route.fulfill({ json: { status: 'ASSIGNED' } }),
+  );
+  await page.route(`**/api/sellers/${shopId}/staff?*`, (route) =>
     route.fulfill({ json: [{ id: 'staff-1', name: 'Nguyễn Minh Anh' }] }),
   );
   await page.route(`**/api/sellers/${shopId}/preorders/${row.id}/assignment`, (route) => {
@@ -78,8 +81,19 @@ test('seller assigns preorder without self-loading controls and can then cancel'
       path: testInfo.outputPath(`preorder-assignment-${width}.png`),
     });
   }
-  await page.getByRole('button', { name: 'Xác nhận giao nhân viên' }).click();
+  let checks = 0;
+  await page.route(`**/api/me/kiosks/${kioskId}/slots?*`, (route) => {
+    checks++;
+    return checks === 1 ? route.fulfill({ status: 503, json: {} }) : route.fallback();
+  });
+  const submit = page.getByRole('button', { name: 'Xác nhận giao nhân viên' });
+  await submit.click();
+  await expect(submit).toBeEnabled();
+  expect(assigned).toBe(false);
+  await submit.click();
+  await expect.poll(() => checks).toBe(2);
   await expect(page.getByText('Đã giao nhân viên nạp đúng đơn và ô đã chọn.')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Hủy yêu cầu', exact: true })).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'Hủy yêu cầu', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Nạp hoa cho đơn này' })).toHaveCount(0);
   expect(assigned).toBe(true);
 });

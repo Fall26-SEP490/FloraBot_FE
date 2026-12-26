@@ -12,7 +12,7 @@ describe('Termination guidance ends at handover', () => {
       removalTaskStatus: 'SUBMITTED',
     });
     expect(step.owner).toBe('Manager');
-    expect(step.action).toBe('Nghiệm thu bàn giao');
+    expect(step.action).toBe('Xác nhận tháo dỡ');
   });
   it('treats a completed handover as the end of the request', () => {
     const step = terminationNextStep({ status: 'COMPLETED' });

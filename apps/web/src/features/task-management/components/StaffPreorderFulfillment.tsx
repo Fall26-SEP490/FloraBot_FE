@@ -91,7 +91,7 @@ export default function StaffPreorderFulfillment({
         loadingAccessId,
       });
       setLoadingAccess(null);
-      setNotice('Đã ghi nhận hoa của đơn vào ô PREORDER.');
+      setNotice('Đã nạp hoa vào ô đặt trước. Chủ shop có thể gửi mã nhận hoa cho khách.');
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['staff-preorders', taskId] }),
         queryClient.invalidateQueries({ queryKey: ['staff-tasks'] }),

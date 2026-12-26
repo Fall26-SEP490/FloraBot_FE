@@ -1,3 +1,4 @@
+import { checkSlot } from './available-slot';
 import SlotSwitcher from './SlotSwitcher';
 import SellerPagination from '@/shared/components/SellerPagination';
 import RefreshRegion from '@/shared/components/RefreshRegion';
@@ -412,6 +413,7 @@ export default function SellerStock({ session }: { session: Session }) {
       const slot = slots.data?.find((item) => item.id === values.slotId);
       if (!slot) throw new Error('Ô không còn trong danh sách. Tải lại dữ liệu ô.');
       if (slot.inventoryTask) throw new Error('Ô đã được giao cho nhân viên.');
+      await checkSlot(selectedKioskId, values.slotId, 'WALK_IN');
       if (slot.sensorEnabled) {
         if (!slot.sensorReady)
           throw new Error('Ô chưa được admin xác minh đủ cảm biến cửa và hoa.');

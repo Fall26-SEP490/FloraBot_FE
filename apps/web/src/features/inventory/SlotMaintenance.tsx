@@ -1,3 +1,4 @@
+import { checkSlot } from './available-slot';
 import IconActionButton from '@/shared/components/IconActionButton';
 import { useEffect, useState } from 'react';
 import { CustomSelect } from '@/shared/components/CustomSelect';
@@ -160,9 +161,11 @@ export default function SlotMaintenance({
   }, [sessionClosed, sellerId, kioskId, slot.id]);
 
   const start = useMutation({
-    mutationFn: () => {
+    mutationFn: async () => {
       if (!kioskOnline)
         throw new Error('Kiosk chưa trực tuyến. Chờ tủ kết nối lại trước khi mở ô.');
+      if (action === 'LOAD' || action === 'REPLACE')
+        await checkSlot(kioskId, slot.id, 'WALK_IN', slot.bouquetId);
       return startMaintenance({ kioskId, slot, action, productId, reason });
     },
     onError: (error) => {

@@ -87,6 +87,27 @@ export default function StaffStock({
     setNotice('');
     let saved = false;
     try {
+      const latest = await options.refetch();
+      if (latest.isError || !latest.data) {
+        setError('Chưa kiểm tra được ô. Tải lại trước khi ghi nhận.');
+        return;
+      }
+      if (latest.data.actions.some((item) => item.id === payload.id)) {
+        sessionStorage.removeItem(key);
+        setAttempt(null);
+        form.reset();
+        setNotice('Bó hoa đã được ghi nhận trước đó.');
+        return;
+      }
+      if (
+        !attempt &&
+        (!latest.data.slots.some((item) => item.id === payload.slotId && item.zone === 'WALK_IN') ||
+          !latest.data.products.some((item) => item.id === payload.productId))
+      ) {
+        setError('Ô hoặc mẫu hoa không còn sẵn sàng. Kiểm tra lại trước khi tiếp tục.');
+        form.resetField('confirm');
+        return;
+      }
       sessionStorage.setItem(key, JSON.stringify(payload));
       saved = true;
       setAttempt(payload);

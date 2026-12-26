@@ -49,7 +49,7 @@ test('Staff opens the assigned Walk-in slot on the web and waits for the sensor 
     return route.fulfill({ json: { id: taskId, stage } });
   });
   await page.goto('/staff');
-  await page.getByRole('button', { name: 'Tiếp tục xử lý' }).click();
+  await page.getByRole('button', { name: /Xem công việc tại/ }).click();
   await expect(page.getByRole('heading', { name: 'Nạp hoa · Ô A01' })).toBeVisible();
   await expect(page.locator('summary').filter({ hasText: /^Gửi báo cáo$/ })).toHaveCount(0);
   await expect(page.getByText('Nạp hoa bán tại tủ')).toHaveCount(0);
@@ -99,6 +99,9 @@ for (const width of [390, 1440])
     await page.route('**/api/staff/tasks/task-1/inventory-maintenance', (route) =>
       route.fulfill({ status: 404, body: '' }),
     );
+    await page.route('**/api/staff/tasks/task-1/preorders*', (route) =>
+      route.fulfill({ json: { preorders: [], slots: [] } }),
+    );
     await page.route('**/api/staff/tasks/task-1/stock', (route) => {
       if (route.request().method() === 'GET')
         return route.fulfill({
@@ -122,7 +125,7 @@ for (const width of [390, 1440])
       return route.fulfill({ json: { id: body.id, bouquetId: 'bouquet-1' } });
     });
     await page.goto('/staff');
-    await page.getByRole('button', { name: 'Tiếp tục xử lý' }).click();
+    await page.getByRole('button', { name: /Xem công việc tại/ }).click();
     await page.getByText('Nạp hoa bán tại tủ', { exact: true }).click();
     await page.getByRole('button', { name: 'Ghi nhận đã nạp hoa' }).click();
     await expect(page.getByText('Chọn mẫu hoa.', { exact: true })).toBeVisible();
@@ -145,12 +148,12 @@ for (const width of [390, 1440])
     await page.getByRole('button', { name: 'Ghi nhận đã nạp hoa' }).click();
     await expect(page.getByRole('button', { name: 'Kiểm tra kết quả nạp' })).toBeVisible();
     await page.reload();
-    await page.getByRole('button', { name: 'Tiếp tục xử lý' }).click();
+    await page.getByRole('button', { name: /Xem công việc tại/ }).click();
     await page.getByText('Nạp hoa bán tại tủ', { exact: true }).click();
     await page.getByRole('button', { name: 'Kiểm tra kết quả nạp' }).click();
-    await expect(page.getByText('Đã ghi nhận bó hoa vào ô tủ.')).toBeVisible();
+    await expect(page.getByText('Bó hoa đã được ghi nhận trước đó.')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Ghi nhận đã nạp hoa' })).toHaveCount(0);
-    expect(writes).toBe(2);
+    expect(writes).toBe(1);
 
     // Verify wrong-kind action absent: technician never renders stock
     await page.route('**/api/auth/me', (route) =>

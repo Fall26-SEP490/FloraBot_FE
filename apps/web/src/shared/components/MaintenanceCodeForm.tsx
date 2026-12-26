@@ -16,20 +16,26 @@ export default function MaintenanceCodeForm({
   const inputId = useId();
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
-  const [expired, setExpired] = useState(false);
+  const [now, setNow] = useState(() => Date.now());
+  const remaining = Math.ceil((Date.parse(challenge.expiresAt) - now) / 1000);
+  const expired = !Number.isFinite(remaining) || remaining <= 0;
   const [sent, setSent] = useState(false);
   const [error, setError] = useState('');
   const sending = useRef(false);
   const mounted = useRef(true);
   useEffect(() => {
     mounted.current = true;
-    const timer = window.setTimeout(
-      () => setExpired(true),
-      Math.max(0, Date.parse(challenge.expiresAt) - Date.now()),
-    );
+    const timer = window.setInterval(() => {
+      const current = Date.now();
+      setNow(current);
+      if (current >= Date.parse(challenge.expiresAt)) {
+        setCode('');
+        window.clearInterval(timer);
+      }
+    }, 1000);
     return () => {
       mounted.current = false;
-      window.clearTimeout(timer);
+      window.clearInterval(timer);
     };
   }, [challenge.expiresAt]);
 
@@ -102,6 +108,7 @@ export default function MaintenanceCodeForm({
               {busy ? 'Đang xác nhận…' : 'Xác nhận mở ô'}
             </Button>
           </div>
+          {!expired && <small>OTP còn {remaining} giây</small>}
           {expired && <p role="status">Mã đã hết hạn. Lấy mã mới để tiếp tục.</p>}
         </>
       )}

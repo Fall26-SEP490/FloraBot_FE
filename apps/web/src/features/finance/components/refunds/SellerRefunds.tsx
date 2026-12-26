@@ -135,7 +135,7 @@ function RefundCard({ id, sellerId }: { id: string; sellerId: string }) {
       setTransferredAt('');
       setEvidenceTicket('');
       setConfirmed(false);
-      setNotice('Đã gửi chứng từ chuyển khoản để quản lý vận hành đối chiếu.');
+      setNotice('Đã ghi nhận chứng từ chuyển khoản. Kiểm tra trạng thái bên dưới.');
       await queryClient.invalidateQueries({ queryKey: ['seller-refund-detail', id] });
       await queryClient.invalidateQueries({ queryKey: ['seller-refunds', sellerId] });
     },
@@ -211,7 +211,7 @@ function RefundCard({ id, sellerId }: { id: string; sellerId: string }) {
               {
                 PENDING_REVIEW: 'Chờ đối chiếu',
                 REJECTED: 'Bị từ chối',
-                CONFIRMED: 'Đã đối chiếu',
+                CONFIRMED: 'Đã ghi nhận',
               } as Record<string, string>
             )[item.submission.status] || item.submission.status}
             {item.submission.attemptCount != null

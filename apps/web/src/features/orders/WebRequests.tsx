@@ -1,6 +1,7 @@
 'use client';
 
 import { recentFirst } from '@/shared/lib/recent-first';
+import { DirectRefund } from './DirectRefund';
 import SlotSwitcher from '../inventory/SlotSwitcher';
 
 import KioskFilter from '@/shared/components/KioskFilter';
@@ -17,7 +18,7 @@ import Link from 'next/link';
 import PayosCheckout from '@/shared/components/PayosCheckout';
 import { validatePayosCheckoutUrl } from '@/shared/lib/payos-checkout';
 import { useSearchParams } from 'next/navigation';
-import { useQuery } from '@tanstack/react-query';
+import { skipToken, useQuery } from '@tanstack/react-query';
 import {
   Button,
   ClipboardList,
@@ -173,12 +174,13 @@ function OrderActions({
     !row.orderStatus &&
     !requestPickupElapsed(row, now);
   const canCancel =
-    mode !== 'admin' &&
     !isStorePickup(row.state) &&
-    (!row.orderStatus
-      ? row.state === 'REQUESTED' || row.state === 'QUOTED'
-      : row.orderStatus === 'AWAITING_PAYMENT' ||
-        (mode === 'seller' && row.orderStatus === 'PAID'));
+    (mode === 'seller'
+      ? row.state === 'REQUESTED' && !row.orderStatus
+      : mode === 'member' &&
+        (!row.orderStatus
+          ? row.state === 'REQUESTED' || row.state === 'QUOTED'
+          : row.orderStatus === 'AWAITING_PAYMENT'));
   const [selectedAction, setAction] = useState<'quote' | 'fulfill' | 'cancel' | 'accept' | null>(
     null,
   );
@@ -210,6 +212,20 @@ function OrderActions({
   const sending = useRef(false);
   const [error, setError] = useState('');
   const [chatError, setChatError] = useState('');
+  const assignmentKey = ['preorder-assignment', row.sellerId, row.id];
+  const { data: taskId } = useQuery<string | null>({
+    queryKey: assignmentKey,
+    queryFn: skipToken,
+    gcTime: 60 * 60 * 1000,
+  });
+  const assignment = useQuery({
+    queryKey: ['staff-tasks', 'preorder-status', row.sellerId, taskId],
+    queryFn: () => request<{ status?: string }>(`/sellers/${row.sellerId}/staff-tasks/${taskId}`),
+    enabled: mode === 'seller' && !!taskId && !row.ready && row.orderStatus === 'PAID',
+    retry: false,
+    refetchInterval: 30000,
+  });
+  const assigned = !!taskId && assignment.data?.status !== 'CANCELLED';
   const [notice, setNotice] = useState('');
   const [priceDraft, setPriceDraft] = useState<string | null>(null);
   const [quoteQuantities, setQuoteQuantities] = useState<Record<string, number>>({});
@@ -432,7 +448,8 @@ function OrderActions({
         item.kioskId === row.kioskId &&
         item.zone === 'PREORDER' &&
         item.status === 'RENTED_EMPTY' &&
-        !item.bouquetId,
+        !item.bouquetId &&
+        !item.inventoryTask,
     ) ?? [];
   const fulfillSlots = emptyPreorderSlots.filter((item) => item.sensorReady);
   async function send(kind: string, body: unknown) {
@@ -506,11 +523,13 @@ function OrderActions({
         setAction(null);
         setConfirm(false);
         setNotice(
-          kind === 'quote'
-            ? reject
-              ? 'Đã từ chối yêu cầu.'
-              : 'Đã gửi báo giá.'
-            : 'Đã cập nhật yêu cầu.',
+          kind === 'fulfill'
+            ? 'Đã nạp hoa. Khi đơn sẵn sàng, bấm Gửi mã nhận hoa để gửi OTP cho khách.'
+            : kind === 'quote'
+              ? reject
+                ? 'Đã từ chối yêu cầu.'
+                : 'Đã gửi báo giá.'
+              : 'Đã cập nhật yêu cầu.',
         );
       }
     } catch (cause) {
@@ -564,7 +583,12 @@ function OrderActions({
         void queryClient.invalidateQueries({ queryKey: ['seller-accessories', row.sellerId] });
       }
       if (mode === 'seller' && kind === 'fulfill') {
-        await queryClient.invalidateQueries({ queryKey: ['products'] });
+        await Promise.all([
+          queryClient.invalidateQueries({ queryKey: ['products'] }),
+          queryClient.invalidateQueries({
+            queryKey: ['seller-kiosk-slots', row.sellerId, row.kioskId],
+          }),
+        ]);
       }
       sending.current = false;
       setBusy(false);
@@ -874,7 +898,10 @@ function OrderActions({
           {mode === 'seller' &&
             row.kind === 'CUSTOM' &&
             row.orderStatus === 'PAID' &&
-            !row.ready && (
+            !row.ready &&
+            (assigned ? (
+              <span>Đã giao nhân viên nạp hoa</span>
+            ) : (
               <Button
                 disabled={busy || uncertain}
                 onClick={() => {
@@ -888,7 +915,7 @@ function OrderActions({
               >
                 Nạp hoa cho đơn này
               </Button>
-            )}
+            ))}
           {mode === 'seller' && canSendPreorderPickupOtp(row, role, now) && (
             <Button
               type="button"
@@ -904,6 +931,18 @@ function OrderActions({
                     : 'Gửi mã nhận hoa'}
             </Button>
           )}
+          {mode === 'seller' &&
+            role === 'SELLER' &&
+            row.orderStatus === 'COMPLETED' &&
+            row.orderId &&
+            row.sellerId && (
+              <DirectRefund
+                key={row.orderId}
+                sellerId={row.sellerId}
+                orderId={row.orderId}
+                code={row.orderCode || row.orderId}
+              />
+            )}
           {canCancel && (
             <Button
               variant="outline"
@@ -969,7 +1008,7 @@ function OrderActions({
               );
               return;
             }
-            if (action !== 'quote' && !confirm) {
+            if (action !== 'quote' && action !== 'fulfill' && !confirm) {
               setError('Đọc lại thông tin và đánh dấu xác nhận trước khi gửi.');
               return;
             }
@@ -1367,11 +1406,16 @@ function OrderActions({
                   !loadingAccessId && (
                     <AssignPreorderStock
                       key={`assignment:${slot}`}
+                      kioskId={row.kioskId}
                       sellerId={row.sellerId}
                       orderId={row.id}
                       slotId={slot}
                       onClose={() => setAction(null)}
-                      onAssigned={() => {
+                      onAssigned={(id) => {
+                        queryClient.setQueryData(assignmentKey, id);
+                        void queryClient.invalidateQueries({
+                          queryKey: ['seller-kiosk-slots', row.sellerId, row.kioskId],
+                        });
                         setAction(null);
                         setNotice('Đã giao nhân viên nạp đúng đơn và ô đã chọn.');
                       }}
@@ -1435,8 +1479,13 @@ function OrderActions({
                   </div>
                 </dl>
                 <PreorderPackingList items={row.quotedAccessories} />
+                <p>
+                  Đặt đủ hoa và phụ kiện, đóng cửa ô rồi xác nhận. Sau đó bấm Gửi mã nhận hoa để gửi
+                  OTP cho khách.
+                </p>
                 <PreorderLoadingButton
                   key={slot}
+                  kioskId={row.kioskId}
                   path={`/me/preorders/${row.id}/loading-access`}
                   slotId={slot}
                   onAccess={setLoadingAccess}
@@ -1450,7 +1499,7 @@ function OrderActions({
                 Hủy đơn đã thanh toán sẽ tạo yêu cầu hoàn tiền để Admin xử lý.
               </div>
             )}
-            {action !== 'quote' && (action !== 'fulfill' || fulfillStep === 2) && (
+            {action !== 'quote' && action !== 'fulfill' && (
               <label className="payout-checkbox">
                 <input
                   type="checkbox"

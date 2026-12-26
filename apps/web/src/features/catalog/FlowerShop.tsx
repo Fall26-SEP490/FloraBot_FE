@@ -5,7 +5,7 @@ import './styles/catalog.css';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { catalogReturnPath, shopCatalogPath } from './catalog.navigation';
-import { useQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { request, sessionQuery } from '@/shared/lib/api';
 import { MOCK_CATALOG_ITEMS } from '@/features/catalog/mocks/mockCatalog';
 import type { CatalogItem, CatalogResponse } from './catalog.types';
@@ -26,7 +26,7 @@ import { RatingStars } from './components/RatingStars';
 import { useCatalogDialog } from './hooks/useCatalogDialog';
 import { useCatalogFilters } from './hooks/useCatalogFilters';
 import { useCustomerChat } from './hooks/useCustomerChat';
-import { loadCatalog } from './catalog.data';
+
 import { getCatalogTagGroups } from './catalog.tags';
 import { PREORDER_FILTER_LABEL } from './catalog.constants';
 import { PRODUCT_REVIEWS_STALE_TIME, readReviewRating } from './product-reviews.api';
@@ -48,13 +48,28 @@ export default function FlowerShop({ storefrontSellerId }: { storefrontSellerId?
 
   const { handleOpenChat, openingChatId, chatNotice, setChatNotice } = useCustomerChat(setSelected);
 
-  const catalog = useQuery({
-    queryKey: ['web-catalog', 'all-products'],
+  const catalog = useInfiniteQuery({
+    queryKey: ['web-catalog', 'offer-pages'],
     enabled: !demoEnabled,
+    initialPageParam: 1,
     refetchInterval: 60_000,
-    queryFn: () =>
-      loadCatalog((page) => request<CatalogResponse>(`/shop/catalog?page=${page}&search=`)),
+    queryFn: ({ pageParam, signal }) =>
+      request<CatalogResponse>(
+        '/shop/catalog?page=' + pageParam + '&search=',
+        undefined,
+        true,
+        'GET',
+        undefined,
+        'json',
+        15000,
+        signal,
+      ),
+    getNextPageParam: (last, pages) => (last.hasMore ? pages.length + 1 : undefined),
   });
+  const { hasNextPage, isFetching, fetchNextPage, isError } = catalog;
+  useEffect(() => {
+    if (hasNextPage && !isFetching && !isError) void fetchNextPage();
+  }, [hasNextPage, isFetching, isError, fetchNextPage]);
 
   // Prefer backend data. Demo data is opt-in via ?demo=1 and never creates real writes.
   const rawItems: CatalogItem[] = useMemo(() => {
@@ -62,9 +77,14 @@ export default function FlowerShop({ storefrontSellerId }: { storefrontSellerId?
       return MOCK_CATALOG_ITEMS.map((item) => ({ ...item, isDemoSample: true }));
     }
     if (!catalog.data) return [];
-    return storefrontSellerId
-      ? catalog.data.filter((item) => item.sellerId === storefrontSellerId)
-      : catalog.data.filter((item) => !isPreorderSoldOut(item));
+    const offers = new Map<string, CatalogItem>();
+    for (const page of catalog.data.pages)
+      for (const item of page.items) {
+        if (isPreorderSoldOut(item) || (storefrontSellerId && item.sellerId !== storefrontSellerId))
+          continue;
+        offers.set(item.productId + ':' + item.kioskId + ':' + (item.zone ?? 'template'), item);
+      }
+    return [...offers.values()];
   }, [catalog.data, demoEnabled, storefrontSellerId]);
   const hasLiveItems = !demoEnabled && rawItems.length > 0;
   const shopProduct = storefrontSellerId ? rawItems[0] : undefined;
@@ -114,7 +134,7 @@ export default function FlowerShop({ storefrontSellerId }: { storefrontSellerId?
   const hasKeyword = Boolean(search.trim());
   const replaceUnmatchedKeyword =
     hasKeyword &&
-    (demoEnabled || catalog.isSuccess) &&
+    (demoEnabled || (catalog.isSuccess && !hasNextPage)) &&
     !rawItems.some((item) => matchesSearch(item, search));
   const tagGroups = useMemo(() => getCatalogTagGroups(rawItems), [rawItems]);
   const tagLabels = new Map(
@@ -236,7 +256,13 @@ export default function FlowerShop({ storefrontSellerId }: { storefrontSellerId?
     }
   };
 
-  if (storefrontSellerId && catalog.isSuccess && !shopProduct && shopReviews.isError) {
+  if (
+    storefrontSellerId &&
+    catalog.isSuccess &&
+    !hasNextPage &&
+    !shopProduct &&
+    shopReviews.isError
+  ) {
     return (
       <main id="main" className="flower-shop-page">
         <div className="flower-detail-feedback">
@@ -488,7 +514,7 @@ export default function FlowerShop({ storefrontSellerId }: { storefrontSellerId?
             </div>
           )}
 
-          {storefrontSellerId && catalog.isSuccess && rawItems.length === 0 ? (
+          {storefrontSellerId && catalog.isSuccess && !hasNextPage && rawItems.length === 0 ? (
             <div className="flower-detail-feedback">
               <h2>Chưa có mẫu hoa công khai</h2>
               <Link href="/dat-hoa" className="button button-outline">
@@ -497,7 +523,12 @@ export default function FlowerShop({ storefrontSellerId }: { storefrontSellerId?
             </div>
           ) : (
             <CatalogEmptyState
-              isPending={(!demoEnabled && catalog.isPending) || filters.ratingsLoading}
+              isPending={
+                (!demoEnabled &&
+                  (catalog.isPending ||
+                    (hasNextPage && !catalog.isError && filters.displayedItems.length === 0))) ||
+                filters.ratingsLoading
+              }
               error={filters.ratingsError ? 'ratings' : catalog.isError ? 'catalog' : null}
               hasItems={filters.displayedItems.length > 0}
               search={search}

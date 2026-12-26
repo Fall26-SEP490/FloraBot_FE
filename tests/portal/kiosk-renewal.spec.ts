@@ -292,3 +292,16 @@ test('Missing renewal QR retries the same subscription without opening PayOS', a
   );
   expect(page.context().pages()).toHaveLength(1);
 });
+test('cancel rental opens only the termination dialog', async ({ page }) => {
+  await fixture(page, false);
+  await page.route('**/api/kiosk-rentals*', (r) =>
+    r.fulfill({ json: { requests: [], types: [], units: [] } }),
+  );
+  await page.route('**/api/sellers/shop/kiosks/hcm/termination-requests/current', (r) =>
+    r.fulfill({ status: 404, json: {} }),
+  );
+  await page.goto('/seller/subscriptions');
+  await page.getByRole('button', { name: 'Hủy thuê', exact: true }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(1);
+  await expect(page.getByRole('dialog')).toContainText('Chấm dứt thuê');
+});

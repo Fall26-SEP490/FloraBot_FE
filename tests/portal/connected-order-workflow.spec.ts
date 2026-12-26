@@ -527,9 +527,7 @@ test('Customer request with accessories → seller quote → customer payment �
   await page.getByLabel('Mã OTP 6 số').fill('012345');
   await page.getByRole('button', { name: 'Xác nhận mở ô', exact: true }).click();
   await expect(page.getByText('Đã gửi lệnh mở ô. Chờ tủ phản hồi.')).toBeVisible();
-  await page
-    .getByRole('checkbox', { name: 'Tôi đã đối chiếu và xác nhận thông tin trên.' })
-    .check();
+  await expect(page.locator('.fulfill-review input[type=checkbox]')).toHaveCount(0);
   await page.getByRole('button', { name: 'Xác nhận nạp hoa', exact: true }).click();
   await expect(page.getByText('Hoa đã sẵn sàng tại tủ', { exact: true })).toBeVisible();
   const sendOtpBtn = page.getByRole('button', { name: 'Gửi mã nhận hoa', exact: true });
