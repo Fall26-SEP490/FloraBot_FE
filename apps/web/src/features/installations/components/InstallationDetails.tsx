@@ -244,13 +244,6 @@ export function InstallationDetails({
                       <ApplicationRentalSummary application={appDetail} />
                     </dd>
                   </div>
-                  <div>
-                    <dt>Tài khoản nhận tiền</dt>
-                    <dd>
-                      {appDetail.bankName} - ****{appDetail.bankAccountSuffix} (
-                      {appDetail.bankHolder})
-                    </dd>
-                  </div>
                 </dl>
               </details>
             </>

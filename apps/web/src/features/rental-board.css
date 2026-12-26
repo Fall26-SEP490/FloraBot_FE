@@ -402,3 +402,13 @@
     }
   }
 }
+
+.rent-board[data-view='requests'] {
+  margin-top: 0;
+}
+.rent-board .rent-requests-table td {
+  vertical-align: middle;
+}
+.rent-board .rent-requests-table button {
+  max-width: 100%;
+}

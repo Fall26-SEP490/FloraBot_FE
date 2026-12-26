@@ -7,7 +7,7 @@ import { useQuery } from '@tanstack/react-query';
 import RentalBoard from '../RentalBoard';
 import { rentalBoardQuery } from '../kiosk-rentals/rental-board.api';
 import '../portal/styles/operations-registers.css';
-import { Button, CircleAlert } from '@florabot/ui';
+import { Button, CircleAlert, ClipboardList } from '@florabot/ui';
 import { queryClient, type Session } from '@/shared/lib/api';
 import type { ProvisionedKeyInfo } from './installations.types';
 import { useInstallationList } from './hooks/useInstallationList';
@@ -26,9 +26,17 @@ export default function OperationsInstallations({ session }: OperationsInstallat
   const searchParams = useSearchParams();
   const isManager = session.role === 'OPERATIONS_MANAGER';
 
-  const [requestsOpen, setRequestsOpen] = useState(
-    () => searchParams.get('view') === 'requests' && !searchParams.get('application'),
-  );
+  const requestsOpen =
+    isManager && searchParams.get('view') === 'requests' && !searchParams.get('application');
+
+  const changeView = (showRequests: boolean) => {
+    const url = new URL(window.location.href);
+    url.searchParams.delete('application');
+    if (showRequests) url.searchParams.set('view', 'requests');
+    else url.searchParams.delete('view');
+    setSelectedAppId(null);
+    window.history.pushState(null, '', url);
+  };
   const board = useQuery({ ...rentalBoardQuery(session.id), enabled: isManager });
   const waiting = board.data?.requests?.filter((request) => request.state === 'WAITING').length;
 
@@ -71,38 +79,52 @@ export default function OperationsInstallations({ session }: OperationsInstallat
         </div>
       )}
 
-      {isManager && requestsOpen && (
-        <Modal
-          open
-          title="Yêu cầu thuê kiosk"
-          size="lg"
-          className="inventory-management-dialog"
-          onClose={() => setRequestsOpen(false)}
+      {isManager && (
+        <section
+          className="installation-requests-summary"
+          aria-labelledby="rental-requests-heading"
         >
-          <RentalBoard actor={session.id} role={session.role} view="requests" />
-        </Modal>
+          <ClipboardList size={22} aria-hidden="true" />
+          <div>
+            <h2 id="rental-requests-heading">Yêu cầu thuê mới</h2>
+            <p aria-live="polite">
+              {board.isError
+                ? 'Chưa tải được số yêu cầu.'
+                : waiting == null
+                  ? 'Đang tải yêu cầu…'
+                  : waiting === 0
+                    ? 'Không có yêu cầu chờ duyệt.'
+                    : waiting + ' yêu cầu đang chờ duyệt.'}
+            </p>
+          </div>
+          <Button
+            type="button"
+            variant={waiting && !requestsOpen ? 'default' : 'outline'}
+            onClick={() => changeView(!requestsOpen)}
+          >
+            {requestsOpen ? 'Về danh sách hồ sơ' : 'Xem yêu cầu thuê'}
+          </Button>
+        </section>
       )}
-      <InstallationList
-        requestAction={
-          isManager && (
-            <Button aria-haspopup="dialog" onClick={() => setRequestsOpen(true)}>
-              Yêu cầu thuê{waiting != null ? ` (${waiting})` : ''}
-            </Button>
-          )
-        }
-        isManager={isManager}
-        statusFilter={statusFilter}
-        onStatusFilterChange={setStatusFilter}
-        page={page}
-        onPageChange={setPage}
-        applicationsPage={applicationsQuery.data}
-        isLoading={applicationsQuery.isLoading}
-        isError={applicationsQuery.isError}
-        isFetching={applicationsQuery.isFetching}
-        selectedAppId={selectedAppId}
-        onSelectApp={handleSelectApp}
-        onRefresh={handleRefresh}
-      />
+
+      {requestsOpen ? (
+        <RentalBoard actor={session.id} role={session.role} view="requests" />
+      ) : (
+        <InstallationList
+          isManager={isManager}
+          statusFilter={statusFilter}
+          onStatusFilterChange={setStatusFilter}
+          page={page}
+          onPageChange={setPage}
+          applicationsPage={applicationsQuery.data}
+          isLoading={applicationsQuery.isLoading}
+          isError={applicationsQuery.isError}
+          isFetching={applicationsQuery.isFetching}
+          selectedAppId={selectedAppId}
+          onSelectApp={handleSelectApp}
+          onRefresh={handleRefresh}
+        />
+      )}
 
       {selectedAppId && (
         <Modal

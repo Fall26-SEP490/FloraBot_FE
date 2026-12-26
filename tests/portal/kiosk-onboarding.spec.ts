@@ -429,7 +429,9 @@ test.describe('Annual Kiosk Onboarding Workflow Tests', () => {
     // Verify detail panel
     await expect(page.getByText('Chi tiết: Hoa Tươi Sài Gòn')).toBeVisible();
     await page.locator('.manager-registration > summary').click();
-    await expect(page.getByText('MB Bank - ****9988', { exact: false })).toBeVisible();
+    await expect(
+      page.locator('.manager-registration').getByText('Tài khoản nhận tiền', { exact: true }),
+    ).toHaveCount(0);
     const packageSummary = page
       .locator('.detail-info-grid > div')
       .filter({ hasText: 'Nhu cầu thuê' });

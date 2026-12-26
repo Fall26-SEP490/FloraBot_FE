@@ -277,8 +277,12 @@ for (const mapped of [true, false]) {
         return r.fulfill({ json: [] });
       });
       await page.goto('/operations/installations');
-      await page.getByRole('button', { name: 'Yêu cầu thuê (1)' }).click();
-      const board = page.locator('.rent-board');
+      await page.getByRole('button', { name: 'Xem yêu cầu thuê' }).click();
+      const board = page.getByRole('region', { name: 'Yêu cầu thuê kiosk', exact: true });
+      await board
+        .getByRole('table', { name: 'Yêu cầu thuê chờ duyệt' })
+        .getByRole('button', { name: 'Xem yêu cầu' })
+        .click();
       await board.getByText('Duyệt và cấp tủ', { exact: true }).click();
       await board.getByLabel('Tủ trong kho').selectOption('unit-1');
       const approve = board.getByRole('button', { name: 'Duyệt · 1.200.000 đ / năm' });

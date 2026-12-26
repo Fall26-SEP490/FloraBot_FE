@@ -6,6 +6,7 @@ import { ConfirmDialog } from '@/shared/components/Modal';
 import { request, queryClient } from '@/shared/lib/api';
 import { RefreshCw, Plus, ChevronDown } from '@florabot/ui';
 import './rental-board.css';
+import WorkspaceTable from './portal/components/WorkspaceTable';
 import { RentalApprovalLocation } from './kiosk-onboarding/components/RentalApprovalLocation';
 
 const labels = rentalStateLabels;
@@ -30,6 +31,11 @@ export default function RentalBoard({
     ...rentalBoardQuery(actor),
   });
   const [search, setSearch] = useState('');
+  const [selectedRequestId, setSelectedRequestId] = useState<string | null>(null);
+  const requestDetail = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (selectedRequestId) requestDetail.current?.focus();
+  }, [selectedRequestId]);
   const catalog = office && (view === 'types' || (role === 'ADMIN' && view === 'all'));
   const [expanded, setExpanded] = useState<string | null>(null);
   const [notice, setNotice] = useState('');
@@ -224,11 +230,18 @@ export default function RentalBoard({
   return (
     <section
       className={catalog ? 'rent-board type-catalog' : 'rent-board'}
-      aria-label={office ? 'Kho và giá thuê' : 'Chọn loại tủ thuê'}
+      data-view={view}
+      aria-label={
+        view === 'requests'
+          ? 'Yêu cầu thuê kiosk'
+          : office
+            ? 'Kho và giá thuê'
+            : 'Chọn loại tủ thuê'
+      }
     >
       <header>
         {view === 'requests' ? (
-          <h3>Chờ duyệt ({waiting.length})</h3>
+          <h3>Danh sách chờ duyệt ({waiting.length})</h3>
         ) : catalog ? (
           <h3>{types.length} loại tủ</h3>
         ) : (
@@ -281,7 +294,47 @@ export default function RentalBoard({
         {!office && requests[0]?.state === 'EXPIRED' && (
           <p>Đã hết thời gian giữ tủ. Bạn có thể đăng ký lại.</p>
         )}
-        {(view === 'types' ? [] : matching).map((r) => {
+        {view === 'requests' && matching.length > 0 && (
+          <WorkspaceTable label="Danh sách yêu cầu thuê chờ duyệt">
+            <table className="rent-requests-table" aria-label="Yêu cầu thuê chờ duyệt">
+              <thead>
+                <tr>
+                  <th scope="col">Shop</th>
+                  <th scope="col">Loại tủ</th>
+                  <th scope="col">Thao tác</th>
+                </tr>
+              </thead>
+              <tbody>
+                {matching.map((r) => (
+                  <tr key={r.id}>
+                    <td>{r.shop || 'Chưa có tên shop'}</td>
+                    <td>{r.typeName}</td>
+                    <td>
+                      <button
+                        type="button"
+                        aria-expanded={selectedRequestId === r.id}
+                        aria-controls={
+                          selectedRequestId === r.id ? 'rental-request-detail' : undefined
+                        }
+                        onClick={() =>
+                          setSelectedRequestId(selectedRequestId === r.id ? null : r.id)
+                        }
+                      >
+                        {selectedRequestId === r.id ? 'Thu gọn' : 'Xem yêu cầu'}
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </WorkspaceTable>
+        )}
+        {(view === 'types'
+          ? []
+          : view === 'requests'
+            ? matching.filter((r) => r.id === selectedRequestId)
+            : matching
+        ).map((r) => {
           const t = types.find((p) => p.id === r.typeId);
           const located =
             Boolean(r.address?.trim()) &&
@@ -296,7 +349,14 @@ export default function RentalBoard({
               : undefined;
 
           return (
-            <article className="rent-request" key={r.id}>
+            <article
+              className="rent-request"
+              key={r.id}
+              id={view === 'requests' ? 'rental-request-detail' : undefined}
+              aria-label={view === 'requests' ? 'Chi tiết yêu cầu thuê' : undefined}
+              ref={view === 'requests' ? requestDetail : undefined}
+              tabIndex={view === 'requests' ? -1 : undefined}
+            >
               <div className="rent-request-head">
                 <strong>{r.shop}</strong>
                 <span>{r.typeName}</span>
