@@ -35,15 +35,20 @@ export function TerminalApplicationPanel({
               Mã <code>{appData.id.slice(0, 8)}</code>, tạo ngày{' '}
               {new Date(appData.createdAt).toLocaleDateString('vi-VN')}
             </p>
+            <p className="ue-terminal-reconcile-help">
+              Kiểm tra với PayOS xem giao dịch có thành công hay không. Với hồ sơ đã hủy, nếu đã
+              thanh toán, khoản tiền sẽ chuyển sang chờ hoàn. Thao tác này không thu thêm tiền.
+            </p>
           </div>
           <Button
             variant="outline"
             className="ue-terminal-action"
             onClick={onReconcile}
             disabled={isReconciling}
+            aria-busy={isReconciling}
           >
             <RefreshCw className={isReconciling ? 'kiosk-spin' : ''} size={15} aria-hidden="true" />
-            {isReconciling ? 'Đang đối soát...' : 'Kiểm tra thanh toán muộn'}
+            {isReconciling ? 'Đang kiểm tra...' : 'Kiểm tra thanh toán'}
           </Button>
         </div>
 

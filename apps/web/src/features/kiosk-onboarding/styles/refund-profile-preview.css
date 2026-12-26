@@ -99,6 +99,16 @@
   letter-spacing: 0.02em;
 }
 
+.refund-profile-card .refund-profile-hint {
+  margin: 0;
+  padding: 9px 12px;
+  border-radius: 8px;
+  background: #edf6ff;
+  color: #214f7a;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
 .refund-profile-missing {
   display: flex;
   align-items: flex-start;

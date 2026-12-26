@@ -48,7 +48,7 @@ export function LeaseBody({
           <div>
             <dt>Loại tủ</dt>
             <dd>
-              {selected.name} · {selected.slots} ô
+              {selected.name} ({selected.slots} ô)
             </dd>
           </div>
           <div>
@@ -83,7 +83,7 @@ export function LeaseBody({
         <ol className="lease-expiry">
           {contract.expiry.map((item) => (
             <li key={item.label}>
-              <strong>{item.label}</strong> — {item.text}
+              <strong>{item.label.replace(' · ', ' trước ')}</strong> — {item.text}
             </li>
           ))}
         </ol>

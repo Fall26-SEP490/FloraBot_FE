@@ -187,7 +187,7 @@ export function useKioskApplicationActions(sessionData: Session | undefined) {
       if (err instanceof ApiError) {
         if (err.status === 409) {
           setReconcileNotice(
-            'Giao dịch chưa hoàn tất trên cổng thanh toán hoặc đã được xử lý trước đó.',
+            'PayOS chưa xác nhận giao dịch hoặc giao dịch đã được xử lý. Nếu vừa thanh toán, hãy thử lại sau ít phút.',
           );
         } else {
           setReconcileNotice(err.message);

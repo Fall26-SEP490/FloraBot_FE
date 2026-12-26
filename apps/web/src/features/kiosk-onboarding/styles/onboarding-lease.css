@@ -1070,6 +1070,14 @@
   color: #111814;
 }
 
+.ue-terminal-reconcile-help {
+  max-width: 680px;
+  margin: 4px 0 0;
+  color: #52645a;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
 .ue-terminal-status--refunded {
   color: var(--color-status-success-ink, #1b5e20);
 }
@@ -1127,6 +1135,7 @@
   min-height: 38px;
   padding: 0 14px;
   flex-shrink: 0;
+  align-self: flex-start;
 }
 
 .ue-terminal-notice {
@@ -1141,6 +1150,14 @@
 }
 
 @media (max-width: 960px) {
+  .ue-terminal-header {
+    align-items: stretch;
+  }
+
+  .ue-terminal-action {
+    align-self: flex-start;
+  }
+
   .lease-tabbed .kiosk-registration-layout > .kiosk-form-section {
     border-inline-start: 0;
     border-top: 1px solid #dce5dd;
