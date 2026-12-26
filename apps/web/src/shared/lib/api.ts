@@ -1,3 +1,4 @@
+import { isDirectory, readDirectory } from './list-pages';
 import { QueryClient } from '@tanstack/react-query';
 import type { components } from '../../../../../packages/contracts/src/generated/api';
 
@@ -58,8 +59,53 @@ export async function request<T>(
   extraHeaders?: Record<string, string>,
   responseType: 'json' | 'text' = 'json',
   timeoutMs = 15_000,
+  signal?: AbortSignal,
+  pageInfo?: { hasMore: boolean },
 ): Promise<T> {
   const resolvedMethod = method ?? (body === undefined ? 'GET' : 'POST');
+  if (
+    resolvedMethod === 'GET' &&
+    responseType === 'json' &&
+    path.split('?')[0] === '/admin/sellers'
+  ) {
+    const params = new URLSearchParams(path.split('?')[1]);
+    if (!params.has('page') && !params.has('pageSize')) {
+      const rows: unknown[] = [];
+      for (let page = 1; page <= 1000; page++) {
+        params.set('page', String(page));
+        const info = { hasMore: false };
+        const batch = await request<unknown[]>(
+          '/admin/sellers?' + params,
+          undefined,
+          retry,
+          'GET',
+          extraHeaders,
+          'json',
+          timeoutMs,
+          signal,
+          info,
+        );
+        rows.push(...batch);
+        if (!info.hasMore) return rows as T;
+        if (!batch.length) break;
+      }
+      throw new Error('Không tải được đầy đủ danh sách shop.');
+    }
+  }
+  if (resolvedMethod === 'GET' && responseType === 'json' && isDirectory(path)) {
+    return readDirectory(path, (url) =>
+      request<unknown[] | { items: unknown[]; hasMore: boolean }>(
+        url,
+        undefined,
+        retry,
+        'GET',
+        extraHeaders,
+        'json',
+        timeoutMs,
+        signal,
+      ),
+    ) as Promise<T>;
+  }
   const response = await fetch(`/api${path}`, {
     method: resolvedMethod,
     credentials: 'include',
@@ -68,7 +114,9 @@ export async function request<T>(
       ...extraHeaders,
     },
     body: body === undefined ? undefined : JSON.stringify(body),
-    signal: AbortSignal.timeout(timeoutMs),
+    signal: signal
+      ? AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)])
+      : AbortSignal.timeout(timeoutMs),
   });
   const anonymousAuthPaths = [
     '/auth/login',
@@ -102,8 +150,19 @@ export async function request<T>(
         refresh = undefined;
       });
     if (await refresh)
-      return request<T>(path, body, false, resolvedMethod, extraHeaders, responseType, timeoutMs);
+      return request<T>(
+        path,
+        body,
+        false,
+        resolvedMethod,
+        extraHeaders,
+        responseType,
+        timeoutMs,
+        signal,
+        pageInfo,
+      );
   }
+  if (pageInfo) pageInfo.hasMore = response.headers.get('X-Has-More')?.toLowerCase() === 'true';
   if (!response.ok) {
     const problem = (await response.json().catch(() => ({}))) as {
       detail?: string;

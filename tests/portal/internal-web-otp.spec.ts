@@ -17,7 +17,7 @@ test('seller enters loading OTP on web before confirming the preorder bouquet', 
   await page.route(`**/api/sellers/${shopId}/preorders?*`, (route) =>
     route.fulfill({ json: { items: [row], page: 1, hasMore: false } }),
   );
-  await page.route(`**/api/me/kiosks/${kioskId}/slots`, (route) =>
+  await page.route(`**/api/me/kiosks/${kioskId}/slots?*`, (route) =>
     route.fulfill({
       json: [
         {

@@ -1,3 +1,4 @@
+import { checkSlot } from '../inventory/available-slot';
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@florabot/ui';
 import { ApiError, request } from '@/shared/lib/api';
@@ -8,6 +9,7 @@ type LoadingAccess = components['schemas']['PreorderLoadingAccessSent'];
 
 export default function PreorderLoadingButton({
   path,
+  kioskId,
   slotId,
   onAccess,
   expired,
@@ -15,6 +17,7 @@ export default function PreorderLoadingButton({
   primary = false,
 }: {
   path: string;
+  kioskId?: string;
   slotId: string;
   onAccess: (access: Pick<LoadingAccess, 'id' | 'expiresAt'>) => void;
   expired: boolean;
@@ -43,6 +46,8 @@ export default function PreorderLoadingButton({
     setBusy(true);
     setError('');
     try {
+      if (kioskId) await checkSlot(kioskId, slotId, 'PREORDER');
+      if (signal?.aborted) return;
       const result = await request<LoadingAccess>(path, { slotId });
       if (signal?.aborted) return;
       if (!result.id || !Number.isFinite(Date.parse(result.expiresAt))) {

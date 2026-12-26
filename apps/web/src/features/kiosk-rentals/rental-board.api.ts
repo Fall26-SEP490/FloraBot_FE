@@ -59,10 +59,45 @@ export type Board = {
   configured: boolean;
 };
 
+type BoardPage = Board &
+  Partial<
+    Record<'unitsHasMore' | 'typesHasMore' | 'requestsHasMore' | 'acceptancesHasMore', boolean>
+  >;
+
+export async function readRentalBoard(
+  fetchPage: (page: number) => Promise<BoardPage>,
+): Promise<Board> {
+  const board = await fetchPage(1);
+  const merged = {
+    ...board,
+    types: [...board.types],
+    units: [...board.units],
+    requests: [...board.requests],
+    acceptances: [...(board.acceptances ?? [])],
+  };
+  let next = board;
+  for (
+    let page = 2;
+    next.unitsHasMore || next.requestsHasMore || next.acceptancesHasMore || next.typesHasMore;
+    page++
+  ) {
+    if (page > 1000) throw new Error('Chưa tải hết danh sách thuê tủ.');
+    next = await fetchPage(page);
+    merged.types.push(...next.types);
+    merged.units.push(...next.units);
+    merged.requests.push(...next.requests);
+    merged.acceptances.push(...(next.acceptances ?? []));
+  }
+  return merged;
+}
+
 export function rentalBoardQuery(actor: string) {
   return {
     queryKey: ['rental-board', actor],
-    queryFn: () => request<Board>('/kiosk-rentals'),
+    queryFn: () =>
+      readRentalBoard((page) =>
+        request<BoardPage>('/kiosk-rentals?page=' + page + '&pageSize=100'),
+      ),
     refetchInterval: 30000,
   };
 }

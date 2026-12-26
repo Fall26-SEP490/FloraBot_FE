@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { readCatalogQuery } from '../catalog.navigation';
 import { getCatalogTagGroup, readCatalogTags } from '../catalog.tags';
@@ -58,6 +58,23 @@ export function useCatalogFilters(
     window.history.pushState(null, '', pathname + (params.size ? '?' + params.toString() : ''));
   };
   const setSearch = (value: string) => update('search', value.trim());
+  useEffect(() => {
+    const keyword = draft.trim();
+    if (keyword === search || draft.endsWith(' ')) return;
+    const timer = window.setTimeout(() => {
+      const params = new URLSearchParams(window.location.search);
+      params.delete('page');
+      params.delete('occasion');
+      if (keyword) params.set('search', keyword);
+      else params.delete('search');
+      window.history.replaceState(
+        null,
+        '',
+        pathname + (params.size ? '?' + params.toString() : ''),
+      );
+    }, 275);
+    return () => window.clearTimeout(timer);
+  }, [draft, search, pathname]);
   const setPriceFilter = (value: PriceFilter) => update('price', value);
   const setPreorderOnly = (value: boolean) => update('preorder', value ? '1' : '');
   const setProductRating = (value: RatingFilter) => update('productRating', value);

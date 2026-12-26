@@ -47,18 +47,18 @@ type Page = Omit<components['schemas']['KioskTerminationPage'], 'items'> & {
 };
 const statusLabel: Record<string, string> = {
   REQUESTED: 'Chờ xem xét',
-  ACCEPTED: 'Đã chấp thuận, chờ bàn giao',
+  ACCEPTED: 'Đã chấp thuận, chờ tháo dỡ',
   AWAITING_MANAGER_CONFIRMATION: 'Chờ duyệt báo cáo',
   REJECTED: 'Đã từ chối',
   CANCELLED: 'Đã rút yêu cầu',
-  COMPLETED: 'Đã bàn giao',
+  COMPLETED: 'Đã tháo dỡ',
 };
 const lifecycleLabel: Record<string, string> = {
   TERMINATION_REQUESTED: 'Chờ quản lý xem xét',
   DISMANTLING_PENDING_ASSIGNMENT: 'Chờ phân công kỹ thuật viên tháo dỡ',
   DISMANTLING: 'Đang thực hiện tháo dỡ',
   AWAITING_MANAGER_CONFIRMATION: 'Kỹ thuật viên đã gửi báo cáo tháo dỡ, chờ quản lý duyệt',
-  TERMINATION_COMPLETED: 'Đã hoàn tất tháo dỡ và bàn giao',
+  TERMINATION_COMPLETED: 'Đã hoàn tất tháo dỡ',
   NORMAL: 'Đang vận hành bình thường',
 };
 const removalTaskLabel: Record<string, string> = {
@@ -71,7 +71,15 @@ const removalTaskLabel: Record<string, string> = {
 const textError = (error: unknown) =>
   error instanceof Error ? error.message : 'Không xử lý được yêu cầu.';
 
-function SellerTerminationCard({ kiosk, sellerId }: { kiosk: SellerKioskItem; sellerId: string }) {
+export function SellerTerminationCard({
+  kiosk,
+  sellerId,
+  compact = false,
+}: {
+  kiosk: SellerKioskItem;
+  sellerId: string;
+  compact?: boolean;
+}) {
   const [detailOpen, setDetailOpen] = useState(false);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [isWithdrawOpen, setIsWithdrawOpen] = useState(false);
@@ -84,6 +92,7 @@ function SellerTerminationCard({ kiosk, sellerId }: { kiosk: SellerKioskItem; se
   const key = ['seller-termination', sellerId, kiosk.id];
   const current = useQuery({
     queryKey: key,
+    enabled: !compact || detailOpen,
     queryFn: async () => {
       try {
         return await request<Termination>(
@@ -132,41 +141,49 @@ function SellerTerminationCard({ kiosk, sellerId }: { kiosk: SellerKioskItem; se
 
   return (
     <>
-      <tr
-        className="rental-data-row"
-        tabIndex={0}
-        onClick={() => setDetailOpen(true)}
-        onKeyDown={(event) => {
-          if (event.target === event.currentTarget && ['Enter', ' '].includes(event.key)) {
-            event.preventDefault();
-            setDetailOpen(true);
-          }
-        }}
-      >
-        <td data-label="Kiosk">
-          <strong>{kiosk.name || kiosk.code}</strong>
-          <small>Mã: {kiosk.code}</small>
-        </td>
-        <td data-label="Địa chỉ">{kiosk.address || '—'}</td>
-        <td data-label="Trạng thái">
-          <span className="seller-termination-badge" data-status={stage?.code}>
-            {current.isPending
-              ? 'Đang tải…'
-              : current.isError
-                ? 'Chưa tải được'
-                : (stage?.label ?? 'Đang thuê')}
-          </span>
-        </td>
-        <td data-label="Thao tác">
-          <button
-            type="button"
-            className="button button-outline"
-            onClick={() => setDetailOpen(true)}
-          >
-            Xem
-          </button>
-        </td>
-      </tr>
+      {compact ? (
+        <button type="button" className="button button-outline" onClick={() => setDetailOpen(true)}>
+          {isPendingReview || current.data?.status === 'ACCEPTED'
+            ? 'Xem yêu cầu trả tủ'
+            : 'Hủy thuê'}
+        </button>
+      ) : (
+        <tr
+          className="rental-data-row"
+          tabIndex={0}
+          onClick={() => setDetailOpen(true)}
+          onKeyDown={(event) => {
+            if (event.target === event.currentTarget && ['Enter', ' '].includes(event.key)) {
+              event.preventDefault();
+              setDetailOpen(true);
+            }
+          }}
+        >
+          <td data-label="Kiosk">
+            <strong>{kiosk.name || kiosk.code}</strong>
+            <small>Mã: {kiosk.code}</small>
+          </td>
+          <td data-label="Địa chỉ">{kiosk.address || '—'}</td>
+          <td data-label="Trạng thái">
+            <span className="seller-termination-badge" data-status={stage?.code}>
+              {current.isPending
+                ? 'Đang tải…'
+                : current.isError
+                  ? 'Chưa tải được'
+                  : (stage?.label ?? 'Đang thuê')}
+            </span>
+          </td>
+          <td data-label="Thao tác">
+            <button
+              type="button"
+              className="button button-outline"
+              onClick={() => setDetailOpen(true)}
+            >
+              Xem
+            </button>
+          </td>
+        </tr>
+      )}
       {detailOpen &&
         createPortal(
           <Modal
@@ -534,7 +551,7 @@ function ManagerTerminationCard({
       ),
     onError: markUncertainOutcome,
     onSuccess: async () => {
-      setNotice('Đã xác nhận bàn giao.');
+      setNotice('Đã xác nhận tháo dỡ.');
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['operations-terminations'] }),
         queryClient.invalidateQueries({ queryKey: ['staff-tasks'] }),
@@ -646,10 +663,10 @@ function ManagerTerminationCard({
               </span>
             </li>
             <li className="termination-step" data-state={step3State}>
-              <strong>3 · Bàn giao</strong>
+              <strong>3 · Xác nhận tháo dỡ</strong>
               <span>
                 {item.status === 'COMPLETED'
-                  ? 'Đã bàn giao'
+                  ? 'Đã tháo dỡ'
                   : canComplete
                     ? 'Chờ quản lý kiểm tra'
                     : 'Chờ báo cáo tháo dỡ'}
@@ -789,7 +806,7 @@ function ManagerTerminationCard({
           <div className="business-form termination-action-panel">
             {handover.inventoryRequired && (
               <>
-                <h3>Xác nhận hoàn tất bàn giao</h3>
+                <h3>Xác nhận hoàn tất tháo dỡ</h3>
                 <p>
                   Thu hồi quá hạn. Đối chiếu báo cáo kỹ thuật với hàng thực tế tại tủ. Ghi rõ số
                   lượng hoa, phụ kiện đã thu hồi và đính kèm ảnh kiểm kê.
@@ -833,7 +850,7 @@ function ManagerTerminationCard({
                 {complete.isPending
                   ? 'Đang xác nhận…'
                   : handover.inventoryRequired
-                    ? 'Xác nhận đã bàn giao'
+                    ? 'Xác nhận đã tháo dỡ'
                     : 'Xác nhận tháo dỡ'}
               </Button>
             </div>
@@ -841,7 +858,7 @@ function ManagerTerminationCard({
         )}
         {item.status === 'COMPLETED' && item.completionNotes && (
           <div className="business-form termination-action-panel">
-            <p>Ghi chú bàn giao: {item.completionNotes}</p>
+            <p>Ghi chú tháo dỡ: {item.completionNotes}</p>
           </div>
         )}
         {needsOutcomeCheck && (
@@ -1029,13 +1046,13 @@ export function OperationsTerminations() {
             >
               <option value="">Tất cả</option>
               <option value="REQUESTED">Chờ xem xét</option>
-              <option value="ACCEPTED">Chờ bàn giao</option>
+              <option value="ACCEPTED">Chờ tháo dỡ</option>
               <option value="AWAITING_MANAGER_CONFIRMATION">
                 {statusLabel.AWAITING_MANAGER_CONFIRMATION}
               </option>
               <option value="REJECTED">Đã từ chối</option>
               <option value="CANCELLED">Đã rút yêu cầu</option>
-              <option value="COMPLETED">Đã bàn giao</option>
+              <option value="COMPLETED">Đã tháo dỡ</option>
             </Select>
           </div>
         </div>

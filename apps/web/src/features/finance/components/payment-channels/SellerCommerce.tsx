@@ -1,5 +1,6 @@
 'use client';
 
+import { DirectRefund } from '../../../orders/DirectRefund';
 import { recentFirst } from '@/shared/lib/recent-first';
 import SellerPagination from '@/shared/components/SellerPagination';
 import IconActionButton from '@/shared/components/IconActionButton';
@@ -30,6 +31,46 @@ const channelLabels: Record<string, string> = {
   PENDING_VERIFICATION: 'Chờ xác thực',
   PAUSED: 'Tạm dừng',
 };
+
+function PaymentOrders({ sellerId, id }: { sellerId: string; id: string }) {
+  const [open, setOpen] = useState(false);
+  const detail = useQuery({
+    queryKey: ['seller-payment-orders', sellerId, id],
+    queryFn: async () => {
+      const payment = await request<{
+        orders: { id: string; orderCode: string; amount: number; status: string }[];
+      }>('/sellers/' + sellerId + '/payments/' + id);
+      return payment.orders
+        .filter((row) => row.status === 'COMPLETED')
+        .map(({ id, orderCode, amount }) => ({ id, orderCode, amount }));
+    },
+    enabled: open,
+  });
+  if (!open)
+    return (
+      <Button variant="outline" onClick={() => setOpen(true)}>
+        Xem đơn để hoàn tiền
+      </Button>
+    );
+  if (detail.isError)
+    return (
+      <Button variant="outline" onClick={() => void detail.refetch()}>
+        Thử tải lại đơn
+      </Button>
+    );
+  if (!detail.data) return <span>Đang tải…</span>;
+  if (!detail.data.length) return <span>Chưa có đơn hoàn tất</span>;
+  return (
+    <>
+      {detail.data.map((row) => (
+        <div key={row.id}>
+          {row.orderCode} · {currency(row.amount)}{' '}
+          <DirectRefund sellerId={sellerId} code={row.orderCode} orderId={row.id} />
+        </div>
+      ))}
+    </>
+  );
+}
 
 export default function SellerCommerce({ session }: { session: Session }) {
   const sellerId = session.sellerId;
@@ -246,6 +287,10 @@ export default function SellerCommerce({ session }: { session: Session }) {
                           <td>{dateTime(payment.paidAt || payment.createdAt)}</td>
                           <td>{payment.receiverAccountMasked || '—'}</td>
                           <td>
+                            {session.role === 'SELLER' &&
+                              ['PAID', 'SUCCEEDED'].includes(payment.status) && (
+                                <PaymentOrders sellerId={sellerId} id={payment.id} />
+                              )}
                             {payment.status === 'PENDING' && (
                               <Button
                                 variant="outline"

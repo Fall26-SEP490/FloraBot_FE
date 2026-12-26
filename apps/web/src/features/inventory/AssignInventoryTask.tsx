@@ -1,3 +1,4 @@
+import { checkSlot } from './available-slot';
 import { useEffect, useState } from 'react';
 import { CustomSelect } from '@/shared/components/CustomSelect';
 import { useMutation, useQuery } from '@tanstack/react-query';
@@ -43,9 +44,12 @@ export default function AssignInventoryTask({
     enabled: visible,
   });
   const assign = useMutation({
-    mutationFn: (payload: Assignment) =>
-      request<{ id: string; version?: number | null }>('/me/inventory-tasks', payload),
-    onSuccess: (result, payload) => {
+    mutationFn: async ({ payload, retry }: { payload: Assignment; retry: boolean }) => {
+      if (!retry) await checkSlot(kioskId, payload.slotId, 'WALK_IN', payload.expectedBouquetId);
+      setPending(payload);
+      return request<{ id: string; version?: number | null }>('/me/inventory-tasks', payload);
+    },
+    onSuccess: (result, { payload }) => {
       setPending(null);
       if (result.version === 1) {
         queryClient.setQueryData<SellerSlot[]>(['seller-kiosk-slots', sellerId, kioskId], (slots) =>
@@ -93,8 +97,7 @@ export default function AssignInventoryTask({
       productId: action === 'REMOVE' ? null : productId,
       ...(action !== 'LOAD' && { instructions: instructions.trim() }),
     };
-    setPending(payload);
-    assign.mutate(payload);
+    assign.mutate({ payload, retry: !!pending });
   }
   return (
     <section className="stock-assignment" aria-label="Giao nhân viên">

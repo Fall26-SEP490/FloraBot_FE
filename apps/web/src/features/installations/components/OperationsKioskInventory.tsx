@@ -20,6 +20,7 @@ import { ConfirmDialog, Modal } from '../../../shared/components/Modal';
 import { rentalMoney } from '../../kiosk-pricing/kiosk-pricing';
 import type { ManagerKioskRentalInventory } from '../installations.types';
 import { CreateKioskStockModal } from './CreateKioskStockModal';
+import { RemoveStock } from './RemoveStock';
 import { DeleteKioskModal } from './DeleteKioskModal';
 import { EditKioskModal } from './EditKioskModal';
 import { FlowerPresencePanel } from '../../kiosk-management/FlowerPresencePanel';
@@ -548,7 +549,11 @@ export default function OperationsKioskInventory({ session }: { session: Session
                               className="inventory-delete-button"
                               aria-label={`Lưu trữ tủ ${kiosk.code}`}
                               aria-describedby="inventory-delete-policy"
-                              disabled={kiosk.status !== 'OFFLINE' || !rentalQuery.isSuccess}
+                              disabled={
+                                kiosk.status !== 'OFFLINE' ||
+                                !rentalQuery.isSuccess ||
+                                ['RENTED', 'RESERVED'].includes(kiosk.rentalStatus)
+                              }
                               title={
                                 kiosk.status !== 'OFFLINE'
                                   ? 'Chỉ có thể lưu trữ tủ ngoại tuyến.'
@@ -692,6 +697,24 @@ export default function OperationsKioskInventory({ session }: { session: Session
                   )}
               </div>
             </dl>
+            {isManager &&
+              rentalQuery.isSuccess &&
+              selectedKiosk.rentalStatus === 'STOCK' &&
+              selectedKiosk.status === 'OFFLINE' &&
+              !selectedKiosk.shopName &&
+              selectedKiosk.canEdit &&
+              selectedKiosk.managedByMe === true && (
+                <RemoveStock
+                  key={selectedKiosk.id}
+                  id={selectedKiosk.id}
+                  code={selectedKiosk.code}
+                  onRemoved={async () => {
+                    setSelectedId(null);
+                    await removeFromInventory(selectedKiosk.id);
+                    setInventoryNotice('Đã xóa vĩnh viễn tủ ' + selectedKiosk.code);
+                  }}
+                />
+              )}
             {selectedKiosk.status !== 'DISABLED' && (
               <>
                 <FlowerPresencePanel kioskId={selectedKiosk.id} />

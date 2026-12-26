@@ -1,3 +1,4 @@
+import { readDirectory } from '@/shared/lib/list-pages';
 import type {
   CustomerKioskLocationItem,
   GoongPlaceDetail,
@@ -36,19 +37,21 @@ export async function fetchGoongAddressAtPoint(
 }
 
 export async function fetchPublicKiosks(): Promise<CustomerKioskLocationItem[]> {
-  const response = await fetch('/api/kiosks', {
-    method: 'GET',
-    credentials: 'omit',
-    cache: 'no-store',
+  const payload = await readDirectory<PublicKioskDto>('/api/kiosks', async (url) => {
+    const response = await fetch('/api' + url, {
+      method: 'GET',
+      credentials: 'omit',
+      cache: 'no-store',
+    });
+    if (!response.ok) {
+      const err = (await response.json().catch(() => ({}))) as {
+        detail?: string;
+        message?: string;
+      };
+      throw new Error(err.detail || err.message || 'Không thể tải danh sách kiosk.');
+    }
+    return response.json();
   });
-  if (!response.ok) {
-    const err = (await response.json().catch(() => ({}))) as {
-      detail?: string;
-      message?: string;
-    };
-    throw new Error(err.detail || err.message || 'Không thể tải danh sách kiosk.');
-  }
-  const payload = (await response.json()) as PublicKioskDto[];
   return payload.map(normalizePublicKiosk);
 }
 

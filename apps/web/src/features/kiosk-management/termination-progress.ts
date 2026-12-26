@@ -53,8 +53,8 @@ export function terminationNextStep(input: { status: string; removalTaskStatus?:
     if (input.removalTaskStatus === 'SUBMITTED')
       return {
         owner: 'Manager',
-        text: 'Kiểm tra báo cáo và xác nhận bàn giao.',
-        action: 'Nghiệm thu bàn giao',
+        text: 'Kiểm tra báo cáo và xác nhận tháo dỡ.',
+        action: 'Xác nhận tháo dỡ',
         attention: true,
       };
     if (input.removalTaskStatus === 'ASSIGNED')
@@ -73,7 +73,7 @@ export function terminationNextStep(input: { status: string; removalTaskStatus?:
       };
     return {
       owner: 'Manager',
-      text: 'Kiểm tra trạng thái công việc và hồ sơ bàn giao.',
+      text: 'Kiểm tra trạng thái công việc và hồ sơ tháo dỡ.',
       action: 'Kiểm tra hồ sơ',
       attention: true,
     };
@@ -81,7 +81,7 @@ export function terminationNextStep(input: { status: string; removalTaskStatus?:
   if (input.status === 'COMPLETED')
     return {
       owner: 'Hoàn tất',
-      text: 'Đã hoàn tất tháo dỡ và bàn giao.',
+      text: 'Đã hoàn tất tháo dỡ.',
       action: 'Xem hồ sơ',
       attention: false,
     };

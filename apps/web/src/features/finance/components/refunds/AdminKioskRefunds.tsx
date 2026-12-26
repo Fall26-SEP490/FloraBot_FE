@@ -242,7 +242,6 @@ function RefundDetailCard({
   return (
     <Modal
       open
-      placement="right"
       size="lg"
       className="kiosk-refund-dialog"
       title={`Hoàn phí · ${selectedRefund.shopName}`}
