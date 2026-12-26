@@ -436,13 +436,14 @@ function KioskRenewalCard({
 }
 
 function RefundHistory({ session }: { session: Session }) {
-  const { appData, applicationQuery } = useKioskApplication(session);
+  const { applicationQuery } = useKioskApplication(session);
   const board = useQuery(rentalBoardQuery(session.id));
-  const current = appData?.status === 'REFUNDED' ? appData : null;
+  const refunds = (applicationQuery.data ?? []).filter((app) => app.status === 'REFUNDED');
+  const refundIds = new Set(refunds.map((app) => app.id));
   const previous = (board.data?.requests ?? []).filter(
-    (r) => r.status === 'REFUNDED' && (!current || r.applicationId !== current.id),
+    (r) => r.status === 'REFUNDED' && !refundIds.has(r.applicationId ?? r.id),
   );
-  const empty = !current && previous.length === 0;
+  const empty = refunds.length === 0 && previous.length === 0;
   return (
     <section className="business-panel rental-refunds">
       <div className="subscription-section-head">
@@ -452,8 +453,8 @@ function RefundHistory({ session }: { session: Session }) {
         <p role="status">Đang tải hồ sơ…</p>
       )}
       {empty && board.isSuccess && applicationQuery.isSuccess && <p>Chưa có hồ sơ đã hoàn tiền.</p>}
-      {current && (
-        <article className="refund-entry">
+      {refunds.map((current) => (
+        <article className="refund-entry" key={current.id}>
           <div className="refund-heading">
             <div>
               <strong>{current.shopName}</strong>
@@ -478,7 +479,7 @@ function RefundHistory({ session }: { session: Session }) {
             showRefundNote={false}
           />
         </article>
-      )}
+      ))}
       {previous.map((r) => (
         <article className="refund-entry" key={r.id}>
           <div className="refund-heading">

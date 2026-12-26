@@ -8,19 +8,23 @@ export function useKioskApplication(sessionData: Session | undefined) {
     queryKey: ['current-kiosk-application', sessionData?.id],
     queryFn: async () => {
       try {
-        return await request<KioskApplicationResponse>('/member/kiosk-applications/current');
+        const result = await request<KioskApplicationResponse[] | KioskApplicationResponse | null>(
+          '/member/kiosk-applications/current',
+        );
+        return Array.isArray(result) ? result : result ? [result] : [];
       } catch (err) {
         if (err instanceof ApiError && err.status === 404) {
-          return null;
+          return [];
         }
         throw err;
       }
     },
     enabled: !!sessionData,
-    refetchInterval: (query) => (query.state.data?.status === 'AWAITING_PAYMENT' ? 5000 : 30000),
+    refetchInterval: (query) =>
+      query.state.data?.[0]?.status === 'AWAITING_PAYMENT' ? 5000 : 30000,
   });
 
-  const appData = applicationQuery.data;
+  const appData = applicationQuery.data?.[0];
 
   const isTerminalStatus = Boolean(
     appData &&

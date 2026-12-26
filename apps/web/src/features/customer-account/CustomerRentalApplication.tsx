@@ -1,26 +1,14 @@
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowRight } from '@florabot/ui';
-import { ApiError, request, sessionQuery } from '@/shared/lib/api';
-import type { KioskApplicationResponse } from '../installations/installations.types';
+import { sessionQuery } from '@/shared/lib/api';
+import { useKioskApplication } from '../kiosk-onboarding/hooks/useKioskApplication';
 
 export default function CustomerRentalApplication() {
   const session = useQuery(sessionQuery);
-  const application = useQuery({
-    queryKey: ['current-kiosk-application', session.data?.id],
-    enabled: session.data?.role === 'CUSTOMER' && Boolean(session.data.id),
-    queryFn: async () => {
-      try {
-        return await request<KioskApplicationResponse>('/member/kiosk-applications/current');
-      } catch (error) {
-        if (error instanceof ApiError && error.status === 404) return null;
-        throw error;
-      }
-    },
-    staleTime: 15_000,
-    refetchInterval: 30_000,
-  });
-  const app = application.data;
+  const { appData: app, applicationQuery: application } = useKioskApplication(
+    session.data?.role === 'CUSTOMER' ? session.data : undefined,
+  );
   if (app?.status !== 'AWAITING_PAYMENT') return null;
   return (
     <section

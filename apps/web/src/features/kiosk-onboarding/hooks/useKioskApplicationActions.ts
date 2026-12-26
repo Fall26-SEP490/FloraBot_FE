@@ -55,7 +55,10 @@ export function useKioskApplicationActions(sessionData: Session | undefined) {
     },
     onSuccess: (created) => {
       setSubmitError('');
-      queryClient.setQueryData(['current-kiosk-application', sessionData?.id], created);
+      queryClient.setQueryData<KioskApplicationResponse[]>(
+        ['current-kiosk-application', sessionData?.id],
+        (rows = []) => [created, ...rows.filter((row) => row.id !== created.id)],
+      );
       void queryClient.invalidateQueries({
         queryKey: ['current-kiosk-application', sessionData?.id],
       });
@@ -178,7 +181,10 @@ export function useKioskApplicationActions(sessionData: Session | undefined) {
           `Trạng thái hồ sơ sau đối soát: ${KIOSK_STATUS_LABELS[status] || status}.`,
         );
       }
-      queryClient.setQueryData(applicationKey, updated);
+      queryClient.setQueryData<KioskApplicationResponse[]>(applicationKey, (rows = []) => [
+        updated,
+        ...rows.filter((row) => row.id !== updated.id),
+      ]);
       void queryClient.invalidateQueries({
         queryKey: ['current-kiosk-application', sessionData?.id],
       });

@@ -376,7 +376,8 @@ function CustomerKioskContent({
               } catch (cause) {
                 if (!(cause instanceof ApiError) || cause.status !== 409) throw cause;
                 const updated = await applicationQuery.refetch({ throwOnError: true });
-                return Boolean(updated.data && updated.data.status !== 'AWAITING_PAYMENT');
+                const application = updated.data?.find((row) => row.id === appData.id);
+                return Boolean(application && application.status !== 'AWAITING_PAYMENT');
               }
             }}
             onRetryQr={() => actions.paymentLinkMutation.mutate(appData.id)}
@@ -781,7 +782,10 @@ function CustomerKioskContent({
               reason: payload.reason,
             });
             await queryClient.cancelQueries({ queryKey });
-            queryClient.setQueryData(queryKey, updated);
+            queryClient.setQueryData<KioskApplicationResponse[]>(queryKey, (rows = []) => [
+              updated,
+              ...rows.filter((row) => row.id !== updated.id),
+            ]);
             setRefundDialog(null);
             void queryClient.invalidateQueries({ queryKey });
           }}
