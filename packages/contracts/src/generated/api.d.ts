@@ -14239,6 +14239,15 @@ export interface paths {
                     };
                     content?: never;
                 };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
             };
         };
         delete?: never;
@@ -14593,6 +14602,15 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["StaffTaskResult"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
                     };
                 };
             };
@@ -21123,6 +21141,15 @@ export interface components {
             address: null | string;
             status: string;
         };
+        SellerSlotInventoryTask: {
+            /** Format: uuid */
+            id: string;
+            action: string;
+            status: string;
+            /** Format: int32 */
+            version: number | string;
+            canCancel: boolean;
+        };
         SellerSlotResponse: {
             /** Format: uuid */
             id: string;
@@ -21157,6 +21184,7 @@ export interface components {
             manualRetryEnabled: boolean;
             /** Format: date-time */
             faultReportedAt?: null | string;
+            inventoryTask?: null | components["schemas"]["SellerSlotInventoryTask"];
         };
         SellerStaffChatItem: {
             /** Format: uuid */

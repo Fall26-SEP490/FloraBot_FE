@@ -34,7 +34,7 @@ for (const width of [1440, 390]) {
     await expect(drawer).toBeVisible();
     await expect(drawer.getByText('Đã quá lịch nhận', { exact: true })).toHaveCount(1);
     await expect(drawer.getByText(/Lịch nhận đã qua khi chưa có báo giá/)).toHaveCount(1);
-    await expect(drawer.getByRole('button', { name: 'Báo giá hoặc từ chối' })).toHaveCount(0);
+    await expect(drawer.getByRole('button', { name: 'Báo giá', exact: true })).toHaveCount(0);
     await expect(drawer.getByRole('button', { name: 'Nhắn khách', exact: true })).toBeVisible();
     await expect(drawer.getByRole('button', { name: 'Hủy yêu cầu', exact: true })).toBeVisible();
     await expect(drawer.getByText('00:00 02/01/2026', { exact: false })).toHaveCount(0);

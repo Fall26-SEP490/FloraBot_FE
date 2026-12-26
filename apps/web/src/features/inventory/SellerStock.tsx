@@ -22,6 +22,7 @@ import SlotMaintenance, {
   type MaintenanceSession,
 } from './SlotMaintenance';
 import AssignInventoryTask from './AssignInventoryTask';
+import ActiveInventoryTask from './ActiveInventoryTask';
 import StockProductPicker from './StockProductPicker';
 import SellerSlotSensors from './SellerSlotSensors';
 import { getKioskStatusLabel, isKioskActive } from '../kiosk-location/kiosk-location.utils';
@@ -70,6 +71,11 @@ function SlotStatus({ slot, progress }: { slot: Slot; progress: SlotMaintenanceP
       {progress && progress !== primary && (
         <span className="slot-status-pill" data-status={progress.key}>
           {progress.label}
+        </span>
+      )}
+      {slot.inventoryTask && (
+        <span className="slot-status-pill" data-status="LOCKED">
+          Đã giao nhân viên
         </span>
       )}
       {warning && warning !== primary.label && (
@@ -362,7 +368,9 @@ export default function SellerStock({ session }: { session: Session }) {
     enabled: !!sellerId && !!selectedKioskId,
     refetchOnMount: 'always',
     refetchInterval: (query) =>
-      query.state.data?.some((slot) => slot.status === 'LOCKED' && slot.sensorEnabled)
+      query.state.data?.some(
+        (slot) => slot.inventoryTask || (slot.status === 'LOCKED' && slot.sensorEnabled),
+      )
         ? 4_000
         : 30_000,
   });
@@ -403,6 +411,7 @@ export default function SellerStock({ session }: { session: Session }) {
         throw new Error('Mẫu hoa đã hết tồn tại shop. Cập nhật tồn thực tế trước khi nạp.');
       const slot = slots.data?.find((item) => item.id === values.slotId);
       if (!slot) throw new Error('Ô không còn trong danh sách. Tải lại dữ liệu ô.');
+      if (slot.inventoryTask) throw new Error('Ô đã được giao cho nhân viên.');
       if (slot.sensorEnabled) {
         if (!slot.sensorReady)
           throw new Error('Ô chưa được admin xác minh đủ cảm biến cửa và hoa.');
@@ -443,7 +452,9 @@ export default function SellerStock({ session }: { session: Session }) {
   if (!sellerId) return null;
 
   const canStock = session.sellerStatus === 'ACTIVE';
-  const empty = allSlots.filter((slot) => slot.status === 'RENTED_EMPTY' && !slot.bouquetId);
+  const empty = allSlots.filter(
+    (slot) => slot.status === 'RENTED_EMPTY' && !slot.bouquetId && !slot.inventoryTask,
+  );
   const walkInSlots = allSlots.filter((slot) => slotZone(slot) === 'WALK_IN');
   const matchingEmpty = empty.filter((slot) => slotZone(slot) === 'WALK_IN');
 
@@ -453,6 +464,7 @@ export default function SellerStock({ session }: { session: Session }) {
   const canAssignInventory =
     !!detailSlot &&
     canStock &&
+    !detailSlot.inventoryTask &&
     detailSlot.sensorReady &&
     !(
       detailSlot.orderId &&
@@ -861,17 +873,6 @@ export default function SellerStock({ session }: { session: Session }) {
                                   : money(detailSlot.priceSnapshot)}
                               </dd>
                             </div>
-                            <div>
-                              <dt>Hạn bán</dt>
-                              <dd>
-                                {!detailSlot.sellableUntil ||
-                                detailSlot.sellableUntil.startsWith('9999')
-                                  ? 'Không áp dụng hạn tươi (Hoa giả)'
-                                  : new Date(detailSlot.sellableUntil).toLocaleString('vi-VN', {
-                                      timeZone: 'Asia/Ho_Chi_Minh',
-                                    })}
-                              </dd>
-                            </div>
                           </dl>
                         </div>
                       )}
@@ -933,11 +934,22 @@ export default function SellerStock({ session }: { session: Session }) {
                           </button>
                         </div>
                       )}
+                      {detailSlot.inventoryTask && (
+                        <ActiveInventoryTask
+                          key={detailSlot.inventoryTask.id}
+                          task={detailSlot.inventoryTask}
+                          sellerId={sellerId}
+                          kioskId={selectedKioskId}
+                        />
+                      )}
                       <div
                         id="stock-self-operation"
                         role={canAssignInventory ? 'tabpanel' : undefined}
                         aria-labelledby={canAssignInventory ? 'stock-self-tab' : undefined}
-                        hidden={canAssignInventory && operationMode === 'STAFF'}
+                        hidden={
+                          !!detailSlot.inventoryTask ||
+                          (canAssignInventory && operationMode === 'STAFF')
+                        }
                       >
                         {canStock && selectedSlot && detailSlot?.id === selectedSlot.id && (
                           <form
@@ -1095,7 +1107,7 @@ export default function SellerStock({ session }: { session: Session }) {
                           </form>
                         )}
 
-                        {detailSlot.sensorEnabled ? (
+                        {!detailSlot.inventoryTask && detailSlot.sensorEnabled ? (
                           <SlotMaintenance
                             key={`${selectedKioskId}:${detailSlot.id}`}
                             sellerId={sellerId}
@@ -1112,12 +1124,12 @@ export default function SellerStock({ session }: { session: Session }) {
                             }
                             onLoadFinished={() => setLoadSession(undefined)}
                           />
-                        ) : (
+                        ) : !detailSlot.inventoryTask ? (
                           <>
                             <RemoveSlotBouquet kioskId={selectedKioskId} slot={detailSlot} />
                             <ReturnFlowers slot={detailSlot} sellerId={sellerId} />
                           </>
-                        )}
+                        ) : null}
                       </div>
                       {canAssignInventory && (
                         <div

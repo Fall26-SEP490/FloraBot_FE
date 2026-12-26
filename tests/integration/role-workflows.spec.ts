@@ -159,13 +159,12 @@ test.describe('FloraBot Role Workflows Integration', () => {
       .locator('.member-orders li')
       .filter({ hasText: preorder1Id.slice(0, 8) });
     await sellerRow1.locator('summary').click();
-    await sellerRow1.getByRole('button', { name: 'Báo giá hoặc từ chối' }).click();
+    await sellerRow1.getByRole('button', { name: 'Báo giá', exact: true }).click();
     await sellerRow1.getByLabel('Giá bó hoa (đồng)').fill('500000');
     await sellerRow1.getByLabel('Giờ bắt đầu nhận').fill(pickupStr);
     await sellerRow1
       .getByLabel('Ghi chú cho khách')
       .fill('Shop đồng ý thực hiện hoa lụa vàng đồng theo yêu cầu');
-    await sellerRow1.getByLabel('Tôi đã đối chiếu và xác nhận thông tin trên.').check();
 
     const quoteReq = page.waitForResponse(
       (response) =>
@@ -176,17 +175,16 @@ test.describe('FloraBot Role Workflows Integration', () => {
     expect((await quoteReq).status()).toBe(200);
     await expect(sellerRow1.locator('summary')).toContainText('Đã có báo giá');
 
-    // 9. Seller rejects Order 2 by UI (checking "Shop chưa thể nhận đơn này")
+    // 9. Seller declines Order 2 with a reason.
     const sellerRow2 = page
       .locator('.member-orders li')
       .filter({ hasText: preorder2Id.slice(0, 8) });
     await sellerRow2.locator('summary').click();
-    await sellerRow2.getByRole('button', { name: 'Báo giá hoặc từ chối' }).click();
-    await sellerRow2.getByLabel('Shop chưa thể nhận đơn này').check();
+    await sellerRow2.getByRole('button', { name: 'Báo giá', exact: true }).click();
+    await sellerRow2.getByRole('button', { name: 'Từ chối nhận đơn', exact: true }).click();
     await sellerRow2
       .getByLabel('Lý do từ chối')
       .fill('Shop hiện đã hết phụ kiện và bình cho mẫu hoa lụa này');
-    await sellerRow2.getByLabel('Tôi đã đối chiếu và xác nhận thông tin trên.').check();
 
     const rejectReq = page.waitForResponse(
       (response) =>

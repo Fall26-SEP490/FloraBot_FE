@@ -90,6 +90,7 @@ async function common(
       return route.fulfill({ json: [bow, card] });
     if (path === '/me/products')
       return route.fulfill({ json: [{ id: productId, price: flower.price }] });
+    if (path === `/sellers/${sellerId}/preorder-retrievals`) return route.fulfill({ json: [] });
     if (path === `/sellers/${sellerId}/accessories`)
       return route.fulfill({
         json: [bow, card].map((item) => ({
@@ -448,7 +449,7 @@ test('Customer request with accessories → seller quote → customer payment �
   await expect(page.getByRole('navigation', { name: 'Phân trang đơn đặt trước' })).toHaveCount(0);
   await page.locator('details[id^="preorder-"] > summary').click();
   await expect(page.getByText(row.instructions)).toBeVisible();
-  await page.getByRole('button', { name: 'Báo giá hoặc từ chối' }).click();
+  await page.getByRole('button', { name: 'Báo giá', exact: true }).click();
   await expect(page.getByLabel('Giá bó hoa (đồng)')).toHaveValue('350000');
   await expect(page.getByText('400.000 đ', { exact: true })).toBeVisible();
   await expect(page.getByLabel('Số lượng xác nhận Nơ trang trí')).toBeHidden();
@@ -459,9 +460,6 @@ test('Customer request with accessories → seller quote → customer payment �
   await page.getByLabel('Số lượng xác nhận Nơ trang trí').fill('1');
   await page.getByRole('button', { name: 'Bỏ Thiệp khỏi báo giá' }).click();
   await page.getByLabel('Ghi chú cho khách').fill('Hoa giả pastel theo yêu cầu, giá gồm phụ kiện.');
-  await page
-    .getByRole('checkbox', { name: 'Tôi đã đối chiếu và xác nhận thông tin trên.' })
-    .check();
   await expect(page.getByText('400.000 đ', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Gửi báo giá', exact: true }).click();
   await expect(page.getByText('Đã có báo giá', { exact: true })).toBeVisible();
@@ -471,9 +469,9 @@ test('Customer request with accessories → seller quote → customer payment �
   await expect(
     page.getByRole('region', { name: 'Chi tiết báo giá' }).getByText('400.000 đ', { exact: true }),
   ).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Báo giá hoặc từ chối' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Báo giá', exact: true })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Chỉnh sửa báo giá' })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Hủy yêu cầu', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Hủy yêu cầu', exact: true })).toBeEnabled();
   role = 'CUSTOMER';
   await page.goto('/tai-khoan#web-orders');
   await page.locator('details[id^="preorder-"] > summary').click();
@@ -948,7 +946,7 @@ test('Admin monitors preorder details without seller cancellation controls', asy
   ).toEqual([]);
   await page.screenshot({ path: info.outputPath('admin-preorders-mobile.png') });
   await summary.press('Enter');
-  await expect(page.getByRole('button', { name: 'Báo giá hoặc từ chối' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Báo giá', exact: true })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Nạp hoa cho đơn này' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Hủy yêu cầu', exact: true })).toHaveCount(0);
   expect(writes).toEqual([]);

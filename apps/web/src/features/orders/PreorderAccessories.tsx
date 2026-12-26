@@ -17,6 +17,7 @@ export function PreorderAccessories({
 }) {
   const requested = row.requestedAccessories ?? [];
   const quoted = row.quotedAccessories ?? [];
+  const bouquetName = row.productName?.trim() || 'Bó hoa';
   const hasBreakdown = row.quotedPrice != null && row.quotedFlowerPrice != null;
   const hasTotal = showTotal && row.quotedPrice != null;
   if (!requested.length && !quoted.length && !hasTotal) return null;
@@ -50,7 +51,7 @@ export function PreorderAccessories({
               </thead>
               <tbody>
                 <tr>
-                  <th scope="row">Bó hoa</th>
+                  <th scope="row">{bouquetName}</th>
                   <td>1</td>
                   <td>{money(Number(row.quotedFlowerPrice))}</td>
                 </tr>
@@ -69,7 +70,7 @@ export function PreorderAccessories({
           ) : (
             <dl className={styles.lines}>
               <div>
-                <dt>Bó hoa</dt>
+                <dt>{bouquetName}</dt>
                 <dd>{money(Number(row.quotedFlowerPrice))}</dd>
               </div>
               {quoted.map(({ accessoryId, name, quantity, unitPrice, lineTotal }) => (

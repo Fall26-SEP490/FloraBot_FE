@@ -12,7 +12,7 @@ for (const width of [1440, 390]) {
     await page.goto('/seller/orders');
     await page.locator(`#preorder-${sampleRequest.id} > summary`).click();
     const drawer = page.getByRole('dialog');
-    await drawer.getByRole('button', { name: 'Báo giá hoặc từ chối', exact: true }).click();
+    await drawer.getByRole('button', { name: 'Báo giá', exact: true }).click();
     const pickup = drawer.getByRole('combobox', { name: 'Giờ bắt đầu nhận', exact: true });
     await pickup.click();
     const calendar = page.getByRole('dialog', {
@@ -36,9 +36,6 @@ for (const width of [1440, 390]) {
     await calendar.getByRole('button', { name: 'Xong', exact: true }).click();
     await expect(pickup).toContainText('21/11/2026 23:45');
     await expect(page.getByRole('dialog')).toHaveCount(1);
-    await drawer
-      .getByRole('checkbox', { name: 'Tôi đã đối chiếu và xác nhận thông tin trên.', exact: true })
-      .check();
     const note = drawer.getByRole('textbox', { name: 'Ghi chú cho khách', exact: true });
     await note.fill('');
     const send = drawer.getByRole('button', { name: 'Gửi báo giá', exact: true });

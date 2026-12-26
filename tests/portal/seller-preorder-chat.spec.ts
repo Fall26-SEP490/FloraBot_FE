@@ -44,7 +44,7 @@ for (const width of [390, 1440]) {
     await page.route('**/api/chats/draft-chat/read', (route) => route.fulfill({ json: {} }));
     await page.goto('/seller/orders');
     await page.locator('#web-orders summary').first().click();
-    await page.getByRole('button', { name: 'Báo giá hoặc từ chối', exact: true }).click();
+    await page.getByRole('button', { name: 'Báo giá', exact: true }).click();
     const warning = page.getByRole('status').filter({ hasText: 'Phụ kiện đã thay đổi' });
     await expect(warning).toHaveCount(0);
     await page.getByLabel('Giá bó hoa (đồng)', { exact: true }).fill('25000');

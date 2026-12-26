@@ -6,7 +6,7 @@ for (const [width, accessories] of [
   [390, false],
   [1440, true],
 ] as const) {
-  test(`seller sent quote keeps chat and hides editing and cancellation at ${width} with accessories ${accessories}`, async ({
+  test(`seller sent quote keeps chat and cancellation at ${width} with accessories ${accessories}`, async ({
     page,
   }, testInfo) => {
     test.setTimeout(60_000);
@@ -50,6 +50,7 @@ for (const [width, accessories] of [
     const total = drawer.getByRole('region', { name: 'Chi tiết báo giá', exact: true });
     await expect(total.getByText('Tổng báo giá', { exact: true })).toBeVisible();
     if (accessories) {
+      await expect(total.getByRole('rowheader', { name: sampleRequest.productName })).toBeVisible();
       await expect(total).toContainText('Nơ lụa');
       await expect(total).toContainText('15.000 đ');
     } else {
@@ -59,7 +60,7 @@ for (const [width, accessories] of [
     const edit = drawer.getByRole('button', { name: 'Chỉnh sửa báo giá', exact: true });
     const cancel = drawer.getByRole('button', { name: 'Hủy yêu cầu', exact: true });
     await expect(edit).toHaveCount(0);
-    await expect(cancel).toHaveCount(0);
+    await expect(cancel).toBeEnabled();
     await expect(drawer.getByRole('button', { name: 'Nhắn khách', exact: true })).toBeEnabled();
     expect(await drawer.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(
       true,
@@ -68,3 +69,35 @@ for (const [width, accessories] of [
     expect(model.writes).toEqual([]);
   });
 }
+
+test('Seller sees the bouquet name and refund notice when cancelling a paid preorder', async ({
+  page,
+}) => {
+  await setupSellerUsability(page);
+  const paid = {
+    ...sampleRequest,
+    state: 'ORDERED',
+    orderStatus: 'PAID',
+    orderId: 'paid-order',
+    quotedFlowerPrice: 45000,
+    quotedPrice: 55000,
+    quotedAccessoryTotal: 10000,
+    quotedAccessories: [
+      { accessoryId: 'bow', name: 'Nơ lụa', quantity: 1, unitPrice: 10000, lineTotal: 10000 },
+    ],
+  };
+  await page.route(`**/api/sellers/${shopId}/preorders?*`, (route) =>
+    route.fulfill({ json: { items: [paid], page: 1, hasMore: false } }),
+  );
+  await page.goto('/seller/orders');
+  await page.locator(`#preorder-${sampleRequest.id} > summary`).click();
+  const drawer = page.getByRole('dialog');
+  const total = drawer.getByRole('region', { name: 'Chi tiết báo giá', exact: true });
+  await expect(total.getByRole('rowheader', { name: paid.productName })).toBeVisible();
+  await expect(
+    drawer.getByRole('button', { name: 'Nạp hoa cho đơn này', exact: true }),
+  ).toBeVisible();
+  await drawer.getByRole('button', { name: 'Hủy yêu cầu', exact: true }).click();
+  await expect(drawer.getByLabel('Lý do hủy', { exact: true })).toBeVisible();
+  await expect(drawer.getByRole('alert')).toContainText('sẽ tạo yêu cầu hoàn tiền');
+});

@@ -15,6 +15,14 @@ for (const [width, sensor, offline] of [
     const product = '30000000-0000-0000-0000-000000000001';
     const writes: { path: string; body: Record<string, unknown> }[] = [];
     const assignmentWrites: Record<string, unknown>[] = [];
+    const cancellationWrites: Record<string, unknown>[] = [];
+    let inventoryTask: {
+      id: unknown;
+      action: string;
+      status: string;
+      version: number;
+      canCancel: boolean;
+    } | null = null;
     await page.setViewportSize({ width, height: 960 });
     await page.route('**/api/**', (route) => {
       const path = new URL(route.request().url()).pathname;
@@ -44,8 +52,17 @@ for (const [width, sensor, offline] of [
               bouquetId: null,
               sensorEnabled: sensor,
               sensorReady: sensor,
+              inventoryTask,
             },
           ],
+        });
+      if (path === `/api/me/kiosks/${kiosk}/slot-layout`)
+        return route.fulfill({
+          json: {
+            revision: 'stock-layout',
+            blocked: null,
+            slots: [{ id: slot, code: 'S01', zone: 'WALK_IN', reason: null }],
+          },
         });
       if (path === '/api/me/products')
         return route.fulfill({
@@ -67,7 +84,22 @@ for (const [width, sensor, offline] of [
         return route.fulfill({ json: { items: [], page: 1, hasMore: false } });
       if (path === '/api/me/inventory-tasks' && route.request().method() === 'POST') {
         assignmentWrites.push(route.request().postDataJSON());
-        return route.fulfill({ json: { id: assignmentWrites[0].id } });
+        inventoryTask = {
+          id: assignmentWrites.at(-1)?.id,
+          action: 'LOAD',
+          status: 'ASSIGNED',
+          version: 1,
+          canCancel: true,
+        };
+        return route.fulfill({ json: { id: inventoryTask.id, version: inventoryTask.version } });
+      }
+      if (
+        inventoryTask &&
+        path === `/api/sellers/fill-shop/staff-tasks/${inventoryTask.id}/transition`
+      ) {
+        cancellationWrites.push(route.request().postDataJSON());
+        inventoryTask = null;
+        return route.fulfill({ json: { id: assignmentWrites[0].id, version: 2 } });
       }
       if (route.request().method() === 'POST') {
         const body = route.request().postDataJSON();
@@ -98,7 +130,7 @@ for (const [width, sensor, offline] of [
     const picker = modal.getByRole('combobox', { name: 'Mẫu hoa', exact: true });
     expect((await picker.boundingBox())!.height).toBeLessThanOrEqual(48);
     await picker.click();
-    await page.getByRole('option', { name: 'Hoa hồng — Còn 1 bó', exact: true }).click();
+    await page.getByRole('option', { name: /^Hoa hồng .*Còn 1 bó$/ }).click();
     await page.screenshot({ path: testInfo.outputPath(`stock-fill-${width}.png`) });
     if (offline) {
       await expect(submit).toBeDisabled();
@@ -119,9 +151,10 @@ for (const [width, sensor, offline] of [
       await page.getByRole('option', { name: 'Hoa hồng', exact: true }).click();
       await page.screenshot({ path: testInfo.outputPath('stock-assign.png') });
       await modal.getByRole('button', { name: 'Giao việc', exact: true }).click();
-      await expect(
-        modal.getByText('Đã giao công việc cho nhân viên.', { exact: true }),
-      ).toBeVisible();
+      const cancel = modal.getByRole('button', { name: 'Hủy công việc', exact: true });
+      await expect(cancel).toBeEnabled();
+      await expect(submit).toBeHidden();
+      await expect(modal.getByRole('tab', { name: 'Giao nhân viên', exact: true })).toBeHidden();
       expect(assignmentWrites).toHaveLength(1);
       expect(assignmentWrites[0]).toMatchObject({
         assigneeId: 'staff-1',
@@ -132,8 +165,14 @@ for (const [width, sensor, offline] of [
         expectedBouquetId: null,
       });
       expect(assignmentWrites[0]).not.toHaveProperty('instructions');
+      await cancel.click();
+      await modal.getByLabel('Lý do hủy (ít nhất 10 ký tự)').fill('Shop đổi kế hoạch nạp.');
+      await modal.getByRole('button', { name: 'Xác nhận hủy công việc', exact: true }).click();
       await modal.getByRole('tab', { name: 'Tự thao tác tại tủ', exact: true }).click();
-      await expect(picker).toContainText('Hoa hồng');
+      await expect(picker).toHaveValue('Hoa hồng');
+      expect(cancellationWrites).toEqual([
+        { status: 'CANCELLED', version: 1, report: 'Shop đổi kế hoạch nạp.' },
+      ]);
       expect(writes).toEqual([]);
       await expect(modal.getByText('Ghi chú nạp hoa', { exact: true })).toHaveCount(0);
     }

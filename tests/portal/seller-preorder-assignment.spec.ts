@@ -2,7 +2,9 @@ import { expect, test } from '@playwright/test';
 import { chooseOption } from '../fixtures/select';
 import { setupSellerUsability, sampleRequest, shopId, kioskId } from '../fixtures/seller-usability';
 
-test('seller assigns preorder without self-loading controls', async ({ page }) => {
+test('seller assigns preorder without self-loading controls and can then cancel', async ({
+  page,
+}, testInfo) => {
   test.setTimeout(90_000);
   await setupSellerUsability(page);
   const row = {
@@ -73,10 +75,11 @@ test('seller assigns preorder without self-loading controls', async ({ page }) =
     await page.setViewportSize({ width, height: 1100 });
     await page.mouse.move(0, 0);
     await page.locator('form[data-action="fulfill"]').screenshot({
-      path: `E:/Projects/S9_Fall_27/SEP490/FloraBot_SEP490/outputs/preorder-assignment-${width}.png`,
+      path: testInfo.outputPath(`preorder-assignment-${width}.png`),
     });
   }
   await page.getByRole('button', { name: 'Xác nhận giao nhân viên' }).click();
   await expect(page.getByText('Đã giao nhân viên nạp đúng đơn và ô đã chọn.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Hủy yêu cầu', exact: true })).toBeEnabled();
   expect(assigned).toBe(true);
 });

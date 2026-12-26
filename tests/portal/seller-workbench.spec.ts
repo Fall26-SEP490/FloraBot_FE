@@ -31,7 +31,7 @@ test('Seller quote form on mobile keeps totals unknown when accessory pricing fa
   await page.goto('/seller/orders');
   await page.locator(`#preorder-${sampleRequest.id} > summary`).click();
   const row = page.getByRole('dialog');
-  await row.getByRole('button', { name: 'Báo giá hoặc từ chối' }).click();
+  await row.getByRole('button', { name: 'Báo giá', exact: true }).click();
   await expect(row.getByLabel('Giá bó hoa (đồng)')).toHaveValue('350000');
   await expect(row.getByText('Chưa xác minh được giá một số phụ kiện.')).toBeVisible();
   await expect(row.getByText('Chưa đủ thông tin', { exact: true })).toBeVisible();
@@ -76,28 +76,64 @@ test('Seller must explicitly resolve accessory shortages before submitting a quo
   await page.goto('/seller/orders');
   await page.locator(`#preorder-${sampleRequest.id} > summary`).click();
   const row = page.getByRole('dialog');
-  await row.getByRole('button', { name: 'Báo giá hoặc từ chối' }).click();
+  await row.getByRole('button', { name: 'Báo giá', exact: true }).click();
   const accessories = row.getByRole('region', { name: 'Xác nhận phụ kiện' });
   await expect(accessories.getByText('Khách chọn 2 · Kho còn 1')).toBeVisible();
   await expect(accessories.getByText('Khách chọn 1 · Đã hết hàng')).toBeVisible();
   await row.getByLabel('Ghi chú cho khách').fill('Bó hoa theo yêu cầu của khách.');
-  const confirm = row.getByRole('checkbox', {
-    name: 'Tôi đã đối chiếu và xác nhận thông tin trên.',
-  });
-  await confirm.check();
+  await expect(row.locator('form').getByRole('checkbox')).toHaveCount(0);
   const submit = row.getByRole('button', { name: 'Gửi báo giá', exact: true });
   await expect(submit).toBeDisabled();
   await accessories.getByRole('button', { name: 'Dùng 1 Nơ lụa còn lại' }).click();
   await expect(submit).toBeDisabled();
   await accessories.getByRole('button', { name: 'Bỏ Thiệp khỏi báo giá' }).click();
-  await expect(confirm).not.toBeChecked();
   await expect(accessories.getByText('Đã bỏ khỏi báo giá · Khách chọn 1')).toBeVisible();
   await expect(row.getByText('360.000 đ', { exact: true })).toBeVisible();
   expect(sent).toBe(0);
-  await confirm.check();
   await submit.click();
   await expect(row.getByText('Đã gửi báo giá.')).toBeVisible();
   expect(sent).toBe(1);
+});
+
+test('Seller can decline next to the quote button without submitting the quote draft', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 900 });
+  await setupSellerUsability(page);
+  let request = { ...sampleRequest };
+  const submissions: unknown[] = [];
+  await page.route(ordersPath, (route) =>
+    route.fulfill({ json: { items: [request], page: 1, hasMore: false } }),
+  );
+  await page.route(`**/api/sellers/${shopId}/preorders/${sampleRequest.id}/quote`, (route) => {
+    submissions.push(route.request().postDataJSON());
+    request = { ...request, state: 'REJECTED' };
+    return route.fulfill({ json: { result: null } });
+  });
+  await page.goto('/seller/orders');
+  await page.locator(`#preorder-${sampleRequest.id} > summary`).click();
+  const drawer = page.getByRole('dialog');
+  await drawer.getByRole('button', { name: 'Báo giá', exact: true }).click();
+  const form = drawer.locator('form');
+  await expect(form.getByText(sampleRequest.productName, { exact: true })).toBeVisible();
+  await expect(form.getByRole('checkbox')).toHaveCount(0);
+  await form.getByLabel('Ghi chú cho khách').fill('Báo giá đang soạn');
+  const send = form.getByRole('button', { name: 'Gửi báo giá', exact: true });
+  const reject = form.getByRole('button', { name: 'Từ chối nhận đơn', exact: true });
+  expect((await send.boundingBox())!.y).toBe((await reject.boundingBox())!.y);
+  await reject.click();
+  expect(submissions).toEqual([]);
+  await expect(form.getByRole('checkbox')).toHaveCount(0);
+  await expect(form.getByLabel('Lý do từ chối')).toHaveValue('');
+  await form.getByRole('button', { name: 'Quay lại báo giá', exact: true }).click();
+  await expect(form.getByLabel('Ghi chú cho khách')).toHaveValue('Báo giá đang soạn');
+  await reject.click();
+  await form.getByLabel('Lý do từ chối').fill('Shop đã hết mẫu hoa.');
+  await form.getByRole('button', { name: 'Xác nhận từ chối', exact: true }).click();
+  await expect(drawer.getByText('Đã từ chối yêu cầu.')).toBeVisible();
+  expect(submissions).toEqual([
+    { price: 0, pickupAt: sampleRequest.pickupAt, note: 'Shop đã hết mẫu hoa.', reject: true },
+  ]);
 });
 
 for (const width of [390, 1440]) {
@@ -171,7 +207,7 @@ test('Seller distinguishes unpaid work and keeps the existing quote and stock fo
   await page.getByRole('combobox', { name: 'Trạng thái đơn', exact: true }).click();
   await page.getByRole('option', { name: 'Chờ báo giá', exact: true }).click();
   await page.locator(`#preorder-${sampleRequest.id} > summary`).click();
-  await page.getByRole('button', { name: 'Báo giá hoặc từ chối', exact: true }).click();
+  await page.getByRole('button', { name: 'Báo giá', exact: true }).click();
   await expect(page.getByLabel('Giá bó hoa (đồng)', { exact: true })).toBeVisible();
   await page.keyboard.press('Escape');
   await page.getByRole('combobox', { name: 'Trạng thái đơn', exact: true }).click();
@@ -258,7 +294,7 @@ test('Seller can load a partial queue without losing an open quote draft', async
     await expect(more).toBeVisible();
     await expect(page.locator('#web-orders')).toContainText('Chưa tải hết đơn của shop');
     await page.locator(`#preorder-${sampleRequest.id} > summary`).click();
-    await page.getByRole('button', { name: 'Báo giá hoặc từ chối', exact: true }).first().click();
+    await page.getByRole('button', { name: 'Báo giá', exact: true }).first().click();
     const price = page.getByLabel('Giá bó hoa (đồng)', { exact: true });
     await price.fill('325000');
     const drawerMore = page

@@ -43,11 +43,32 @@ export default function AssignInventoryTask({
     enabled: visible,
   });
   const assign = useMutation({
-    mutationFn: (payload: Assignment) => request('/me/inventory-tasks', payload),
-    onSuccess: () => {
+    mutationFn: (payload: Assignment) =>
+      request<{ id: string; version?: number | null }>('/me/inventory-tasks', payload),
+    onSuccess: (result, payload) => {
       setPending(null);
+      if (result.version === 1) {
+        queryClient.setQueryData<SellerSlot[]>(['seller-kiosk-slots', sellerId, kioskId], (slots) =>
+          slots?.map((row) =>
+            row.id === payload.slotId && !row.inventoryTask
+              ? {
+                  ...row,
+                  inventoryTask: {
+                    id: result.id,
+                    action: payload.action,
+                    status: 'ASSIGNED',
+                    version: 1,
+                    canCancel: true,
+                  },
+                }
+              : row,
+          ),
+        );
+      }
       void queryClient.invalidateQueries({ queryKey: ['staff-tasks'] });
     },
+    onSettled: () =>
+      queryClient.invalidateQueries({ queryKey: ['seller-kiosk-slots', sellerId, kioskId] }),
     onError: (error) => {
       if (error instanceof ApiError && [400, 403, 404, 409].includes(error.status)) {
         setPending(null);

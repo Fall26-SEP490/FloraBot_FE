@@ -83,7 +83,7 @@ for (const width of [2560, 1920, 1440, 1366, 1024, 768, 390, 375]) {
     if (width === 390) expect(Math.abs(drawerBox.width - width)).toBeLessThan(1);
     if (width >= 1366) expect(drawerBox.width).toBeLessThanOrEqual(680);
     await page.screenshot({ path: testInfo.outputPath(`seller-drawer-open-${width}.png`) });
-    await drawer.getByRole('button', { name: 'Báo giá hoặc từ chối' }).click();
+    await drawer.getByRole('button', { name: 'Báo giá', exact: true }).click();
     const price = drawer.getByLabel('Giá bó hoa (đồng)', { exact: true });
     await expect(price).toBeVisible();
     await expect(price).toHaveValue('350000');

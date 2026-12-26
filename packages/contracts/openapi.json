@@ -14087,6 +14087,16 @@
           },
           "404": {
             "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         }
       }
@@ -14422,6 +14432,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/StaffTaskResult"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
                 }
               }
             }
@@ -29863,6 +29883,40 @@
         },
         "additionalProperties": false
       },
+      "SellerSlotInventoryTask": {
+        "required": [
+          "id",
+          "action",
+          "status",
+          "version",
+          "canCancel"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "action": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "version": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "canCancel": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
       "SellerSlotResponse": {
         "required": [
           "id",
@@ -29995,6 +30049,16 @@
               "string"
             ],
             "format": "date-time"
+          },
+          "inventoryTask": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SellerSlotInventoryTask"
+              }
+            ]
           }
         },
         "additionalProperties": false

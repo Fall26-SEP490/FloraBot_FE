@@ -176,7 +176,7 @@ function OrderActions({
     mode !== 'admin' &&
     !isStorePickup(row.state) &&
     (!row.orderStatus
-      ? row.state === 'REQUESTED' || (mode === 'member' && row.state === 'QUOTED')
+      ? row.state === 'REQUESTED' || row.state === 'QUOTED'
       : row.orderStatus === 'AWAITING_PAYMENT' ||
         (mode === 'seller' && row.orderStatus === 'PAID'));
   const [selectedAction, setAction] = useState<'quote' | 'fulfill' | 'cancel' | 'accept' | null>(
@@ -220,6 +220,7 @@ function OrderActions({
     unavailableQuote !== null && unavailableQuote === (row.quoteVersion ?? 0);
   const [note, setNote] = useState('');
   const [reject, setReject] = useState(false);
+  const [rejectReason, setRejectReason] = useState('');
   const editingQuote = mode === 'seller' && action === 'quote' && !reject;
   const accessoriesChanged = requestedAccessories.some(
     (item) => (quoteQuantities[item.accessoryId] ?? 0) !== Number(item.quantity),
@@ -867,7 +868,7 @@ function OrderActions({
                 setConfirm(false);
               }}
             >
-              Báo giá hoặc từ chối
+              Báo giá
             </Button>
           )}
           {mode === 'seller' &&
@@ -962,7 +963,13 @@ function OrderActions({
               setError('Nhập lý do hủy từ 5 ký tự.');
               return;
             }
-            if (!confirm) {
+            if (action === 'quote' && (reject ? rejectReason : note).trim().length < 5) {
+              setError(
+                reject ? 'Nhập lý do từ chối từ 5 ký tự.' : 'Nhập ghi chú báo giá từ 5 ký tự.',
+              );
+              return;
+            }
+            if (action !== 'quote' && !confirm) {
               setError('Đọc lại thông tin và đánh dấu xác nhận trước khi gửi.');
               return;
             }
@@ -971,7 +978,7 @@ function OrderActions({
               void send('quote', {
                 price: reject ? 0 : Number(price),
                 pickupAt: reject ? row.pickupAt : vietnamDateTimeToUtc(pickup),
-                note,
+                note: (reject ? rejectReason : note).trim(),
                 reject,
                 ...(!reject &&
                   requestedAccessories.length > 0 && {
@@ -1035,7 +1042,9 @@ function OrderActions({
               {action === 'accept'
                 ? 'Xác nhận báo giá'
                 : action === 'quote'
-                  ? 'Báo giá cho khách'
+                  ? reject
+                    ? 'Từ chối nhận đơn'
+                    : 'Báo giá cho khách'
                   : action === 'fulfill'
                     ? fulfillMode === 'STAFF'
                       ? 'Giao nhân viên nạp hoa'
@@ -1046,254 +1055,234 @@ function OrderActions({
                       ? 'Xác nhận hủy yêu cầu'
                       : 'Kiểm tra trước khi hủy'}
             </h3>
+            {action === 'quote' && (
+              <p className={styles.quotedBouquet}>{row.productName?.trim() || 'Bó hoa'}</p>
+            )}
             {action === 'accept' && reviewedQuoteChanged && (
               <p role="alert" className={customerStyles.quoteChangedNotice}>
                 Shop đã cập nhật báo giá trong lúc bạn xem. Chọn “Quay lại”, rồi mở “Xác nhận báo
                 giá” để kiểm tra báo giá mới.
               </p>
             )}
-            {action === 'quote' && (
+            {editingQuote && (
               <>
-                <label className="payout-checkbox">
-                  <input
-                    type="checkbox"
-                    checked={reject}
-                    onChange={(event) => setReject(event.target.checked)}
-                  />
-                  <span>Hãy tích vào đây nếu shop chưa thể nhận đơn.</span>
-                </label>
-                {!reject && (
-                  <>
-                    <div className={`${accessoryStyles.quoteFields} ${styles.quoteInputs}`}>
-                      <div>
-                        <label htmlFor={`quote-price-${row.id}`}>Giá bó hoa (đồng)</label>
-                        <input
-                          id={`quote-price-${row.id}`}
-                          type="number"
-                          min="1000"
-                          max="100000000"
-                          step="1"
-                          required
-                          value={price}
-                          onChange={(event) => setPriceDraft(event.target.value)}
-                        />
-                        {priceDraft === null &&
-                          ((products.isPending && products.isFetching) || !price) && (
-                            <small>
-                              {products.isPending && products.isFetching
-                                ? 'Đang lấy giá mẫu…'
-                                : 'Chưa có giá mẫu. Nhập giá bó hoa.'}
-                            </small>
-                          )}
-                      </div>
-                      <div>
-                        <label htmlFor={`quote-pickup-${row.id}`}>Giờ bắt đầu nhận</label>
-                        <VietnamDateInput
-                          id={`quote-pickup-${row.id}`}
-                          kind="datetime-local"
-                          label="Giờ bắt đầu nhận"
-                          required
-                          value={pickup}
-                          min={quotePickupBounds.min}
-                          max={quotePickupBounds.max}
-                          invalid={Boolean(quotePickupError)}
-                          describedBy={`quote-pickup-help-${row.id}`}
-                          onValueChange={(value) => {
-                            setPickup(value);
-                            setConfirm(false);
-                            setError('');
-                          }}
-                        />
-                        <small
-                          id={`quote-pickup-help-${row.id}`}
-                          className={quotePickupError ? 'error' : 'quiet'}
-                          role={quotePickupError ? 'status' : undefined}
-                        >
-                          {quotePickupError || 'Nhận sau ít nhất 1 giờ, tối đa 30 ngày.'}
+                <div className={`${accessoryStyles.quoteFields} ${styles.quoteInputs}`}>
+                  <div>
+                    <label htmlFor={`quote-price-${row.id}`}>Giá bó hoa (đồng)</label>
+                    <input
+                      id={`quote-price-${row.id}`}
+                      type="number"
+                      min="1000"
+                      max="100000000"
+                      step="1"
+                      required
+                      value={price}
+                      onChange={(event) => setPriceDraft(event.target.value)}
+                    />
+                    {priceDraft === null &&
+                      ((products.isPending && products.isFetching) || !price) && (
+                        <small>
+                          {products.isPending && products.isFetching
+                            ? 'Đang lấy giá mẫu…'
+                            : 'Chưa có giá mẫu. Nhập giá bó hoa.'}
                         </small>
-                      </div>
-                    </div>
-                    {requestedAccessories.length > 0 && (
-                      <section className={accessoryStyles.section} aria-label="Xác nhận phụ kiện">
-                        <strong>Phụ kiện khách yêu cầu</strong>
-                        <ul className={accessoryStyles.quoteLines}>
-                          {accessoryLines.map(
-                            ({
-                              accessoryId,
-                              name,
-                              quantity,
-                              accepted,
-                              available,
-                              lineTotal,
-                              stockIssue,
-                            }) => (
-                              <li key={accessoryId}>
-                                <div>
-                                  <span>
-                                    {name}
-                                    {accepted > 0 && ` × ${accepted}`}
-                                  </span>
-                                  {stockIssue ? (
-                                    <>
-                                      <small className="error">
-                                        Khách chọn {quantity} ·{' '}
-                                        {available === 0 ? 'Đã hết hàng' : `Kho còn ${available}`}
-                                      </small>
-                                      <Button
-                                        type="button"
-                                        variant="outline"
-                                        disabled={busy}
-                                        aria-label={
-                                          available === 0
-                                            ? `Bỏ ${name} khỏi báo giá`
-                                            : `Dùng ${available} ${name} còn lại`
-                                        }
-                                        onClick={() =>
-                                          changeQuoteQuantity(accessoryId, available ?? 0)
-                                        }
-                                      >
-                                        {available === 0
-                                          ? 'Bỏ khỏi báo giá'
-                                          : `Dùng ${available} còn lại`}
-                                      </Button>
-                                    </>
-                                  ) : accepted === 0 ? (
-                                    <small>Đã bỏ khỏi báo giá · Khách chọn {quantity}</small>
-                                  ) : accepted < Number(quantity) ? (
-                                    <small>
-                                      Khách chọn {quantity} · Báo giá {accepted}
-                                    </small>
-                                  ) : null}
-                                </div>
-                                {accepted > 0 && !stockIssue && (
-                                  <strong>
-                                    {lineTotal === null ? 'Chưa có giá' : money(lineTotal)}
-                                  </strong>
-                                )}
-                              </li>
-                            ),
-                          )}
-                        </ul>
-                        {accessoryStockIssue && (
-                          <p role="status">Cập nhật các món thiếu hàng trước khi gửi báo giá.</p>
-                        )}
-                        {accessoryCatalogVerified === false && accessoryCatalog.isError && (
-                          <div>
-                            <p role="status">Chưa kiểm tra được tồn phụ kiện.</p>
-                            <Button
-                              type="button"
-                              variant="outline"
-                              onClick={() => accessoryCatalog.refetch()}
-                              disabled={accessoryCatalog.isFetching || busy}
-                            >
-                              Kiểm tra lại tồn
-                            </Button>
-                          </div>
-                        )}
-                        {editableAccessories.length > 0 && (
-                          <details className={accessoryStyles.quoteAdjust}>
-                            <summary>Điều chỉnh phụ kiện</summary>
-                            {editableAccessories.map(
-                              ({ accessoryId, name, quantity, available, accepted }) => (
-                                <div key={accessoryId} className={accessoryStyles.quoteOption}>
-                                  {accepted > 0 ? (
-                                    <label htmlFor={`quote-accessory-${row.id}-${accessoryId}`}>
-                                      {name} · yêu cầu {quantity}
-                                    </label>
-                                  ) : (
-                                    <span>
-                                      {name} · yêu cầu {quantity}
-                                    </span>
-                                  )}
-                                  {accepted > 0 && (
-                                    <input
-                                      id={`quote-accessory-${row.id}-${accessoryId}`}
-                                      aria-label={`Số lượng xác nhận ${name}`}
-                                      type="number"
-                                      min={1}
-                                      step={1}
-                                      max={Math.min(
-                                        Number(quantity),
-                                        available ?? Number(quantity),
-                                      )}
-                                      required
-                                      value={quantityDrafts[accessoryId] ?? accepted}
-                                      onChange={(event) => {
-                                        const value = Number(event.target.value);
-                                        if (
-                                          Number.isInteger(value) &&
-                                          value > 0 &&
-                                          value <=
-                                            Math.min(
-                                              Number(quantity),
-                                              available ?? Number(quantity),
-                                            )
-                                        ) {
-                                          changeQuoteQuantity(accessoryId, value);
-                                        }
-                                        setQuantityDrafts((current) => ({
-                                          ...current,
-                                          [accessoryId]: event.target.value,
-                                        }));
-                                      }}
-                                      onBlur={() =>
-                                        setQuantityDrafts((current) => ({
-                                          ...current,
-                                          [accessoryId]: undefined,
-                                        }))
-                                      }
-                                    />
-                                  )}
+                      )}
+                  </div>
+                  <div>
+                    <label htmlFor={`quote-pickup-${row.id}`}>Giờ bắt đầu nhận</label>
+                    <VietnamDateInput
+                      id={`quote-pickup-${row.id}`}
+                      kind="datetime-local"
+                      label="Giờ bắt đầu nhận"
+                      required
+                      value={pickup}
+                      min={quotePickupBounds.min}
+                      max={quotePickupBounds.max}
+                      invalid={Boolean(quotePickupError)}
+                      describedBy={`quote-pickup-help-${row.id}`}
+                      onValueChange={(value) => {
+                        setPickup(value);
+                        setConfirm(false);
+                        setError('');
+                      }}
+                    />
+                    <small
+                      id={`quote-pickup-help-${row.id}`}
+                      className={quotePickupError ? 'error' : 'quiet'}
+                      role={quotePickupError ? 'status' : undefined}
+                    >
+                      {quotePickupError || 'Nhận sau ít nhất 1 giờ, tối đa 30 ngày.'}
+                    </small>
+                  </div>
+                </div>
+                {requestedAccessories.length > 0 && (
+                  <section className={accessoryStyles.section} aria-label="Xác nhận phụ kiện">
+                    <strong>Phụ kiện khách yêu cầu</strong>
+                    <ul className={accessoryStyles.quoteLines}>
+                      {accessoryLines.map(
+                        ({
+                          accessoryId,
+                          name,
+                          quantity,
+                          accepted,
+                          available,
+                          lineTotal,
+                          stockIssue,
+                        }) => (
+                          <li key={accessoryId}>
+                            <div>
+                              <span>
+                                {name}
+                                {accepted > 0 && ` × ${accepted}`}
+                              </span>
+                              {stockIssue ? (
+                                <>
+                                  <small className="error">
+                                    Khách chọn {quantity} ·{' '}
+                                    {available === 0 ? 'Đã hết hàng' : `Kho còn ${available}`}
+                                  </small>
                                   <Button
                                     type="button"
                                     variant="outline"
                                     disabled={busy}
                                     aria-label={
-                                      accepted > 0
+                                      available === 0
                                         ? `Bỏ ${name} khỏi báo giá`
-                                        : `Thêm lại ${name} vào báo giá`
+                                        : `Dùng ${available} ${name} còn lại`
                                     }
-                                    onClick={() =>
-                                      changeQuoteQuantity(
-                                        accessoryId,
-                                        accepted > 0
-                                          ? 0
-                                          : Math.min(
-                                              Number(quantity),
-                                              available ?? Number(quantity),
-                                            ),
-                                      )
-                                    }
+                                    onClick={() => changeQuoteQuantity(accessoryId, available ?? 0)}
                                   >
-                                    {accepted > 0 ? 'Bỏ món' : 'Thêm lại'}
+                                    {available === 0
+                                      ? 'Bỏ khỏi báo giá'
+                                      : `Dùng ${available} còn lại`}
                                   </Button>
-                                </div>
-                              ),
+                                </>
+                              ) : accepted === 0 ? (
+                                <small>Đã bỏ khỏi báo giá · Khách chọn {quantity}</small>
+                              ) : accepted < Number(quantity) ? (
+                                <small>
+                                  Khách chọn {quantity} · Báo giá {accepted}
+                                </small>
+                              ) : null}
+                            </div>
+                            {accepted > 0 && !stockIssue && (
+                              <strong>
+                                {lineTotal === null ? 'Chưa có giá' : money(lineTotal)}
+                              </strong>
                             )}
-                          </details>
-                        )}
-                      </section>
+                          </li>
+                        ),
+                      )}
+                    </ul>
+                    {accessoryStockIssue && (
+                      <p role="status">Cập nhật các món thiếu hàng trước khi gửi báo giá.</p>
                     )}
-                    {accessoriesChanged && (
-                      <div className={styles.accessoryChangeNotice}>
-                        <p role="status">
-                          Phụ kiện đã thay đổi so với yêu cầu. Hãy trao đổi với khách trước khi gửi
-                          báo giá.
-                        </p>
-                        <SellerOrderChat
-                          sellerId={row.sellerId}
-                          requestId={row.id}
-                          onError={setChatError}
-                          preserveDraft
-                        />
-                        {chatError && (
-                          <p role="alert" className={styles.chatFeedback}>
-                            {chatError}
-                          </p>
-                        )}
+                    {accessoryCatalogVerified === false && accessoryCatalog.isError && (
+                      <div>
+                        <p role="status">Chưa kiểm tra được tồn phụ kiện.</p>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={() => accessoryCatalog.refetch()}
+                          disabled={accessoryCatalog.isFetching || busy}
+                        >
+                          Kiểm tra lại tồn
+                        </Button>
                       </div>
                     )}
-                  </>
+                    {editableAccessories.length > 0 && (
+                      <details className={accessoryStyles.quoteAdjust}>
+                        <summary>Điều chỉnh phụ kiện</summary>
+                        {editableAccessories.map(
+                          ({ accessoryId, name, quantity, available, accepted }) => (
+                            <div key={accessoryId} className={accessoryStyles.quoteOption}>
+                              {accepted > 0 ? (
+                                <label htmlFor={`quote-accessory-${row.id}-${accessoryId}`}>
+                                  {name} · yêu cầu {quantity}
+                                </label>
+                              ) : (
+                                <span>
+                                  {name} · yêu cầu {quantity}
+                                </span>
+                              )}
+                              {accepted > 0 && (
+                                <input
+                                  id={`quote-accessory-${row.id}-${accessoryId}`}
+                                  aria-label={`Số lượng xác nhận ${name}`}
+                                  type="number"
+                                  min={1}
+                                  step={1}
+                                  max={Math.min(Number(quantity), available ?? Number(quantity))}
+                                  required
+                                  value={quantityDrafts[accessoryId] ?? accepted}
+                                  onChange={(event) => {
+                                    const value = Number(event.target.value);
+                                    if (
+                                      Number.isInteger(value) &&
+                                      value > 0 &&
+                                      value <=
+                                        Math.min(Number(quantity), available ?? Number(quantity))
+                                    ) {
+                                      changeQuoteQuantity(accessoryId, value);
+                                    }
+                                    setQuantityDrafts((current) => ({
+                                      ...current,
+                                      [accessoryId]: event.target.value,
+                                    }));
+                                  }}
+                                  onBlur={() =>
+                                    setQuantityDrafts((current) => ({
+                                      ...current,
+                                      [accessoryId]: undefined,
+                                    }))
+                                  }
+                                />
+                              )}
+                              <Button
+                                type="button"
+                                variant="outline"
+                                disabled={busy}
+                                aria-label={
+                                  accepted > 0
+                                    ? `Bỏ ${name} khỏi báo giá`
+                                    : `Thêm lại ${name} vào báo giá`
+                                }
+                                onClick={() =>
+                                  changeQuoteQuantity(
+                                    accessoryId,
+                                    accepted > 0
+                                      ? 0
+                                      : Math.min(Number(quantity), available ?? Number(quantity)),
+                                  )
+                                }
+                              >
+                                {accepted > 0 ? 'Bỏ món' : 'Thêm lại'}
+                              </Button>
+                            </div>
+                          ),
+                        )}
+                      </details>
+                    )}
+                  </section>
+                )}
+                {accessoriesChanged && (
+                  <div className={styles.accessoryChangeNotice}>
+                    <p role="status">
+                      Phụ kiện đã thay đổi so với yêu cầu. Hãy trao đổi với khách trước khi gửi báo
+                      giá.
+                    </p>
+                    <SellerOrderChat
+                      sellerId={row.sellerId}
+                      requestId={row.id}
+                      onError={setChatError}
+                      preserveDraft
+                    />
+                    {chatError && (
+                      <p role="alert" className={styles.chatFeedback}>
+                        {chatError}
+                      </p>
+                    )}
+                  </div>
                 )}
               </>
             )}
@@ -1318,8 +1307,11 @@ function OrderActions({
                         ? 'Nhập lý do shop chưa thể nhận đơn…'
                         : 'Ghi chú thêm về hoa hoặc lịch nhận…'
                   }
-                  value={note}
-                  onChange={(event) => setNote(event.target.value)}
+                  value={action === 'quote' && reject ? rejectReason : note}
+                  onChange={(event) => {
+                    if (action === 'quote' && reject) setRejectReason(event.target.value);
+                    else setNote(event.target.value);
+                  }}
                 />
               </div>
             )}
@@ -1455,11 +1447,10 @@ function OrderActions({
             )}
             {action === 'cancel' && row.orderStatus === 'PAID' && (
               <div className="order-action-warning" role="alert">
-                Đơn đã thanh toán sẽ tạo yêu cầu hoàn tiền để ADMIN xử lý; đây không phải hoàn tiền
-                ngân hàng tự động.
+                Hủy đơn đã thanh toán sẽ tạo yêu cầu hoàn tiền để Admin xử lý.
               </div>
             )}
-            {(action !== 'fulfill' || fulfillStep === 2) && (
+            {action !== 'quote' && (action !== 'fulfill' || fulfillStep === 2) && (
               <label className="payout-checkbox">
                 <input
                   type="checkbox"
@@ -1545,6 +1536,21 @@ function OrderActions({
                             : 'Xác nhận gửi'}
               </Button>
             )}
+            {editingQuote && (
+              <Button
+                type="button"
+                variant="outline"
+                className={styles.sellerCancel}
+                disabled={busy || uncertain}
+                onClick={() => {
+                  setReject(true);
+                  setRejectReason('');
+                  setError('');
+                }}
+              >
+                Từ chối nhận đơn
+              </Button>
+            )}
             {!((action === 'accept' || action === 'cancel') && mode === 'member') &&
               !(
                 action === 'fulfill' &&
@@ -1561,13 +1567,19 @@ function OrderActions({
                     if (action === 'fulfill' && fulfillStep === 2) {
                       setFulfillStep(1);
                       setConfirm(false);
+                    } else if (action === 'quote' && reject) {
+                      setReject(false);
                     } else {
                       setAction(null);
                     }
                     setError('');
                   }}
                 >
-                  {action === 'fulfill' && fulfillStep === 2 ? 'Quay lại' : 'Đóng'}
+                  {action === 'quote' && reject
+                    ? 'Quay lại báo giá'
+                    : action === 'fulfill' && fulfillStep === 2
+                      ? 'Quay lại'
+                      : 'Đóng'}
                 </Button>
               )}
           </div>
