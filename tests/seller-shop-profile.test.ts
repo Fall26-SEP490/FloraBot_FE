@@ -9,6 +9,7 @@ const baseShop = {
   shopName: 'Shop Hoa An',
   phone: '0901234567',
   contactEmail: 'shop@florabot.vn',
+  address: '12 Lê Lợi',
 };
 
 describe('buildSellerShopProfilePatch', () => {
@@ -18,16 +19,18 @@ describe('buildSellerShopProfilePatch', () => {
         shopName: '  Shop Hoa An  ',
         phone: '+84901234567',
         contactEmail: 'SHOP@FLORABOT.VN',
+        address: ' 12 Lê Lợi ',
       }),
     ).toEqual({ kind: 'unchanged' });
   });
 
-  it('sends only changed fields and normalizes +84 phone numbers', () => {
+  it('sends only changed fields and normalizes phone and address', () => {
     expect(
       buildSellerShopProfilePatch(baseShop, {
         shopName: '  Hoa Mộc Studio ',
         phone: '+84912345678',
         contactEmail: 'shop@florabot.vn',
+        address: ' 23 Lê Lợi ',
       }),
     ).toEqual({
       kind: 'patch',
@@ -35,6 +38,7 @@ describe('buildSellerShopProfilePatch', () => {
         shopName: 'Hoa Mộc Studio',
         phone: '0912345678',
         contactEmail: null,
+        address: '23 Lê Lợi',
       },
     });
   });
@@ -44,6 +48,7 @@ describe('buildSellerShopProfilePatch', () => {
       shopName: 'Shop Hoa An',
       phone: '0901234567',
       contactEmail: '   ',
+      address: baseShop.address,
     });
     expect(result).toEqual({
       kind: 'error',
@@ -58,6 +63,7 @@ describe('buildSellerShopProfilePatch', () => {
         shopName: 'Shop Hoa Mới',
         phone: '0901234567',
         contactEmail: '',
+        address: baseShop.address,
       },
     );
     expect(result).toEqual({
@@ -66,6 +72,7 @@ describe('buildSellerShopProfilePatch', () => {
         shopName: 'Shop Hoa Mới',
         phone: null,
         contactEmail: null,
+        address: null,
       },
     });
   });
@@ -76,6 +83,7 @@ describe('buildSellerShopProfilePatch', () => {
         shopName: 'Shop\u0007Bad',
         phone: '0901234567',
         contactEmail: 'shop@florabot.vn',
+        address: baseShop.address,
       }).kind,
     ).toBe('error');
 
@@ -84,6 +92,7 @@ describe('buildSellerShopProfilePatch', () => {
         shopName: 'Shop Hoa An',
         phone: '12345',
         contactEmail: 'shop@florabot.vn',
+        address: baseShop.address,
       }).kind,
     ).toBe('error');
 
@@ -92,6 +101,7 @@ describe('buildSellerShopProfilePatch', () => {
         shopName: 'Shop Hoa An',
         phone: '0901234567',
         contactEmail: 'not-an-email',
+        address: baseShop.address,
       }).kind,
     ).toBe('error');
   });

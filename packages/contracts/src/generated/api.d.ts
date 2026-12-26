@@ -2534,7 +2534,7 @@ export interface paths {
         head?: never;
         /**
          * Seller cập nhật thông tin chung của shop, kể cả khi kỳ thuê đã hết hạn
-         * @description Chỉ chủ shop có tài khoản ACTIVE và Seller ACTIVE hoặc PAST_DUE. Email liên hệ mới vẫn cần được xác minh. Đích hoàn tiền thuê kiosk được lưu riêng theo từng hồ sơ.
+         * @description Chỉ chủ shop có tài khoản ACTIVE và Seller ACTIVE hoặc PAST_DUE. Email liên hệ mới vẫn cần được xác minh. Địa chỉ giới hạn 300 ký tự. Đích hoàn tiền thuê kiosk được lưu riêng theo từng hồ sơ.
          */
         patch: {
             parameters: {
@@ -21856,6 +21856,7 @@ export interface components {
             shopName: null | string;
             phone: null | string;
             contactEmail: null | string;
+            address?: null | string;
         };
         UpdateSellerShopRequest: {
             shopName: string;

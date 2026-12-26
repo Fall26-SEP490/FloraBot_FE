@@ -2538,7 +2538,7 @@
           "Identity"
         ],
         "summary": "Seller cập nhật thông tin chung của shop, kể cả khi kỳ thuê đã hết hạn",
-        "description": "Chỉ chủ shop có tài khoản ACTIVE và Seller ACTIVE hoặc PAST_DUE. Email liên hệ mới vẫn cần được xác minh. Đích hoàn tiền thuê kiosk được lưu riêng theo từng hồ sơ.",
+        "description": "Chỉ chủ shop có tài khoản ACTIVE và Seller ACTIVE hoặc PAST_DUE. Email liên hệ mới vẫn cần được xác minh. Địa chỉ giới hạn 300 ký tự. Đích hoàn tiền thuê kiosk được lưu riêng theo từng hồ sơ.",
         "requestBody": {
           "content": {
             "application/json": {
@@ -32809,6 +32809,12 @@
             ]
           },
           "contactEmail": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "address": {
             "type": [
               "null",
               "string"

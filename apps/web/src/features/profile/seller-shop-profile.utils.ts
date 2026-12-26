@@ -18,14 +18,16 @@ export type ShopProfilePatchResult =
   | { kind: 'patch'; payload: SellerShopProfileUpdate };
 
 export function buildSellerShopProfilePatch(
-  current: Pick<SellerShopProfile, 'shopName' | 'phone' | 'contactEmail'>,
-  draft: { shopName: string; phone: string; contactEmail: string },
+  current: Pick<SellerShopProfile, 'shopName' | 'phone' | 'contactEmail' | 'address'>,
+  draft: { shopName: string; phone: string; contactEmail: string; address: string },
 ): ShopProfilePatchResult {
   const trimmedName = draft.shopName.trim();
   const normalizedPhone = normalizeShopPhone(draft.phone);
   const currentPhone = normalizeShopPhone(current.phone ?? '');
   const trimmedEmail = draft.contactEmail.trim();
   const currentEmail = (current.contactEmail ?? '').trim();
+  const trimmedAddress = draft.address.trim();
+  const currentAddress = (current.address ?? '').trim();
 
   if (trimmedName.length < 2 || trimmedName.length > 120 || hasControlChars(trimmedName)) {
     return {
@@ -60,7 +62,16 @@ export function buildSellerShopProfilePatch(
     }
   }
 
-  if (!nameChanged && !phoneChanged && !emailChanged) {
+  if (trimmedAddress.length > 300 || hasControlChars(trimmedAddress)) {
+    return {
+      kind: 'error',
+      message: 'Địa chỉ shop tối đa 300 ký tự và không chứa ký tự điều khiển.',
+    };
+  }
+
+  const addressChanged = trimmedAddress !== currentAddress;
+
+  if (!nameChanged && !phoneChanged && !emailChanged && !addressChanged) {
     return { kind: 'unchanged' };
   }
 
@@ -70,6 +81,7 @@ export function buildSellerShopProfilePatch(
       shopName: nameChanged ? trimmedName : null,
       phone: phoneChanged ? normalizedPhone : null,
       contactEmail: emailChanged ? trimmedEmail : null,
+      address: addressChanged ? trimmedAddress : null,
     },
   };
 }
