@@ -73,6 +73,7 @@ function InstallationListItem({
 }
 
 interface InstallationListProps {
+  requestAction?: React.ReactNode;
   isManager: boolean;
   statusFilter: string;
   onStatusFilterChange: (status: string) => void;
@@ -88,6 +89,7 @@ interface InstallationListProps {
 }
 
 export function InstallationList({
+  requestAction,
   isManager,
   statusFilter,
   onStatusFilterChange,
@@ -110,6 +112,7 @@ export function InstallationList({
       <div className={styles.toolbar}>
         <div className={styles.heading}>
           <h2 id="queue-heading">Danh sách hồ sơ</h2>
+          {requestAction && <div className={styles.requestAction}>{requestAction}</div>}
           {!isManager && applicationsPage && !isError && (
             <p role="status">
               {applicationsPage.items.length} hồ sơ · Trang {page}
@@ -118,7 +121,9 @@ export function InstallationList({
         </div>
         <div className={styles.filters}>
           <div className={styles.status}>
-            <label htmlFor="status-filter-select">Trạng thái</label>
+            <label htmlFor="status-filter-select" className={isManager ? 'sr-only' : undefined}>
+              Trạng thái
+            </label>
             <Select
               id="status-filter-select"
               value={statusFilter}

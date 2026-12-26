@@ -97,13 +97,11 @@ export default function OperationsInstallations({ session }: OperationsInstallat
                     : waiting + ' yêu cầu đang chờ duyệt.'}
             </p>
           </div>
-          <Button
-            type="button"
-            variant={waiting && !requestsOpen ? 'default' : 'outline'}
-            onClick={() => changeView(!requestsOpen)}
-          >
-            {requestsOpen ? 'Về danh sách hồ sơ' : 'Xem yêu cầu thuê'}
-          </Button>
+          {requestsOpen && (
+            <Button type="button" variant="outline" onClick={() => changeView(false)}>
+              Về danh sách hồ sơ
+            </Button>
+          )}
         </section>
       )}
 
@@ -111,6 +109,17 @@ export default function OperationsInstallations({ session }: OperationsInstallat
         <RentalBoard actor={session.id} role={session.role} view="requests" />
       ) : (
         <InstallationList
+          requestAction={
+            isManager ? (
+              <Button
+                type="button"
+                variant={waiting ? 'default' : 'outline'}
+                onClick={() => changeView(true)}
+              >
+                Xem yêu cầu thuê
+              </Button>
+            ) : undefined
+          }
           isManager={isManager}
           statusFilter={statusFilter}
           onStatusFilterChange={setStatusFilter}

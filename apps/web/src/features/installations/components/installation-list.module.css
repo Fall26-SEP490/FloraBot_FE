@@ -25,6 +25,9 @@
   font-size: 18px;
   line-height: 1.4;
 }
+.requestAction {
+  margin-top: 10px;
+}
 .heading p {
   margin: 6px 0 0;
   color: #58685e;
