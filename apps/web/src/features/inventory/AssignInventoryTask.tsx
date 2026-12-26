@@ -14,7 +14,7 @@ type Assignment = {
   action: MaintenanceAction;
   expectedBouquetId: string | null;
   productId: string | null;
-  instructions: string;
+  instructions?: string;
 };
 
 export default function AssignInventoryTask({
@@ -70,7 +70,7 @@ export default function AssignInventoryTask({
       action,
       expectedBouquetId: slot.bouquetId || null,
       productId: action === 'REMOVE' ? null : productId,
-      instructions: instructions.trim(),
+      ...(action !== 'LOAD' && { instructions: instructions.trim() }),
     };
     setPending(payload);
     assign.mutate(payload);
@@ -126,15 +126,19 @@ export default function AssignInventoryTask({
             />
           </>
         )}
-        <label htmlFor={`${prefix}-instructions`}>Hướng dẫn nhân viên</label>
-        <textarea
-          id={`${prefix}-instructions`}
-          maxLength={500}
-          placeholder="Ghi rõ việc cần làm tại ô này (từ 10 ký tự)"
-          value={instructions}
-          disabled={locked}
-          onChange={(event) => setInstructions(event.target.value)}
-        />
+        {action !== 'LOAD' && (
+          <>
+            <label htmlFor={`${prefix}-instructions`}>Hướng dẫn nhân viên</label>
+            <textarea
+              id={`${prefix}-instructions`}
+              maxLength={500}
+              placeholder="Ghi rõ việc cần làm tại ô này (từ 10 ký tự)"
+              value={instructions}
+              disabled={locked}
+              onChange={(event) => setInstructions(event.target.value)}
+            />
+          </>
+        )}
         {staff.isError && (
           <p role="alert">
             Chưa tải được danh sách nhân viên.{' '}
@@ -155,7 +159,7 @@ export default function AssignInventoryTask({
             disabled={
               assign.isPending ||
               !assigneeId ||
-              instructions.trim().length < 10 ||
+              (action !== 'LOAD' && instructions.trim().length < 10) ||
               (action !== 'REMOVE' && !productId)
             }
             onClick={assignTask}

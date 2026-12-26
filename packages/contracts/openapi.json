@@ -20847,8 +20847,7 @@
           "slotId",
           "action",
           "expectedBouquetId",
-          "productId",
-          "instructions"
+          "productId"
         ],
         "type": "object",
         "properties": {
@@ -20886,7 +20885,10 @@
             "format": "uuid"
           },
           "instructions": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           }
         },
         "additionalProperties": false
@@ -24934,8 +24936,7 @@
           "sessionId",
           "action",
           "expectedBouquetId",
-          "productId",
-          "reason"
+          "productId"
         ],
         "type": "object",
         "properties": {

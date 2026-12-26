@@ -112,9 +112,7 @@ for (const [width, sensor, offline] of [
       await modal.getByRole('tab', { name: 'Giao nhân viên', exact: true }).click();
       await expect(modal.getByRole('button', { name: 'Giao việc', exact: true })).toBeVisible();
       await expect(submit).toBeHidden();
-      await modal
-        .getByLabel('Hướng dẫn nhân viên', { exact: true })
-        .fill('Nạp hoa đúng mẫu vào ô S01.');
+      await expect(modal.getByLabel('Hướng dẫn nhân viên', { exact: true })).toHaveCount(0);
       await modal.getByRole('combobox', { name: 'Nhân viên', exact: true }).click();
       await page.getByRole('option', { name: 'Nhân viên A', exact: true }).click();
       await modal.getByRole('combobox', { name: 'Mẫu hoa', exact: true }).click();
@@ -133,17 +131,11 @@ for (const [width, sensor, offline] of [
         productId: product,
         expectedBouquetId: null,
       });
+      expect(assignmentWrites[0]).not.toHaveProperty('instructions');
       await modal.getByRole('tab', { name: 'Tự thao tác tại tủ', exact: true }).click();
       await expect(picker).toContainText('Hoa hồng');
       expect(writes).toEqual([]);
-      await modal.getByText('Ghi chú nạp hoa', { exact: true }).click();
-      const reason = modal.getByRole('textbox', { name: 'Lý do nạp hoa', exact: true });
-      await reason.fill('');
-      await expect(submit).toBeDisabled();
-      await expect(
-        modal.getByText('Nhập lý do nạp hoa ít nhất 5 ký tự.', { exact: true }),
-      ).toBeVisible();
-      await reason.fill('Nạp hoa bán trực tiếp');
+      await expect(modal.getByText('Ghi chú nạp hoa', { exact: true })).toHaveCount(0);
     }
     await expect(submit).toBeEnabled();
     await expect(modal.getByText('Hạn bán 24 giờ từ lúc nạp', { exact: true })).toBeVisible();
@@ -165,6 +157,7 @@ for (const [width, sensor, offline] of [
         operation: 'START',
         expectedBouquetId: null,
       });
+      expect(writes[0].body).not.toHaveProperty('reason');
     } else
       expect(writes[0]).toEqual({
         path: '/api/me/flows/stock_bouquet',

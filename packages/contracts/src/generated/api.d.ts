@@ -18878,7 +18878,7 @@ export interface components {
             expectedBouquetId: null | string;
             /** Format: uuid */
             productId: null | string;
-            instructions: string;
+            instructions?: null | string;
         };
         AssignKioskDismantlingTaskRequest: {
             /** Format: uuid */
@@ -19896,7 +19896,7 @@ export interface components {
             expectedBouquetId: null | string;
             /** Format: uuid */
             productId: null | string;
-            reason: null | string;
+            reason?: null | string;
             /** Format: uuid */
             requestId?: null | string;
         };

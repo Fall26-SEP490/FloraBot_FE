@@ -297,7 +297,6 @@ export default function SellerStock({ session }: { session: Session }) {
   const [slotFilter, setSlotFilter] = useState<SlotFilter>('ALL');
   const [slotSearch, setSlotSearch] = useState('');
   const [mapOpen, setMapOpen] = useState(false);
-  const [stockReason, setStockReason] = useState('Nạp hoa bán trực tiếp');
   const [detailSlotId, setDetailSlotId] = useState<string | null>(null);
   const [sensorSettingsOpen, setSensorSettingsOpen] = useState(false);
   const [assignmentBusy, setAssignmentBusy] = useState(false);
@@ -412,7 +411,6 @@ export default function SellerStock({ session }: { session: Session }) {
           slot,
           action: 'LOAD',
           productId: values.productId,
-          reason: stockReason,
         });
         return { kind: 'maintenance' as const, sessionId: maintenance.id };
       }
@@ -501,9 +499,6 @@ export default function SellerStock({ session }: { session: Session }) {
     selectedSlot?.sensorEnabled &&
       !selectedSlot.sensorReady &&
       'Ô chưa được xác minh đủ cảm biến cửa và hoa. Liên hệ đội vận hành.',
-    selectedSlot?.sensorEnabled &&
-      stockReason.trim().length < 5 &&
-      'Nhập lý do nạp hoa ít nhất 5 ký tự.',
   ].filter((reason): reason is string => typeof reason === 'string');
   const blocked = stock.isPending || stockBlockReasons.length > 0;
 
@@ -550,7 +545,6 @@ export default function SellerStock({ session }: { session: Session }) {
                     setDetailSlotId(null);
                     form.reset({ slotId: '', productId: '' });
                     stock.reset();
-                    setStockReason('Nạp hoa bán trực tiếp');
                   }}
                   options={
                     availableKiosks.length
@@ -1050,25 +1044,6 @@ export default function SellerStock({ session }: { session: Session }) {
                                   <p className="quiet">
                                     Bật bán ít nhất một sản phẩm trong danh mục trước khi nạp hoa.
                                   </p>
-                                )}
-                                {selectedSlot?.sensorEnabled && (
-                                  <details className="stock-maintenance-reason">
-                                    <summary>Ghi chú nạp hoa</summary>
-                                    <label className="sr-only" htmlFor="stock-maintenance-reason">
-                                      Lý do nạp hoa
-                                    </label>
-                                    <textarea
-                                      id="stock-maintenance-reason"
-                                      value={stockReason}
-                                      maxLength={500}
-                                      onChange={(event) => setStockReason(event.target.value)}
-                                    />
-                                    {!selectedSlot.sensorReady && (
-                                      <p role="note">
-                                        Ô chưa được admin xác minh đủ cảm biến cửa và hoa.
-                                      </p>
-                                    )}
-                                  </details>
                                 )}
                                 <p className="stock-fill-note">
                                   Kiểm tra mẫu hoa và đứng cạnh tủ trước khi nạp.

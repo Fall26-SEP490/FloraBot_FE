@@ -33,7 +33,7 @@ export async function startMaintenance(input: {
   slot: SellerSlot;
   action: MaintenanceAction;
   productId?: string | null;
-  reason: string;
+  reason?: string;
 }) {
   return request<MaintenanceSession>(
     '/me/maintenance-open',
@@ -45,7 +45,7 @@ export async function startMaintenance(input: {
       action: input.action,
       expectedBouquetId: input.slot.bouquetId ?? null,
       productId: input.action === 'REMOVE' ? null : input.productId?.trim() || null,
-      reason: input.reason.trim(),
+      reason: input.reason?.trim(),
     },
     true,
     'POST',

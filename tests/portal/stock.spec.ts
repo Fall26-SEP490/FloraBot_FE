@@ -72,7 +72,6 @@ test('Seller can assign a monitored Walk-in slot and approve a separate repair',
           action: 'LOAD',
           expectedBouquetId: null,
           productId: 'product-1',
-          instructions: 'Nạp hoa đúng ô A01.',
         });
         return route.fulfill({ json: { id } });
       }
@@ -112,7 +111,7 @@ test('Seller can assign a monitored Walk-in slot and approve a separate repair',
   const assignment = modal.getByRole('tabpanel', { name: 'Giao nhân viên', exact: true });
   await chooseOption(assignment.getByLabel('Nhân viên', { exact: true }), 'staff-1');
   await chooseOption(assignment.getByLabel('Mẫu hoa', { exact: true }), 'product-1');
-  await assignment.getByLabel(/Hướng dẫn/).fill('Nạp hoa đúng ô A01.');
+  await expect(assignment.getByLabel(/Hướng dẫn/)).toHaveCount(0);
   await assignment.getByRole('button', { name: 'Giao việc', exact: true }).click();
   await expect(modal.getByText('Đã giao công việc cho nhân viên.')).toBeVisible();
 });
