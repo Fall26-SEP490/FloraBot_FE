@@ -1,7 +1,8 @@
+import type { KioskApplicationStatus } from './installations.types';
+
 export const KIOSK_STATUS_LABELS: Record<string, string> = {
   AWAITING_PAYMENT: 'Chờ thanh toán phí thuê',
-  PAID_REVIEW: 'Đã thanh toán - Chờ duyệt',
-  UNDER_REVIEW: 'Đang xem xét',
+  PAID_REVIEW: 'Đã thanh toán - Chờ xác nhận liên hệ',
   CONFIRMED: 'Đã xác nhận - Chờ xếp lịch',
   SCHEDULED: 'Đã xếp lịch lắp đặt',
   INSTALLING: 'Đang lắp đặt tại điểm',
@@ -12,7 +13,7 @@ export const KIOSK_STATUS_LABELS: Record<string, string> = {
   REFUND_PENDING: 'Đang xử lý hoàn tiền',
   RETURNED: 'Đã trả tủ',
   REFUNDED: 'Đã hoàn tiền',
-};
+} satisfies Record<KioskApplicationStatus, string>;
 
 export const TIME_WINDOW_REGEX = /^([01]\d|2[0-3]):[0-5]\d(?: - ([01]\d|2[0-3]):[0-5]\d)?$/;
 

@@ -162,7 +162,7 @@ for (const width of [390, 1440]) {
     });
     await jobs.getByRole('link', { name: /Chờ xác nhận/ }).click();
     await expect(page.getByRole('combobox', { name: 'Trạng thái', exact: true })).toContainText(
-      'Đã thanh toán - Chờ duyệt',
+      'Đã thanh toán - Chờ xác nhận liên hệ',
     );
     expect(model.writes).toEqual([]);
   });

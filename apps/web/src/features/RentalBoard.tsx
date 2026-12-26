@@ -172,12 +172,19 @@ export default function RentalBoard({
         },
       });
     };
-  if (data.isPending) return <p>Đang kiểm tra kho tủ…</p>;
+  if (data.isPending)
+    return (
+      <p role="status">
+        {view === 'requests' ? 'Đang tải yêu cầu thuê…' : 'Đang kiểm tra kho tủ…'}
+      </p>
+    );
 
   if (!data.data?.types)
     return (
       <div>
-        Chưa tải được kho tủ.{' '}
+        <span role="alert">
+          {view === 'requests' ? 'Chưa tải được yêu cầu thuê.' : 'Chưa tải được kho tủ.'}
+        </span>{' '}
         <button type="button" onClick={() => data.refetch()}>
           Thử lại
         </button>
@@ -185,6 +192,9 @@ export default function RentalBoard({
     );
   const { types, units, requests, configured } = data.data;
   const waiting = requests.filter((r) => r.state === 'WAITING');
+  if (view === 'requests' && !waiting.length && !data.isError)
+    return notice ? <p role={save.isError ? 'alert' : 'status'}>{notice}</p> : null;
+
   const matching = waiting.filter((r) =>
     [r.shop, r.typeName, r.name, r.phone, r.address]
       .join(' ')
@@ -241,7 +251,7 @@ export default function RentalBoard({
     >
       <header>
         {view === 'requests' ? (
-          <h3>Danh sách chờ duyệt ({waiting.length})</h3>
+          <h3>Yêu cầu thuê chờ duyệt ({waiting.length})</h3>
         ) : catalog ? (
           <h3>{types.length} loại tủ</h3>
         ) : (
@@ -257,6 +267,9 @@ export default function RentalBoard({
           {catalog && <RefreshCw size={15} aria-hidden="true" />} Làm mới
         </button>
       </header>
+      {view === 'requests' && data.isError && (
+        <p role="alert">Chưa cập nhật được yêu cầu thuê. Vui lòng làm mới.</p>
+      )}
       {view === 'requests' && (waiting.length > 1 || search) && (
         <label className="request-search">
           Tìm yêu cầu
@@ -507,7 +520,6 @@ export default function RentalBoard({
             </article>
           );
         })}
-        {view === 'requests' && !waiting.length && <p>Không có yêu cầu thuê đang chờ duyệt.</p>}
         {!office && configured && !waiting.length && (
           <p>
             Chọn loại tủ và gửi địa chỉ mong muốn. Khi được duyệt, bạn có 24 giờ để thanh toán theo

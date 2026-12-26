@@ -73,7 +73,7 @@ function InstallationListItem({
 }
 
 interface InstallationListProps {
-  requestAction?: React.ReactNode;
+  pendingRequests?: React.ReactNode;
   isManager: boolean;
   statusFilter: string;
   onStatusFilterChange: (status: string) => void;
@@ -89,7 +89,7 @@ interface InstallationListProps {
 }
 
 export function InstallationList({
-  requestAction,
+  pendingRequests,
   isManager,
   statusFilter,
   onStatusFilterChange,
@@ -112,7 +112,6 @@ export function InstallationList({
       <div className={styles.toolbar}>
         <div className={styles.heading}>
           <h2 id="queue-heading">Danh sách hồ sơ</h2>
-          {requestAction && <div className={styles.requestAction}>{requestAction}</div>}
           {!isManager && applicationsPage && !isError && (
             <p role="status">
               {applicationsPage.items.length} hồ sơ · Trang {page}
@@ -130,18 +129,11 @@ export function InstallationList({
               onChange={(e) => onStatusFilterChange(e.target.value)}
             >
               <option value="ALL">Tất cả trạng thái</option>
-              <option value="AWAITING_PAYMENT">Chờ thanh toán</option>
-              <option value="PAID_REVIEW">Đã thanh toán - Chờ duyệt</option>
-              <option value="UNDER_REVIEW">Đang xem xét</option>
-              <option value="CONFIRMED">Đã xác nhận - Chờ xếp lịch</option>
-              <option value="SCHEDULED">Đã xếp lịch</option>
-              <option value="INSTALLING">Đang lắp đặt</option>
-              <option value="AWAITING_HANDOVER">Chờ nghiệm thu</option>
-              <option value="ACTIVE">Đang hoạt động</option>
-              <option value="REFUND_PENDING">Đang hoàn tiền</option>
-              <option value="CANCELLED">Đã hủy</option>
-              <option value="REJECTED">Đã từ chối</option>
-              <option value="REFUNDED">Đã hoàn tiền</option>
+              {Object.entries(KIOSK_STATUS_LABELS).map(([status, label]) => (
+                <option key={status} value={status}>
+                  {label}
+                </option>
+              ))}
             </Select>
           </div>
           {isError && (
@@ -155,6 +147,8 @@ export function InstallationList({
           )}
         </div>
       </div>
+
+      {pendingRequests && <div className={styles.pendingRequests}>{pendingRequests}</div>}
 
       {isLoading && (
         <p role="status" className="kiosk-status-loading">

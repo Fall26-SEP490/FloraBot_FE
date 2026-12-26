@@ -5,7 +5,7 @@ import { useSearchParams } from 'next/navigation';
 import { Modal } from '@/shared/components/Modal';
 import RentalBoard from '../RentalBoard';
 import '../portal/styles/operations-registers.css';
-import { Button, CircleAlert } from '@florabot/ui';
+import { CircleAlert } from '@florabot/ui';
 import { queryClient, type Session } from '@/shared/lib/api';
 import type { ProvisionedKeyInfo } from './installations.types';
 import { useInstallationList } from './hooks/useInstallationList';
@@ -24,17 +24,6 @@ export default function OperationsInstallations({ session }: OperationsInstallat
   const searchParams = useSearchParams();
   const isManager = session.role === 'OPERATIONS_MANAGER';
 
-  const requestsOpen =
-    isManager && searchParams.get('view') === 'requests' && !searchParams.get('application');
-
-  const changeView = (showRequests: boolean) => {
-    const url = new URL(window.location.href);
-    url.searchParams.delete('application');
-    if (showRequests) url.searchParams.set('view', 'requests');
-    else url.searchParams.delete('view');
-    setSelectedAppId(null);
-    window.history.pushState(null, '', url);
-  };
   const lastDetailTrigger = useRef<HTMLButtonElement | null>(null);
   const [selectedAppDraft, setSelectedAppId] = useState<string | null>();
   const selectedAppId =
@@ -74,38 +63,23 @@ export default function OperationsInstallations({ session }: OperationsInstallat
         </div>
       )}
 
-      {requestsOpen ? (
-        <>
-          <div className="installation-requests-back">
-            <Button type="button" variant="outline" onClick={() => changeView(false)}>
-              Về danh sách hồ sơ
-            </Button>
-          </div>
-          <RentalBoard actor={session.id} role={session.role} view="requests" />
-        </>
-      ) : (
-        <InstallationList
-          requestAction={
-            isManager ? (
-              <Button type="button" variant="outline" onClick={() => changeView(true)}>
-                Xem yêu cầu thuê
-              </Button>
-            ) : undefined
-          }
-          isManager={isManager}
-          statusFilter={statusFilter}
-          onStatusFilterChange={setStatusFilter}
-          page={page}
-          onPageChange={setPage}
-          applicationsPage={applicationsQuery.data}
-          isLoading={applicationsQuery.isLoading}
-          isError={applicationsQuery.isError}
-          isFetching={applicationsQuery.isFetching}
-          selectedAppId={selectedAppId}
-          onSelectApp={handleSelectApp}
-          onRefresh={handleRefresh}
-        />
-      )}
+      <InstallationList
+        pendingRequests={
+          isManager ? <RentalBoard actor={session.id} role={session.role} view="requests" /> : null
+        }
+        isManager={isManager}
+        statusFilter={statusFilter}
+        onStatusFilterChange={setStatusFilter}
+        page={page}
+        onPageChange={setPage}
+        applicationsPage={applicationsQuery.data}
+        isLoading={applicationsQuery.isLoading}
+        isError={applicationsQuery.isError}
+        isFetching={applicationsQuery.isFetching}
+        selectedAppId={selectedAppId}
+        onSelectApp={handleSelectApp}
+        onRefresh={handleRefresh}
+      />
 
       {selectedAppId && (
         <Modal

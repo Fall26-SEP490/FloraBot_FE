@@ -3,7 +3,6 @@ import type { components } from '../../../../../packages/contracts/src/generated
 export type KioskApplicationStatus =
   | 'AWAITING_PAYMENT'
   | 'PAID_REVIEW'
-  | 'UNDER_REVIEW'
   | 'CONFIRMED'
   | 'SCHEDULED'
   | 'INSTALLING'
@@ -12,7 +11,8 @@ export type KioskApplicationStatus =
   | 'CANCELLED'
   | 'REJECTED'
   | 'REFUND_PENDING'
-  | 'REFUNDED';
+  | 'REFUNDED'
+  | 'RETURNED';
 
 // Generated OpenAPI Schemas (25 DTOs)
 

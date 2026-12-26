@@ -125,7 +125,7 @@ describe('Annual Kiosk Onboarding Unit Tests', () => {
   describe('Package Catalog & Capacities Integrity', () => {
     it('contains friendly Vietnamese labels for all lifecycle statuses', () => {
       expect(KIOSK_STATUS_LABELS.AWAITING_PAYMENT).toBe('Chờ thanh toán phí thuê');
-      expect(KIOSK_STATUS_LABELS.PAID_REVIEW).toBe('Đã thanh toán - Chờ duyệt');
+      expect(KIOSK_STATUS_LABELS.PAID_REVIEW).toBe('Đã thanh toán - Chờ xác nhận liên hệ');
       expect(KIOSK_STATUS_LABELS.CONFIRMED).toBe('Đã xác nhận - Chờ xếp lịch');
       expect(KIOSK_STATUS_LABELS.SCHEDULED).toBe('Đã xếp lịch lắp đặt');
       expect(KIOSK_STATUS_LABELS.INSTALLING).toBe('Đang lắp đặt tại điểm');
@@ -133,6 +133,7 @@ describe('Annual Kiosk Onboarding Unit Tests', () => {
       expect(KIOSK_STATUS_LABELS.ACTIVE).toBe('Đã bàn giao');
       expect(KIOSK_STATUS_LABELS.REFUND_PENDING).toBe('Đang xử lý hoàn tiền');
       expect(KIOSK_STATUS_LABELS.REFUNDED).toBe('Đã hoàn tiền');
+      expect(KIOSK_STATUS_LABELS.RETURNED).toBe('Đã trả tủ');
     });
   });
 });
