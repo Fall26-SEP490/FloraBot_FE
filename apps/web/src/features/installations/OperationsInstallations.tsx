@@ -3,11 +3,9 @@
 import { useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { Modal } from '@/shared/components/Modal';
-import { useQuery } from '@tanstack/react-query';
 import RentalBoard from '../RentalBoard';
-import { rentalBoardQuery } from '../kiosk-rentals/rental-board.api';
 import '../portal/styles/operations-registers.css';
-import { Button, CircleAlert, ClipboardList } from '@florabot/ui';
+import { Button, CircleAlert } from '@florabot/ui';
 import { queryClient, type Session } from '@/shared/lib/api';
 import type { ProvisionedKeyInfo } from './installations.types';
 import { useInstallationList } from './hooks/useInstallationList';
@@ -37,9 +35,6 @@ export default function OperationsInstallations({ session }: OperationsInstallat
     setSelectedAppId(null);
     window.history.pushState(null, '', url);
   };
-  const board = useQuery({ ...rentalBoardQuery(session.id), enabled: isManager });
-  const waiting = board.data?.requests?.filter((request) => request.state === 'WAITING').length;
-
   const lastDetailTrigger = useRef<HTMLButtonElement | null>(null);
   const [selectedAppDraft, setSelectedAppId] = useState<string | null>();
   const selectedAppId =
@@ -79,43 +74,20 @@ export default function OperationsInstallations({ session }: OperationsInstallat
         </div>
       )}
 
-      {isManager && (
-        <section
-          className="installation-requests-summary"
-          aria-labelledby="rental-requests-heading"
-        >
-          <ClipboardList size={22} aria-hidden="true" />
-          <div>
-            <h2 id="rental-requests-heading">Yêu cầu thuê mới</h2>
-            <p aria-live="polite">
-              {board.isError
-                ? 'Chưa tải được số yêu cầu.'
-                : waiting == null
-                  ? 'Đang tải yêu cầu…'
-                  : waiting === 0
-                    ? 'Không có yêu cầu chờ duyệt.'
-                    : waiting + ' yêu cầu đang chờ duyệt.'}
-            </p>
-          </div>
-          {requestsOpen && (
+      {requestsOpen ? (
+        <>
+          <div className="installation-requests-back">
             <Button type="button" variant="outline" onClick={() => changeView(false)}>
               Về danh sách hồ sơ
             </Button>
-          )}
-        </section>
-      )}
-
-      {requestsOpen ? (
-        <RentalBoard actor={session.id} role={session.role} view="requests" />
+          </div>
+          <RentalBoard actor={session.id} role={session.role} view="requests" />
+        </>
       ) : (
         <InstallationList
           requestAction={
             isManager ? (
-              <Button
-                type="button"
-                variant={waiting ? 'default' : 'outline'}
-                onClick={() => changeView(true)}
-              >
+              <Button type="button" variant="outline" onClick={() => changeView(true)}>
                 Xem yêu cầu thuê
               </Button>
             ) : undefined

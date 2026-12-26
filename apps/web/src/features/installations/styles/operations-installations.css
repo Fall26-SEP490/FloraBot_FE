@@ -667,26 +667,6 @@
   }
 }
 
-.operations-installations-view .installation-requests-summary {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 12px;
-  margin-bottom: 16px;
-  padding: 14px 16px;
-  border: 1px solid var(--install-line, #d5e2d9);
-  border-radius: 12px;
-  background: #edf5ee;
-  color: #193e33;
-}
-.operations-installations-view .installation-requests-summary > div {
-  flex: 1 1 190px;
-  min-width: 0;
-}
-.operations-installations-view .installation-requests-summary h2 {
-  margin: 0;
-  font-size: 1rem;
-}
-.operations-installations-view .installation-requests-summary p {
-  margin: 4px 0 0;
+.operations-installations-view .installation-requests-back {
+  margin-bottom: 12px;
 }
