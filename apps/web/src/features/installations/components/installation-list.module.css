@@ -178,3 +178,35 @@
     margin: 0;
   }
 }
+
+/* Manager: button and filter share one 40px row; badges stay on one line. */
+:global(.manager-workspace.manager-workspace) .toolbar {
+  align-items: center;
+}
+:global(.manager-workspace.manager-workspace) .toolbar .heading {
+  align-self: center;
+}
+:global(.manager-workspace.manager-workspace) .toolbar .heading :global(.button) {
+  min-height: 40px;
+  margin: 0;
+}
+:global(.manager-workspace.manager-workspace) .status label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+:global(.manager-workspace.manager-workspace) .table :global(.table-badge) {
+  white-space: nowrap;
+}
+:global(.manager-workspace.manager-workspace) .table th:nth-child(3) {
+  width: 14%;
+}
+:global(.manager-workspace.manager-workspace) .table th:nth-child(5) {
+  width: 21%;
+}
+:global(.manager-workspace.manager-workspace) .table :is(th, td):last-child {
+  padding-right: 44px;
+  text-align: right;
+}

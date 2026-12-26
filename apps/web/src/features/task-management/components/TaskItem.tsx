@@ -18,7 +18,7 @@ import {
   TASK_STATUS_LABELS,
   TASK_WORKER_NEXT_STEPS,
 } from '../task-management.constants';
-import { formatTaskDate } from '../task-management.utils';
+import { formatTaskDate, incidentCode } from '../task-management.utils';
 import type { ActiveTaskRole, Task } from '../task-management.types';
 import StaffEvidence from './StaffEvidence';
 import QualityComplaintDetails from '../../complaints/QualityComplaintDetails';
@@ -46,7 +46,6 @@ export function TaskItem({
   staffOpen = false,
   onToggleStaff,
   onTransition,
-  focused = false,
   hidden = false,
   initiallyOpen = false,
   onOpenChange,
@@ -54,7 +53,6 @@ export function TaskItem({
 }: {
   task: Task;
   panelOnly?: boolean;
-  focused?: boolean;
   hidden?: boolean;
   initiallyOpen?: boolean;
   onOpenChange?: (id: string, open: boolean) => void;
@@ -98,9 +96,6 @@ export function TaskItem({
   const canWorkOnInventory = staffDelivery && task.status === 'IN_PROGRESS';
   const cardRef = useRef<HTMLElement>(null);
   const [nearViewport, setNearViewport] = useState(false);
-  useEffect(() => {
-    if (focused) cardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }, [focused]);
   useEffect(() => {
     if (!staffDelivery || !cardRef.current || typeof IntersectionObserver === 'undefined') return;
     const observer = new IntersectionObserver(([entry]) => setNearViewport(entry.isIntersecting), {
@@ -421,7 +416,7 @@ export function TaskItem({
       : [];
 
   const technicianDrawer = isTechnician && initiallyOpen;
-  const incidentPanel = task.kind === 'INCIDENT' && (technicianDrawer || reviewingIncident);
+  const incidentPanel = task.kind === 'INCIDENT' && technicianDrawer;
   const submittedReport = task.status === 'SUBMITTED' || task.status === 'COMPLETED';
   const history = repairDetails.data?.history ?? [];
   const submittedEvent = history.find(
@@ -442,7 +437,9 @@ export function TaskItem({
       setAddressCopyStatus('Bạn có thể chọn và sao chép địa chỉ trực tiếp.');
     }
   }
-  const singleChoiceWorker = compactStaff || (isTechnician && choices.length === 1);
+  const managerCancelling = role === 'OPERATIONS_MANAGER' && canCancelOpenTask;
+  const singleChoiceWorker =
+    compactStaff || ((isTechnician || managerCancelling) && choices.length === 1);
 
   const transitionForm = (
     <form
@@ -458,6 +455,7 @@ export function TaskItem({
             )
       }
       className="staff-transition-form"
+      data-cancelling={managerCancelling || undefined}
     >
       {!compactStaff && (
         <>
@@ -719,6 +717,49 @@ export function TaskItem({
       />
     ) : null;
 
+  const latestReport = task.report &&
+    !(
+      (compactStaff || technicianDrawer) &&
+      (task.status === 'IN_PROGRESS' || task.status === 'SUBMITTED' || task.status === 'COMPLETED')
+    ) && (
+      <div className="staff-latest-report">
+        <strong>
+          {task.status === 'IN_PROGRESS' ? 'Cập nhật gần nhất:' : 'Báo cáo gần nhất:'}
+        </strong>{' '}
+        <p>{task.report}</p>
+      </div>
+    );
+
+  // Managers following an open job see facts first; cancelling is the last thing in the panel.
+  const managerMonitor = role === 'OPERATIONS_MANAGER' && !reviewingIncident;
+  const cancelAction = canCancelOpenTask && (
+    <div className="staff-cancel-actions">
+      {role !== 'SELLER' && role !== 'OPERATIONS_MANAGER' && (
+        <p>
+          {task.status === 'ASSIGNED' ? 'Chờ nhân viên bắt đầu.' : 'Đang thực hiện · Chờ báo cáo.'}
+        </p>
+      )}
+      <Button
+        type="button"
+        variant="outline"
+        aria-expanded={showCancellation}
+        disabled={busy || uncertain || needsLatestVersion}
+        onClick={() => {
+          setShowCancellation(!showCancellation);
+          form.reset();
+        }}
+      >
+        {showCancellation ? 'Đóng form hủy' : 'Hủy công việc'}
+      </Button>
+    </div>
+  );
+  const openTransitionForm =
+    choices.length > 0 &&
+    role !== 'SELLER' &&
+    !needsRepairContext &&
+    !(compactStaff && canWorkOnInventory) &&
+    transitionForm;
+
   const taskContent = (
     <>
       {checkRepairReadiness && taskOpen && repairDetails.data?.slotCode && (
@@ -802,50 +843,9 @@ export function TaskItem({
             )}
         </div>
       )}
-      {canCancelOpenTask && (
-        <div className="staff-cancel-actions">
-          {role !== 'SELLER' && (
-            <p>
-              {task.status === 'ASSIGNED'
-                ? role === 'OPERATIONS_MANAGER'
-                  ? 'Chờ kỹ thuật viên bắt đầu.'
-                  : 'Chờ nhân viên bắt đầu.'
-                : 'Đang thực hiện · Chờ báo cáo.'}
-            </p>
-          )}
-          <Button
-            type="button"
-            variant="outline"
-            aria-expanded={showCancellation}
-            disabled={busy || uncertain || needsLatestVersion}
-            onClick={() => {
-              setShowCancellation(!showCancellation);
-              form.reset();
-            }}
-          >
-            {showCancellation ? 'Đóng form hủy' : 'Hủy công việc'}
-          </Button>
-        </div>
-      )}
-      {choices.length > 0 &&
-        role !== 'SELLER' &&
-        !needsRepairContext &&
-        !(compactStaff && canWorkOnInventory) &&
-        transitionForm}
-      {task.report &&
-        !(
-          (compactStaff || technicianDrawer) &&
-          (task.status === 'IN_PROGRESS' ||
-            task.status === 'SUBMITTED' ||
-            task.status === 'COMPLETED')
-        ) && (
-          <div className="staff-latest-report">
-            <strong>
-              {task.status === 'IN_PROGRESS' ? 'Cập nhật gần nhất:' : 'Báo cáo gần nhất:'}
-            </strong>{' '}
-            <p>{task.report}</p>
-          </div>
-        )}
+      {!managerMonitor && cancelAction}
+      {!managerMonitor && openTransitionForm}
+      {!managerMonitor && latestReport}
       {qualityTask && role === 'SELLER' && (
         <div className="seller-quality-review-action">
           <a className="button" href="/seller/complaints">
@@ -871,14 +871,13 @@ export function TaskItem({
                 ['ASSIGNED', 'IN_PROGRESS'].includes(task.status))) && (
               <details className="manager-task-adjustments">
                 <summary>Điều chỉnh phân công</summary>
-                <p className="manager-adjustments-hint">
-                  Chỉ dùng khi cần đổi kỹ thuật viên hoặc bổ sung hướng dẫn cho công việc này.
-                </p>
                 {assignmentAdjustments}
               </details>
             )
           : assignmentAdjustments}
       </div>
+      {managerMonitor && cancelAction}
+      {managerMonitor && openTransitionForm}
       {needsRepairContext && taskOpen && repairDetails.isPending && (
         <p role="status">Đang kiểm tra ô tủ của công việc…</p>
       )}
@@ -955,7 +954,7 @@ export function TaskItem({
             ) : null}
           </span>
         </p>
-        {(isTechnician || reviewingIncident) &&
+        {isTechnician &&
           task.address &&
           !(technicianDrawer && task.address.trim().toLowerCase() === 'trong kho') && (
             <a
@@ -1020,6 +1019,66 @@ export function TaskItem({
       )}
     </div>
   );
+  const managerSummary = (
+    <dl className="manager-task-summary">
+      <div>
+        <dt>Kỹ thuật viên</dt>
+        <dd>{task.assigneeName || 'Chưa phân công'}</dd>
+      </div>
+      <div>
+        <dt>Địa điểm</dt>
+        <dd>
+          {task.address || 'Chưa có địa chỉ'}
+          {task.shopName && <span>{task.shopName}</span>}
+          {reviewingIncident && task.address && (
+            <span className="manager-address-actions">
+              <a
+                href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(task.address)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Chỉ đường
+              </a>
+              <button type="button" onClick={() => void copyKioskAddress()}>
+                Sao chép
+              </button>
+              {addressCopyStatus && <span role="status">{addressCopyStatus}</span>}
+            </span>
+          )}
+        </dd>
+      </div>
+      {reviewingIncident && (
+        <div>
+          <dt>Mã sự cố</dt>
+          <dd title={incidentReference}>{incidentCode(incidentReference)}</dd>
+        </div>
+      )}
+      {reviewingIncident && repairDetails.data?.slotCode && (
+        <div>
+          <dt>Ô cần kiểm tra</dt>
+          <dd>{repairDetails.data.slotCode}</dd>
+        </div>
+      )}
+      {task.instructions && (
+        <div data-wide>
+          <dt>Hướng dẫn</dt>
+          <dd>{task.instructions}</dd>
+        </div>
+      )}
+      {task.report && !reviewingIncident && (
+        <div data-wide>
+          <dt>{task.status === 'IN_PROGRESS' ? 'Cập nhật mới nhất' : 'Báo cáo'}</dt>
+          <dd>{task.report}</dd>
+        </div>
+      )}
+      {blocker && (
+        <div data-wide>
+          <dt>Chưa thể thao tác</dt>
+          <dd>{blocker}</dd>
+        </div>
+      )}
+    </dl>
+  );
   const taskDetails = reviewingIncident ? (
     <ManagerTaskReview
       task={task}
@@ -1029,7 +1088,7 @@ export function TaskItem({
       role={role}
       readOnly={readOnly}
       evidence={taskEvidence}
-      location={taskDestination}
+      summary={managerSummary}
       decision={choices.length > 0 ? transitionForm : null}
       showReadiness={taskOpen && reviewRequiresSlotCheck}
       readinessError={repairDetails.isError}
@@ -1038,7 +1097,7 @@ export function TaskItem({
     />
   ) : (
     <>
-      {!isTechnician && !panelOnly && taskDestination}
+      {managerMonitor ? managerSummary : !isTechnician && !panelOnly && taskDestination}
       {compactStaff ? (
         <>
           {!panelOnly && (
@@ -1161,7 +1220,6 @@ export function TaskItem({
         compactStaff ? 'staff-task-card staff-task-compact' : 'staff-task-card member-empty'
       }
       aria-labelledby={technicianDrawer ? undefined : `task-${task.id}`}
-      data-focused={focused || undefined}
     >
       {!technicianDrawer && (
         <div className="staff-task-heading">
@@ -1174,7 +1232,7 @@ export function TaskItem({
                   : deliveryTitle}{' '}
               {!(role === 'SELLER' && initiallyOpen) && <>· {task.kioskName}</>}
             </CardTitle>
-            {!isTechnician && !compactStaff && (
+            {!isTechnician && !compactStaff && role !== 'OPERATIONS_MANAGER' && (
               <p className="staff-assignee-text">
                 Người thực hiện: <strong>{task.assigneeName}</strong>
               </p>
@@ -1200,7 +1258,6 @@ export function TaskItem({
       ((isManager && role === 'OPERATIONS_MANAGER') || (role === 'ADMIN' && readOnly)) ? (
         <details
           className="manager-task-details"
-          open={focused || undefined}
           onToggle={(event) => {
             setTaskOpen(event.currentTarget.open);
             onOpenChange?.(task.id, event.currentTarget.open);

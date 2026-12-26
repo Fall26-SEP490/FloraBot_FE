@@ -175,7 +175,6 @@ export type StaffReassignmentProps = {
 
 export type AdminTaskAssignmentProps = {
   linkedTasks?: Task[];
-  onOpenTask?: (taskId: string) => void;
   actorId?: string;
   adminId?: string;
   apiBase?: string;

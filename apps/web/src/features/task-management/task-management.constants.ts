@@ -22,6 +22,9 @@ export const TASK_DETAIL_STATES: Record<string, string> = {
   RENTED_EMPTY: 'Đang trống',
   STOCKED: 'Có hoa',
   RESERVED: 'Đang giữ hoa',
+  HELD: 'Đang giữ hoa',
+  LOCKED: 'Tạm khóa để bảo trì',
+  PENDING_REMOVAL: 'Chờ lấy hoa ra',
   DISPENSING: 'Đang nhận hoa',
   FAULT: 'Có sự cố',
   PENDING_RELEASE: 'Chờ thu hồi',
@@ -46,3 +49,5 @@ export const TASK_WORKER_NEXT_STEPS: Record<string, string> = {
   COMPLETED: 'Đã hoàn thành.',
   CANCELLED: 'Đã hủy.',
 };
+
+export const ACTIVE_TASK_STATUSES: readonly string[] = ['ASSIGNED', 'IN_PROGRESS', 'SUBMITTED'];

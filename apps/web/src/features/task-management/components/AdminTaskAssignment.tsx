@@ -16,11 +16,14 @@ import type {
   IncidentCandidate,
   TaskAssignmentPayload,
 } from '../task-management.types';
-import StaffTaskDetails from './StaffTaskDetails';
-import StaffEvidence from './StaffEvidence';
-import { TASK_STATUS_LABELS } from '../task-management.constants';
+import { ACTIVE_TASK_STATUSES } from '../task-management.constants';
 import { matchesTaskSearch, newestFirst, readAllTaskPages } from '../task-list.utils';
-import { restoreAssignmentPayload } from '../task-management.utils';
+import {
+  formatTaskDate,
+  formatTaskShortDate,
+  incidentCode,
+  restoreAssignmentPayload,
+} from '../task-management.utils';
 
 export type { AdminTaskAssignmentProps };
 
@@ -38,10 +41,8 @@ export default function AdminTaskAssignment({
   deliveryScopesEndpoint = '/admin/staff-delivery-scopes',
   sellerId,
   linkedTasks = [],
-  onOpenTask,
 }: AdminTaskAssignmentProps) {
   const actorId = explicitActorId || adminId || 'actor';
-  const [linkedIncident, setLinkedIncident] = useState<IncidentCandidate | null>(null);
   const effectiveRole = actorRole ?? role;
   const scopeKey = sellerId ? `seller:${sellerId}` : apiBase;
   const key = `florabot-task-assignment:${effectiveRole ?? 'none'}:${actorId}:${scopeKey}`;
@@ -88,7 +89,18 @@ export default function AdminTaskAssignment({
     enabled: kind === 'INCIDENT' && !attempt,
     refetchInterval: effectiveRole === 'OPERATIONS_MANAGER' ? 30_000 : false,
   });
-  const matchingIncidents = newestFirst(incidents.data?.items ?? []).filter(
+  // A finished or cancelled job with the incident still open can be assigned again.
+  const assignedTask = (incidentId: string) =>
+    incidents.data?.items.find(
+      (item) =>
+        item.id === incidentId && item.task && ACTIVE_TASK_STATUSES.includes(item.task.status),
+    )?.task ??
+    linkedTasks.find(
+      (task) => task.incidentId === incidentId && ACTIVE_TASK_STATUSES.includes(task.status),
+    );
+  // Assigned incidents are followed in the "Đã phân công" and "Chờ nghiệm thu" views.
+  const waitingIncidents = (incidents.data?.items ?? []).filter((item) => !assignedTask(item.id));
+  const matchingIncidents = newestFirst(waitingIncidents).filter(
     (incident) =>
       matchesKiosk(incident.kioskId, kioskFilter) &&
       matchesTaskSearch(
@@ -99,7 +111,6 @@ export default function AdminTaskAssignment({
           incident.location?.kioskName,
           incident.location?.kioskCode,
           incident.slot?.slotCode,
-          incident.task?.assigneeName,
         ],
         incidentSearch,
       ),
@@ -164,15 +175,6 @@ export default function AdminTaskAssignment({
       setBusy(false);
     }
   }
-  const assignedTask = (incidentId: string) =>
-    incidents.data?.items.find(
-      (item) => item.id === incidentId && item.task?.status !== 'CANCELLED',
-    )?.task ??
-    linkedTasks.find(
-      (task) =>
-        task.incidentId === incidentId &&
-        ['ASSIGNED', 'IN_PROGRESS', 'SUBMITTED'].includes(task.status),
-    );
   function submit(values: Fields) {
     if (kind === 'INCIDENT' && assignedTask(values.target)) {
       setError(
@@ -360,7 +362,10 @@ export default function AdminTaskAssignment({
                     {kind === 'INCIDENT' ? 'Chọn sự cố cần kiểm tra' : 'Chọn tủ giao hoa'}
                   </option>
                   {kind === 'INCIDENT'
-                    ? incidents.data?.items.map((item) => (
+                    ? (effectiveRole === 'OPERATIONS_MANAGER'
+                        ? waitingIncidents
+                        : (incidents.data?.items ?? [])
+                      ).map((item) => (
                         <option
                           key={item.id}
                           value={item.id}
@@ -483,7 +488,12 @@ export default function AdminTaskAssignment({
           <div className="operations-section-heading">
             <div>
               <span className="operations-eyebrow">TIẾP NHẬN & PHÂN CÔNG</span>
-              <h2 id="operations-open-incidents">Sự cố chưa hoàn tất</h2>
+              <h2 id="operations-open-incidents">Sự cố chờ phân công</h2>
+              {incidents.data && (
+                <span className="manager-incident-count" role="status">
+                  {matchingIncidents.length} phiếu
+                </span>
+              )}
             </div>
             <div className="manager-inbox-actions">
               {attempt && (
@@ -528,7 +538,7 @@ export default function AdminTaskAssignment({
               />
             </div>
             <KioskFilter
-              items={(incidents.data?.items ?? []).map((incident) => ({
+              items={waitingIncidents.map((incident) => ({
                 id: incident.kioskId,
                 name: incident.location?.kioskName,
                 code: incident.location?.kioskCode,
@@ -560,11 +570,14 @@ export default function AdminTaskAssignment({
             <p role="status">Đang tải sự cố…</p>
           ) : incidents.isError ? (
             <p role="alert">Chưa tải được sự cố. Dùng nút làm mới để thử lại.</p>
-          ) : !incidents.data?.items.length ? (
-            <p className="operations-incident-empty">Không có sự cố đang mở ở trang này.</p>
+          ) : !waitingIncidents.length ? (
+            <p className="operations-incident-empty">
+              {incidents.data?.items.length
+                ? 'Mọi sự cố đã được phân công. Theo dõi ở mục Đã phân công.'
+                : 'Không có sự cố đang mở.'}
+            </p>
           ) : (
             <>
-              <p className="operations-result-count">{matchingIncidents.length} phiếu</p>
               {!matchingIncidents.length && (
                 <p className="operations-incident-empty">Không tìm thấy sự cố phù hợp.</p>
               )}
@@ -572,82 +585,54 @@ export default function AdminTaskAssignment({
                 <table className="manager-incident-table">
                   <thead>
                     <tr>
-                      <th scope="col">Kiosk / Ô tủ</th>
-                      <th scope="col">Sự cố / Tiến độ</th>
+                      <th scope="col">Sự cố</th>
+                      <th scope="col">Kiosk</th>
+                      <th scope="col">Ghi nhận</th>
                       <th scope="col">Thao tác</th>
                     </tr>
                   </thead>
                   <tbody>
                     {pageIncidents.map((incident) => (
                       <tr key={incident.id}>
-                        <td data-label="Kiosk / Ô tủ">
-                          <div className="operations-incident-content">
-                            <div className="operations-incident-meta">
-                              <span className="operations-incident-reference">
-                                SC-{incident.id.slice(-6).toUpperCase()}
-                              </span>
-                              {incident.slot?.slotCode && <span>Ô {incident.slot.slotCode}</span>}
-                            </div>
-                            <h3>
-                              {incident.location?.kioskName || 'Tủ hoa'}
-                              {incident.location?.kioskCode && (
-                                <small>{incident.location.kioskCode}</small>
-                              )}
-                            </h3>
-                            <details className="operations-incident-details">
-                              <summary>Chi tiết phiếu</summary>
-                              <p>Mã phiếu: {incident.id}</p>
-                              {incident.createdAt && (
-                                <p>
-                                  Ghi nhận:{' '}
-                                  {new Date(incident.createdAt).toLocaleString('vi-VN', {
-                                    timeZone: 'Asia/Ho_Chi_Minh',
-                                  })}
-                                </p>
-                              )}
-                            </details>
-                          </div>
+                        <td data-label="Sự cố">
+                          <strong>{incident.reason}</strong>
+                          <small title={incident.id}>{incidentCode(incident.id)}</small>
                         </td>
-                        <td data-label="Sự cố / Tiến độ">
-                          <div className="manager-incident-reason">
-                            <p>{incident.reason}</p>
-                            <span
-                              className={
-                                assignedTask(incident.id)
-                                  ? 'manager-assigned-tag'
-                                  : 'manager-open-tag'
-                              }
+                        <td data-label="Kiosk">
+                          <strong>{incident.location?.kioskName || 'Tủ hoa'}</strong>
+                          <small>
+                            {[
+                              incident.location?.kioskCode,
+                              incident.slot?.slotCode && `Ô ${incident.slot.slotCode}`,
+                            ]
+                              .filter(Boolean)
+                              .join(' · ')}
+                          </small>
+                        </td>
+                        <td data-label="Ghi nhận">
+                          {incident.createdAt ? (
+                            <time
+                              dateTime={incident.createdAt}
+                              title={formatTaskDate(incident.createdAt)}
                             >
-                              {assignedTask(incident.id)
-                                ? `${TASK_STATUS_LABELS[assignedTask(incident.id)!.status]} · ${assignedTask(incident.id)!.assigneeName}`
-                                : 'Chờ phân công'}
-                            </span>
-                          </div>
+                              {formatTaskShortDate(incident.createdAt)}
+                            </time>
+                          ) : (
+                            '—'
+                          )}
                         </td>
                         <td data-label="Thao tác">
                           <Button
                             type="button"
-                            variant="outline"
                             disabled={busy || Boolean(attempt)}
-                            aria-label={
-                              assignedTask(incident.id)
-                                ? `Xem công việc của sự cố ${incident.id}`
-                                : `Chọn sự cố ${incident.id} để phân công`
-                            }
+                            aria-label={`Chọn sự cố ${incident.id} để phân công`}
                             onClick={() => {
-                              const linked = assignedTask(incident.id);
-                              if (linked) {
-                                if (linkedTasks.some((task) => task.id === linked.id) && onOpenTask)
-                                  onOpenTask(linked.id);
-                                else setLinkedIncident(incident);
-                                return;
-                              }
                               setKind('INCIDENT');
                               form.setValue('target', incident.id, { shouldValidate: true });
                               setAssignmentOpen(true);
                             }}
                           >
-                            {assignedTask(incident.id) ? 'Xem công việc' : 'Phân công'}{' '}
+                            Phân công
                             <ArrowRight size={15} aria-hidden="true" />
                           </Button>
                         </td>
@@ -687,40 +672,6 @@ export default function AdminTaskAssignment({
           )}
           {notice && <p role="status">{notice}</p>}
         </section>
-      )}
-      {linkedIncident?.task && (
-        <Modal
-          open
-          placement={effectiveRole === 'OPERATIONS_MANAGER' ? 'right' : 'center'}
-          title="Công việc đã được phân công"
-          description={`${linkedIncident.location?.kioskName || 'Kiosk'} · ${linkedIncident.task.assigneeName}`}
-          onClose={() => setLinkedIncident(null)}
-        >
-          <div>
-            <p>
-              {TASK_STATUS_LABELS[linkedIncident.task.status] || linkedIncident.task.status} ·{' '}
-              {linkedIncident.reason}
-            </p>
-            <p>Theo dõi tiến độ ở mục Đã phân công và xem báo cáo ở mục Chờ nghiệm thu.</p>
-            <StaffTaskDetails
-              taskId={linkedIncident.task.id}
-              version={0}
-              apiBase={apiBase}
-              actorId={actorId}
-              role={effectiveRole}
-            />
-            <StaffEvidence
-              taskId={linkedIncident.task.id}
-              version={0}
-              apiBase={apiBase}
-              actorId={actorId}
-              role={effectiveRole}
-              mode="oversight"
-              active={false}
-              taskStatus={linkedIncident.task.status}
-            />
-          </div>
-        </Modal>
       )}
       {effectiveRole === 'OPERATIONS_MANAGER' ? (
         <Modal

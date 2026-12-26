@@ -24,7 +24,7 @@ for (const width of [390, 1440]) {
         await expect(page.getByRole('table', { name: 'Danh sách hồ sơ thuê kiosk' })).toBeVisible();
       if (path === 'tasks')
         await expect(
-          page.getByRole('heading', { name: 'Sự cố chưa hoàn tất', exact: true }),
+          page.getByRole('heading', { name: 'Sự cố chờ phân công', exact: true }),
         ).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
         true,
@@ -230,4 +230,68 @@ test('Manager sidebar stays below the header while scrolling and expanding', asy
   expect((await phone.boundingBox())!.x).toBeGreaterThan(1300);
   await page.screenshot({ path: 'artifacts/manager-menu-expanded.png' });
   await expect.poll(clearance).toBeGreaterThanOrEqual(-0.5);
+});
+test('Assigned incidents leave the waiting list until their job ends without a fix', async ({
+  page,
+}) => {
+  const model = await setupManagerUsability(page);
+  const incident = (id: number, taskStatus?: string) => ({
+    id: `incident-${id}`,
+    kind: 'DEVICE_FAULT',
+    status: 'OPEN',
+    reason: `Sự cố số ${id}`,
+    createdAt: `2026-12-0${id}T05:00:00Z`,
+    kioskId: `kiosk-${id}`,
+    location: { kioskId: `kiosk-${id}`, kioskName: `Kiosk số ${id}`, kioskCode: `K-0${id}` },
+    slot: null,
+    task: taskStatus
+      ? { id: `task-${id}`, status: taskStatus, assigneeId: 'tech', assigneeName: 'Minh' }
+      : null,
+  });
+  const incidents = [
+    incident(1),
+    incident(2, 'ASSIGNED'),
+    incident(3, 'IN_PROGRESS'),
+    incident(4, 'SUBMITTED'),
+    incident(5, 'COMPLETED'),
+    incident(6, 'CANCELLED'),
+  ];
+  await page.route('**/api/operations/incidents?*', (route) =>
+    route.fulfill({ json: { items: incidents, page: 1, hasMore: false } }),
+  );
+  await page.route('**/api/operations/staff-tasks?*', (route) =>
+    route.fulfill({
+      json: {
+        items: incidents
+          .filter((item) => item.task)
+          .map((item) => ({
+            id: item.task!.id,
+            kind: 'INCIDENT',
+            status: item.task!.status,
+            version: 1,
+            assigneeId: 'tech',
+            assigneeName: 'Minh',
+            kioskId: item.kioskId,
+            kioskName: item.location.kioskName,
+            address: 'Quận 1',
+            incidentId: item.id,
+            instructions: 'Kiểm tra chốt cửa',
+            report: null,
+          })),
+        page: 1,
+        hasMore: false,
+      },
+    }),
+  );
+  await page.goto('/operations/tasks');
+  const waiting = page.locator('.manager-incident-table tbody tr');
+  await expect(waiting).toHaveCount(3);
+  for (const id of [1, 5, 6])
+    await expect(waiting.filter({ hasText: `Sự cố số ${id}` })).toHaveCount(1);
+  await page.getByRole('button', { name: /Đã phân công/ }).click();
+  for (const id of [2, 3, 4])
+    await expect(
+      page.locator('#manager-task-area tbody').getByText(`Kiosk số ${id}`),
+    ).toBeVisible();
+  expect(model.writes).toEqual([]);
 });

@@ -47,9 +47,6 @@
   overflow-wrap: anywhere;
   margin: 6px 0 0;
 }
-.context[open] > summary {
-  margin-bottom: 12px;
-}
 .decision {
   border-left: 1px solid var(--manager-line);
   padding-left: 22px;

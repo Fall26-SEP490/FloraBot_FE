@@ -20,6 +20,7 @@ import type {
   RefundBankResponse,
 } from '../../finance.types';
 import { formatFinanceDate, formatMoney } from '../../finance.utils';
+import { formatTaskShortDate } from '../../../task-management/task-management.utils';
 import ManualOrderRefund from './ManualOrderRefund';
 import FinancialProofs from '../FinancialProofs';
 
@@ -280,14 +281,26 @@ function RefundDetails({ id, onNotice }: { id: string; onNotice: (message: strin
         </p>
       ) : (
         <>
-          <p className="quiet">Mã khoản hoàn: {id}</p>
-          <h3>
-            Hoàn {formatMoney(data.refund.amount)} cho đơn{' '}
-            {data.refund.orderCode || data.refund.orderId}
-          </h3>
-          <p className="incident-text">
-            {data.refund.reason?.replace(/^AUTO_REFUND:\s*/, 'Hoàn tiền tự động · ')}
-          </p>
+          <dl className="refund-facts">
+            <div>
+              <dt>Lý do</dt>
+              <dd>
+                {data.refund.reason?.replace(/^AUTO_REFUND:\s*/, 'Hoàn tiền tự động · ') || '—'}
+              </dd>
+            </div>
+            {data.refund.status === 'PENDING' &&
+              data.bankStatus === 'NEEDS_UPDATE' &&
+              !sellerSubmission.data && (
+                <div data-attention>
+                  <dt>Tài khoản nhận</dt>
+                  <dd>Chưa có. Khách cần bổ sung hoặc cập nhật trên biên nhận.</dd>
+                </div>
+              )}
+            <div>
+              <dt>Mã khoản hoàn</dt>
+              <dd className="refund-id">{id}</dd>
+            </div>
+          </dl>
           {sellerSubmission.data && (
             <div className="business-note">
               <strong>Chứng từ chuyển khoản của shop {sellerSubmission.data.shopName}</strong>
@@ -330,13 +343,7 @@ function RefundDetails({ id, onNotice }: { id: string; onNotice: (message: strin
           )}
           {data.refund.status === 'PENDING' && (
             <>
-              {data.bankStatus === 'NEEDS_UPDATE' && !sellerSubmission.data && (
-                <p>
-                  Chưa có tài khoản nhận hoàn hợp lệ. Khách cần bổ sung hoặc cập nhật trên biên
-                  nhận.
-                </p>
-              )}
-              {sellerFunded && (
+              {sellerFunded && !(action === 'approve' && review) && (
                 <div className="status-notice notice-info">
                   <strong>Shop chuyển khoản hoàn tiền cho khách</strong>
                   <p>
@@ -350,7 +357,7 @@ function RefundDetails({ id, onNotice }: { id: string; onNotice: (message: strin
                   </p>
                 </div>
               )}
-              {!sellerFunded && !adminFunded && (
+              {!sellerFunded && !adminFunded && !(action === 'approve' && review) && (
                 <p className="status-notice notice-info">
                   {data.canApprove ? 'Kiểm tra đơn và lý do trước khi duyệt. ' : 'Đã duyệt. '}
                   Với đơn thanh toán trực tiếp cho shop, shop chuyển khoản và gửi chứng từ để quản
@@ -638,25 +645,26 @@ function RefundItem({ item, onNotice }: { item: Item; onNotice: (message: string
       <details onToggle={(event) => setOpen(event.currentTarget.open)}>
         <summary>
           <span className="refund-summary-main">
-            <strong>
-              Đơn {item.orderCode || item.orderId || item.id} · {formatMoney(item.amount)}
-            </strong>
+            <strong>{item.orderCode || item.orderId || item.id}</strong>
             {item.createdAt && (
-              <small>
-                Yêu cầu ngày{' '}
-                <time dateTime={item.createdAt}>{formatFinanceDate(item.createdAt)}</time>
-              </small>
+              <time dateTime={item.createdAt} title={formatFinanceDate(item.createdAt)}>
+                {formatTaskShortDate(item.createdAt)}
+              </time>
             )}
           </span>
-          <span className="status-pill">
+          <span className="refund-summary-amount">{formatMoney(item.amount)}</span>
+          <span
+            className="refund-summary-status"
+            data-state={item.status === 'PENDING' && item.requiresApproval ? 'REVIEW' : item.status}
+          >
             {item.status === 'PENDING' && item.requiresApproval
-              ? 'Cần Quản lý vận hành duyệt'
+              ? 'Chờ bạn duyệt'
               : item.status === 'PENDING' && item.payerRole === 'SELLER'
-                ? 'Đã duyệt · shop phụ trách hoàn'
+                ? 'Chờ shop hoàn tiền'
                 : REFUND_STATUS_NAMES[item.status] || item.status}
           </span>
           <span className="refund-summary-toggle">
-            {open ? 'Ẩn chi tiết' : 'Xem chi tiết'}
+            <span className="sr-only">{open ? 'Ẩn chi tiết' : 'Xem chi tiết'}</span>
             <ChevronDown size={17} aria-hidden="true" />
           </span>
         </summary>
@@ -683,26 +691,21 @@ export default function AdminRefunds() {
   const hasOtherPayments = (queue.data?.items.length ?? 0) > orders.length;
   return (
     <section className="admin-refunds" aria-labelledby="refunds-title">
-      <h2 id="refunds-title">Hoàn tiền cho khách</h2>
-      <p>
-        Quản lý vận hành duyệt yêu cầu và đối chiếu chứng từ. Shop chuyển khoản cho đơn nhận tiền
-        trực tiếp qua PayOS.
-      </p>
-      <ManualOrderRefund />
+      <h2 id="refunds-title" className="sr-only">
+        Hoàn tiền cho khách
+      </h2>
       <AdminFilterBar
         actions={
-          <>
-            <Button
-              variant="outline"
-              disabled={queue.isFetching}
-              onClick={() => {
-                setPage(1);
-                void queryClient.invalidateQueries({ queryKey: ['operations-refunds'] });
-              }}
-            >
-              Cập nhật khoản hoàn
-            </Button>
-          </>
+          <IconActionButton
+            variant="outline"
+            disabled={queue.isFetching}
+            onClick={() => {
+              setPage(1);
+              void queryClient.invalidateQueries({ queryKey: ['operations-refunds'] });
+            }}
+            action="reload"
+            label="Cập nhật khoản hoàn"
+          />
         }
       >
         <div>
@@ -723,25 +726,25 @@ export default function AdminRefunds() {
           </Select>
         </div>
       </AdminFilterBar>
-      <p role="status" tabIndex={-1} ref={noticeRef}>
+      <ManualOrderRefund />
+      <p role="status" className="refund-notice" tabIndex={-1} ref={noticeRef}>
         {notice}
       </p>
       {queue.isPending ? (
         <p role="status">Đang tải hàng chờ hoàn tiền…</p>
       ) : queue.isError ? (
         <p role="alert" className="error">
-          Chưa tải được hàng chờ. Chọn “Cập nhật khoản hoàn” để thử lại.
+          Chưa tải được hàng chờ. Bấm nút làm mới để thử lại.
         </p>
       ) : (
         <>
           {hasOtherPayments && (
             <p className="refund-crosslink">
-              Chỉ hiển thị khoản hoàn có đơn hàng.{' '}
               <Link href="/operations/kiosk-refunds">Xem hoàn phí thuê kiosk</Link>
             </p>
           )}
           {orders.length === 0 && (
-            <p>
+            <p className="refund-empty">
               Không có khoản hoàn đơn hàng ở trang này.
               {queue.data.hasMore && ' Xem trang sau để tiếp tục.'}
             </p>

@@ -49,9 +49,14 @@ export default function RepairReadinessPanel({
       aria-label={title}
     >
       <div className="repair-readiness-head">
-        <h4>{title}</h4>
-        <Button variant="outline" disabled={query.isFetching} onClick={() => void query.refetch()}>
-          Kiểm tra lại điều kiện
+        <h4>{reviewing && query.data?.code ? 'Chưa thể phê duyệt' : title}</h4>
+        <Button
+          variant="outline"
+          aria-label="Kiểm tra lại điều kiện"
+          disabled={query.isFetching}
+          onClick={() => void query.refetch()}
+        >
+          Kiểm tra lại
         </Button>
       </div>
       {query.isPending ? (
