@@ -515,9 +515,10 @@ export default function Subscriptions({
   view = 'current',
 }: {
   session: Session;
-  view?: 'current' | 'history' | 'refunds';
+  view?: 'current' | 'history' | 'contracts' | 'refunds';
 }) {
   const returnedRenewalId = useSearchParams().get('renewalId');
+  const showLeasePeriods = Boolean(session.sellerId) && (view === 'current' || view === 'history');
   const kiosks = useQuery({
     queryKey: ['seller-kiosks', session.sellerId],
     queryFn: async () => {
@@ -527,11 +528,12 @@ export default function Subscriptions({
         return await request<SellerKioskItem[]>(`/sellers/${session.sellerId}/kiosks`);
       }
     },
-    enabled: Boolean(session.sellerId),
+    enabled: showLeasePeriods,
   });
 
   const subscriptionsQuery = useQuery({
     ...sellerSubscriptionsQuery(session.sellerId),
+    enabled: showLeasePeriods,
     refetchInterval: (q) =>
       q.state.data?.subscriptions.some(
         (s) => s.id === returnedRenewalId && s.status === 'PENDING_PAYMENT',
@@ -681,7 +683,7 @@ export default function Subscriptions({
       {view === 'refunds' && session.sellerId && session.role === 'SELLER' && (
         <RefundHistory session={session} />
       )}
-      {view === 'history' && session.sellerId && session.role === 'SELLER' && (
+      {view === 'contracts' && session.sellerId && session.role === 'SELLER' && (
         <LeaseReview userId={session.id} />
       )}
       {view === 'history' && session.sellerId && (

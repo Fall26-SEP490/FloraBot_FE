@@ -100,32 +100,37 @@ export function LeaseReview({ userId }: { userId: string }) {
   const [requestId, select] = useState<string | null>(null);
   const records = board.data?.acceptances ?? [];
   const current = records.find((row) => row.requestId === requestId);
-  if (board.isError)
-    return (
-      <button type="button" onClick={() => void board.refetch()}>
-        Tải lại xác nhận hợp đồng
-      </button>
-    );
-  if (!records.length) return null;
   return (
     <section className="business-panel">
-      <h2>Hợp đồng đã xác nhận ({records.length})</h2>
-      <ul className="lease-record-list">
-        {records.map((row) => (
-          <li key={row.requestId}>
-            <strong>{row.name || row.typeName}</strong>
-            <span>{rentalMoney(row.fee)} / 12 tháng</span>
-            <span>{acceptedTime(row)}</span>
-            {row.version === contract.version ? (
-              <Button variant="outline" type="button" onClick={() => select(row.requestId)}>
-                Xem hợp đồng
-              </Button>
-            ) : (
-              <span>Phiên bản chưa được hỗ trợ</span>
-            )}
-          </li>
-        ))}
-      </ul>
+      <h2>Hợp đồng đã xác nhận{board.data ? ` (${records.length})` : ''}</h2>
+      {board.isPending && <p role="status">Đang tải hợp đồng…</p>}
+      {board.isError && (
+        <p role="status">
+          Chưa tải được hợp đồng.{' '}
+          <button type="button" onClick={() => void board.refetch()}>
+            Thử lại
+          </button>
+        </p>
+      )}
+      {board.isSuccess && records.length === 0 && <p>Chưa có hợp đồng đã xác nhận.</p>}
+      {records.length > 0 && (
+        <ul className="lease-record-list">
+          {records.map((row) => (
+            <li key={row.requestId}>
+              <strong>{row.name || row.typeName}</strong>
+              <span>{rentalMoney(row.fee)} / 12 tháng</span>
+              <span>{acceptedTime(row)}</span>
+              {row.version === contract.version ? (
+                <Button variant="outline" type="button" onClick={() => select(row.requestId)}>
+                  Xem hợp đồng
+                </Button>
+              ) : (
+                <span>Phiên bản chưa được hỗ trợ</span>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
       {current && current.version === contract.version && (
         <Modal
           open

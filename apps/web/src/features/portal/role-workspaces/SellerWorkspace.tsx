@@ -160,7 +160,9 @@ export default function SellerWorkspace({ section = 'overview' }: { section?: st
   const params = useSearchParams();
   const view = params.get('view');
   const rentalView =
-    !params.get('renewalId') && (view === 'history' || view === 'refunds') ? view : 'current';
+    !params.get('renewalId') && (view === 'history' || view === 'contracts' || view === 'refunds')
+      ? view
+      : 'current';
   const activeTab =
     section === 'subscriptions' && rentalView !== 'current'
       ? `subscriptions?view=${rentalView}`

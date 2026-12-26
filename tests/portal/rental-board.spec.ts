@@ -493,6 +493,13 @@ test('seller reviews accepted lease with original price and without a server tem
     route.fulfill({ json: { acceptances: [acceptedRental], requests: [], units: [], types: [] } }),
   );
   await page.goto('/seller/subscriptions?view=history');
+  await expect(page.getByRole('heading', { name: 'Lịch sử kỳ thuê' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Xem hợp đồng', exact: true })).toHaveCount(0);
+  const contracts = page.getByRole('link', { name: 'Hợp đồng đã xác nhận', exact: true });
+  await contracts.click();
+  await expect(page).toHaveURL(/\/seller\/subscriptions\?view=contracts$/);
+  await expect(contracts).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByRole('heading', { name: 'Lịch sử kỳ thuê' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Xem hợp đồng', exact: true }).click();
   const sheet = page.getByRole('dialog', { name: 'Hợp đồng thuê kiosk' });
   await expect(sheet).toContainText('Tủ cũ');
