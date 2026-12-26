@@ -391,18 +391,6 @@
   text-underline-offset: 3px;
   text-decoration-thickness: 1px;
 }
-.auth-staff-link {
-  text-align: center;
-  font-size: 0.8rem;
-  margin: 0.75rem 0 0;
-  color: #55725f;
-}
-.auth-staff-link a {
-  display: inline-flex;
-  align-items: center;
-  color: #164b35;
-  font-weight: 600;
-}
 .auth-staff-help {
   margin-top: 1rem;
 }

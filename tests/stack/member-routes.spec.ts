@@ -11,12 +11,8 @@ test('Next routes redirect the login alias and return a real 404 for unknown pag
   expect((await request.get('/admin/unknown-section')).status()).toBe(404);
   expect((await request.get('/seller/unknown-section')).status()).toBe(404);
   await page.goto('/admin/login');
-  await expect(page.getByRole('heading', { name: 'Đăng nhập vận hành' })).toBeVisible();
-  await page.getByRole('link', { name: 'Đăng nhập tài khoản', exact: true }).click();
   await expect(page).toHaveURL('/dang-nhap');
-  await page.goBack();
-  await expect(page).toHaveURL('/admin/login');
-  await expect(page.getByRole('heading', { name: 'Đăng nhập vận hành' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Đăng nhập', exact: true })).toBeVisible();
 });
 
 test('Guest history is public and starts empty on a new browser', async ({ page }) => {

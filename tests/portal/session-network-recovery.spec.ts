@@ -134,8 +134,6 @@ for (const role of ['ADMIN', 'SELLER'] as const) {
     ).toBeVisible();
     revoked = true;
     await page.clock.fastForward(61_000);
-    await expect
-      .poll(() => new URL(page.url()).pathname)
-      .toBe(role === 'ADMIN' ? '/admin/login' : '/dang-nhap');
+    await expect.poll(() => new URL(page.url()).pathname).toBe('/dang-nhap');
   });
 }

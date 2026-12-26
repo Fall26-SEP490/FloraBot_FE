@@ -1,8 +1,15 @@
-import type { Metadata } from 'next';
-import PortalClient from '../../portal-client';
+import { redirect } from 'next/navigation';
 
-export const metadata: Metadata = { title: 'Đăng nhập nhân sự | FloraBot' };
-
-export default function Page() {
-  return <PortalClient screen="admin-login" />;
+// Kept for existing bookmarks: every role signs in at /dang-nhap.
+export default async function Page({
+  searchParams,
+}: {
+  searchParams: Promise<{ returnUrl?: string | string[] }>;
+}) {
+  const { returnUrl } = await searchParams;
+  redirect(
+    typeof returnUrl === 'string'
+      ? `/dang-nhap?returnUrl=${encodeURIComponent(returnUrl)}`
+      : '/dang-nhap',
+  );
 }

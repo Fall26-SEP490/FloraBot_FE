@@ -61,10 +61,8 @@ test('Caddy serves landing, portal and authenticated API routes on one origin', 
   await expect(page).toHaveURL('/dang-ky');
   await page.goto('/login');
   await expect(page).toHaveURL('/dang-nhap');
-  await page.getByRole('link', { name: 'Dành cho Admin & nhân viên' }).click();
-  await expect(page).toHaveURL('/admin/login');
   await page.goto('/admin');
-  await expect(page).toHaveURL('/admin/login');
+  await expect(page).toHaveURL(/\/dang-nhap(\?|$)/);
   const packages = await request.get('/api/packages');
   expect(packages.status()).toBe(200);
   expect(Array.isArray(await packages.json())).toBe(true);

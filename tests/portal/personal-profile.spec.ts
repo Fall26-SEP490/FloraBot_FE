@@ -121,7 +121,7 @@ test.describe('Personal Profile UI - Multi-Role, Verification, Bank & A11y', () 
     }
   });
 
-  test('Anonymous visitor on /ho-so sees login options with preserved returnUrl', async ({
+  test('Anonymous visitor on /ho-so sees one login link with preserved returnUrl', async ({
     page,
   }) => {
     await page.route('**/api/auth/me', (route) => route.fulfill({ status: 401 }));
@@ -131,10 +131,9 @@ test.describe('Personal Profile UI - Multi-Role, Verification, Bank & A11y', () 
     await expect(page.getByRole('heading', { level: 1, name: 'Hồ sơ cá nhân' })).toBeVisible();
 
     const memberLogin = page.getByRole('link', { name: 'Đăng nhập tài khoản' });
-    const adminLogin = page.getByRole('link', { name: 'Đăng nhập vận hành' });
 
     await expect(memberLogin).toHaveAttribute('href', '/dang-nhap?returnUrl=/ho-so');
-    await expect(adminLogin).toHaveAttribute('href', '/admin/login?returnUrl=/ho-so');
+    await expect(page.getByRole('link', { name: 'Đăng nhập vận hành' })).toHaveCount(0);
   });
 
   test('Session 503 error displays connection failure notice and retry button instead of anonymous login', async ({
@@ -170,6 +169,8 @@ test.describe('Personal Profile UI - Multi-Role, Verification, Bank & A11y', () 
         signedIn ? route.fulfill({ json: session }) : route.fulfill({ status: 401 }),
       );
       await page.route('**/api/auth/refresh', (route) => route.fulfill({ status: 401 }));
+      if (portal === 'platform')
+        await page.route('**/api/auth/login', (route) => route.fulfill({ status: 401 }));
       await page.route(
         portal === 'member' ? '**/api/auth/login' : '**/api/auth/admin/login',
         (route) => {
@@ -183,7 +184,7 @@ test.describe('Personal Profile UI - Multi-Role, Verification, Bank & A11y', () 
       await page.goto('/ho-so');
       await page
         .getByRole('link', {
-          name: portal === 'member' ? 'Đăng nhập tài khoản' : 'Đăng nhập vận hành',
+          name: 'Đăng nhập tài khoản',
           exact: true,
         })
         .click();

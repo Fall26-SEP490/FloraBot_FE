@@ -98,7 +98,7 @@ export default function AdminWorkspace({ section = 'overview' }: { section?: str
   const logout = useMutation({
     mutationFn: logoutSession,
     onSuccess: async () => {
-      window.location.replace('/admin/login');
+      window.location.replace('/dang-nhap');
     },
   });
   if (session.isPending)
@@ -117,7 +117,7 @@ export default function AdminWorkspace({ section = 'overview' }: { section?: str
             : 'Kiểm tra kết nối rồi thử lại.'}
         </p>
         <Button onClick={() => void session.refetch()}>{t('retry')}</Button>{' '}
-        <Link href="/admin/login">Về đăng nhập</Link>
+        <Link href="/dang-nhap">Về đăng nhập</Link>
       </main>
     );
   if (session.data.role !== 'ADMIN')

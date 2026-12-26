@@ -32,8 +32,7 @@ export default function WorkspaceAccount() {
   const logout = useMutation({
     mutationFn: logoutSession,
     onSuccess: async () => {
-      const isOperator = session.data && isPlatformOperatorRole(session.data.role);
-      window.location.replace(isOperator ? '/admin/login' : '/dang-nhap');
+      window.location.replace('/dang-nhap');
     },
   });
 
@@ -113,10 +112,7 @@ export default function WorkspaceAccount() {
           </div>
           <div className="workspace-auth-choices">
             <Link href="/dang-nhap" className="button button-primary">
-              Đăng nhập tài khoản shop & thành viên
-            </Link>
-            <Link href="/admin/login" className="button button-outline">
-              Đăng nhập vận hành
+              Đăng nhập
             </Link>
           </div>
         </main>
@@ -144,10 +140,7 @@ export default function WorkspaceAccount() {
           </div>
           <div className="workspace-auth-choices">
             <Link href="/dang-nhap" className="button button-primary">
-              Đăng nhập tài khoản shop & thành viên
-            </Link>
-            <Link href="/admin/login" className="button button-outline">
-              Đăng nhập vận hành
+              Đăng nhập
             </Link>
           </div>
         </main>

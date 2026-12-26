@@ -6,11 +6,10 @@ import bouquet from '../../../../../../packages/ui/assets/flowers/pastelBouquet-
 
 export interface AuthShellProps {
   children: ReactNode;
-  mode: 'login' | 'register' | 'forgot' | 'reset' | 'staff';
+  mode: 'login' | 'register' | 'forgot' | 'reset';
 }
 
 export default function AuthShell({ children, mode }: AuthShellProps) {
-  const staff = mode === 'staff';
   return (
     <div className="auth-page">
       <main id="main" className="auth-layout">
@@ -22,17 +21,14 @@ export default function AuthShell({ children, mode }: AuthShellProps) {
           )}
           {children}
         </section>
-        <aside
-          className="auth-garden"
-          aria-label={staff ? 'Vận hành FloraBot' : 'Cùng FloraBot gửi thương'}
-        >
+        <aside className="auth-garden" aria-label="Cùng FloraBot gửi thương">
           <img src={bouquet} alt="" width={960} height={960} />
           <div className="auth-garden-copy">
             <span className="auth-garden-brand">
               <Flower2 aria-hidden="true" size={18} strokeWidth={1.8} />
               <span>FloraBot</span>
             </span>
-            <h2>{staff ? 'Cùng chăm chút từng bó hoa.' : 'Gửi thương bằng hoa.'}</h2>
+            <h2>Gửi thương bằng hoa.</h2>
           </div>
         </aside>
       </main>

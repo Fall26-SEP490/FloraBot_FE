@@ -283,7 +283,7 @@ test.describe('FloraBot Role Workflows Integration', () => {
     await loginAccount(page, {
       email: fixture.managerEmail,
       password: fixture.managerPassword,
-      loginPath: '/admin/login',
+      loginPath: '/dang-nhap',
       expectedUrl: /\/operations$/,
       submitEndpoint: '/api/auth/admin/login',
     });
@@ -349,13 +349,13 @@ test.describe('FloraBot Role Workflows Integration', () => {
     expect([400, 403]).toContain(invalidDeliveryPost.status());
 
     await logoutFromAvatarMenu(page);
-    await expect(page).toHaveURL(/\/admin\/login$/);
+    await expect(page).toHaveURL(/\/dang-nhap$/);
 
     // 3. Technician logs in, starts INCIDENT task, and submits repair report
     await loginAccount(page, {
       email: fixture.technicianEmail,
       password: fixture.technicianPassword,
-      loginPath: '/admin/login',
+      loginPath: '/dang-nhap',
       expectedUrl: /\/technician$/,
       submitEndpoint: '/api/auth/admin/login',
     });
@@ -406,13 +406,13 @@ test.describe('FloraBot Role Workflows Integration', () => {
     expect((await page.request.get('/api/admin/refunds')).status()).toBe(403);
 
     await logoutFromAvatarMenu(page);
-    await expect(page).toHaveURL(/\/admin\/login$/);
+    await expect(page).toHaveURL(/\/dang-nhap$/);
 
     // 4. Operations Manager reviews and completes INCIDENT task
     await loginAccount(page, {
       email: fixture.managerEmail,
       password: fixture.managerPassword,
-      loginPath: '/admin/login',
+      loginPath: '/dang-nhap',
       expectedUrl: /\/operations$/,
       submitEndpoint: '/api/auth/admin/login',
     });
@@ -438,7 +438,7 @@ test.describe('FloraBot Role Workflows Integration', () => {
     await expect(managerReviewCard.locator('.staff-task-label')).toHaveText('Đã duyệt');
 
     await logoutFromAvatarMenu(page);
-    await expect(page).toHaveURL(/\/admin\/login$/);
+    await expect(page).toHaveURL(/\/dang-nhap$/);
 
     // 5. Shop Owner logs in, goes to /seller/tasks, and assigns DELIVERY task to own SellerStaff
     await loginAccount(page, {

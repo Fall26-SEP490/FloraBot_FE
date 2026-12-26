@@ -19,9 +19,12 @@ export function getGatewayUrl(): string {
 export async function loginAdminWithPacing(page: Page, email: string, pass: string): Promise<void> {
   await page.getByLabel('Email', { exact: true }).fill(email);
   await page.getByLabel('Mật khẩu', { exact: true }).fill(pass);
+  // The shared form tries the member endpoint first, so its 429 also ends an operations sign-in.
   const loginResponse = page.waitForResponse(
     (response) =>
-      response.url().endsWith('/api/auth/admin/login') && response.request().method() === 'POST',
+      response.request().method() === 'POST' &&
+      (response.url().endsWith('/api/auth/admin/login') ||
+        (response.url().endsWith('/api/auth/login') && response.status() === 429)),
   );
   await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
   const res = await loginResponse;

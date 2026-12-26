@@ -750,12 +750,14 @@ export default function MemberAuth({ mode }: { mode: Mode }) {
               <label htmlFor="member-email">Email</label>
               <input
                 id="member-email"
-                type="email"
+                // Browser email validation rejects some staff identifiers the backend has issued.
+                type={mode === 'login' ? 'text' : 'email'}
                 inputMode="email"
                 autoComplete={mode === 'login' ? 'username' : 'email'}
                 autoCapitalize="none"
                 spellCheck={false}
                 required
+                data-required-message="Nhập email."
                 maxLength={254}
                 {...form.register('email', {
                   required: 'Nhập email.',
@@ -953,9 +955,10 @@ export default function MemberAuth({ mode }: { mode: Mode }) {
           <Link href={`/dang-nhap${returnQuery}`}>Quay lại đăng nhập</Link>
         )}
       </div>
-      {mode === 'login' && (
-        <p className="auth-staff-link">
-          <Link href="/admin/login">Dành cho Admin & nhân viên</Link>
+      {mode === 'forgot' && (
+        <p className="auth-hint auth-staff-help">
+          Khôi phục qua email dành cho khách hàng và chủ shop. Nhân viên shop vui lòng liên hệ chủ
+          shop. Quản lý vận hành và kỹ thuật viên vui lòng liên hệ quản trị viên.
         </p>
       )}
     </AuthShell>

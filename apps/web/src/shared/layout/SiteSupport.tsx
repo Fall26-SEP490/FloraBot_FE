@@ -10,9 +10,7 @@ export function SiteSupport() {
   const pathname = usePathname();
   const session = useQuery({ ...sessionQuery, refetchOnWindowFocus: false });
   const user = session.data;
-  const workspace =
-    /^\/(admin|seller|staff|technician|operations|workspace)(\/|$)/.test(pathname) &&
-    pathname !== '/admin/login';
+  const workspace = /^\/(admin|seller|staff|technician|operations|workspace)(\/|$)/.test(pathname);
   const customer = user?.role === 'CUSTOMER';
   const compact = workspace && !customer;
   const inline = /^\/(tai-khoan|ho-so|receipt|phan-anh)(\/|$)/.test(pathname);

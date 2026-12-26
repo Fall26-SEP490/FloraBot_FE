@@ -25,7 +25,7 @@ async function login(page: Page, role: string) {
   }[];
   const account = accounts.find((item) => item.role === role);
   if (!account) throw new Error(`Thiếu tài khoản BE cấp cho ${role}`);
-  await page.goto('/admin/login');
+  await page.goto('/dang-nhap');
   await page.getByLabel('Email', { exact: true }).fill(account.email);
   await page.getByLabel('Mật khẩu', { exact: true }).fill(account.password);
   await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();

@@ -80,6 +80,7 @@ async function installationFixture(page: Page, initialStatus = 'SCHEDULED') {
       packageExpiresAt: null,
     };
     if (path === '/api/auth/me') return route.fulfill({ json: session });
+    if (path === '/api/auth/login') return route.fulfill({ status: 401 });
     if (path === '/api/auth/admin/login') {
       model.loginBody = request.postDataJSON();
       return route.fulfill({ json: session });
@@ -308,11 +309,15 @@ for (const failure of ['list403', 'detail404']) {
   });
 }
 
-test('Operations login accepts an existing BE-issued legacy staff identifier', async ({ page }) => {
+test('Shared login accepts an existing BE-issued legacy staff identifier', async ({ page }) => {
   const model = await installationFixture(page);
-  await page.goto('/admin/login');
+  await page.route('**/api/auth/me', (route) =>
+    model.loginBody ? route.fallback() : route.fulfill({ status: 401 }),
+  );
+  await page.route('**/api/auth/refresh', (route) => route.fulfill({ status: 401 }));
+  await page.goto('/dang-nhap');
   await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
-  await expect(page.getByText('Nhập email do quản trị viên cấp.', { exact: true })).toBeVisible();
+  await expect(page.getByLabel('Email', { exact: true })).toHaveAttribute('aria-invalid', 'true');
   expect(model.loginBody).toBeNull();
   await page.getByLabel('Email', { exact: true }).fill('legacy@.florabot.test');
   await page.getByLabel('Mật khẩu', { exact: true }).fill('Mock-password-123');

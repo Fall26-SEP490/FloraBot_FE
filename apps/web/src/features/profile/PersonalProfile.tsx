@@ -357,14 +357,7 @@ function PersonalProfileContent({
     try {
       await logoutSession();
       setRevealedData(null);
-      window.location.replace(
-        session.data?.role === 'ADMIN' ||
-          session.data?.role === 'OPERATIONS_MANAGER' ||
-          session.data?.role === 'TECHNICIAN' ||
-          session.data?.role === 'STAFF'
-          ? '/admin/login'
-          : '/dang-nhap',
-      );
+      window.location.replace('/dang-nhap');
     } catch (cause) {
       setLogoutError(
         cause instanceof ApiError ? cause.message : 'Chưa đăng xuất được. Bạn thử lại nhé.',
@@ -420,9 +413,6 @@ function PersonalProfileContent({
           <div className="profile-actions profile-actions-wide-gap">
             <Link href="/dang-nhap?returnUrl=/ho-so" className="button button-primary">
               Đăng nhập tài khoản
-            </Link>
-            <Link href="/admin/login?returnUrl=/ho-so" className="button button-outline">
-              Đăng nhập vận hành
             </Link>
           </div>
         </div>

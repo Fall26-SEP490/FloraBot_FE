@@ -94,6 +94,7 @@ test.describe('FloraBot Identity Foundation - Workspace and Roles', () => {
     let signedIn = false;
     await page.route('**/api/auth/**', async (route) => {
       const path = new URL(route.request().url()).pathname;
+      if (path === '/api/auth/login') return route.fulfill({ status: 401 });
       if (path === '/api/auth/admin/login') {
         expect(route.request().postDataJSON()).toEqual({
           email: 'ops@example.com',
@@ -122,7 +123,7 @@ test.describe('FloraBot Identity Foundation - Workspace and Roles', () => {
       return route.fulfill({ json: { items: [], page: 1, hasMore: false } });
     });
 
-    await page.goto('/admin/login');
+    await page.goto('/dang-nhap');
     await page.getByLabel('Email', { exact: true }).fill('ops@example.com');
     await page.getByLabel('Mật khẩu', { exact: true }).fill('test-password');
     await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
@@ -139,7 +140,7 @@ test.describe('FloraBot Identity Foundation - Workspace and Roles', () => {
     await expect(nav.getByRole('link', { name: 'Đối soát' })).toHaveCount(0);
 
     await logoutFromWorkspace(page);
-    await expect(page).toHaveURL(/\/admin\/login$/);
+    await expect(page).toHaveURL(/\/dang-nhap$/);
   });
 
   test('Platform login routes TECHNICIAN to /technician with no legacy staff tasks', async ({
@@ -148,6 +149,7 @@ test.describe('FloraBot Identity Foundation - Workspace and Roles', () => {
     let signedIn = false;
     await page.route('**/api/auth/**', async (route) => {
       const path = new URL(route.request().url()).pathname;
+      if (path === '/api/auth/login') return route.fulfill({ status: 401 });
       if (path === '/api/auth/admin/login') {
         signedIn = true;
         await route.fulfill({ json: technicianSession });
@@ -169,7 +171,7 @@ test.describe('FloraBot Identity Foundation - Workspace and Roles', () => {
       route.fulfill({ json: { items: [], page: 1, hasMore: false } }),
     );
 
-    await page.goto('/admin/login');
+    await page.goto('/dang-nhap');
     await page.getByLabel('Email', { exact: true }).fill('tech@example.com');
     await page.getByLabel('Mật khẩu', { exact: true }).fill('test-password');
     await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
@@ -184,7 +186,7 @@ test.describe('FloraBot Identity Foundation - Workspace and Roles', () => {
     await expect(page.getByText('Nạp hoa và xem kết quả')).toHaveCount(0);
 
     await logoutFromWorkspace(page);
-    await expect(page).toHaveURL(/\/admin\/login$/);
+    await expect(page).toHaveURL(/\/dang-nhap$/);
   });
 
   test('Store login routes SELLER_STAFF to /staff with seller status and logout to store login', async ({
@@ -329,7 +331,7 @@ test.describe('FloraBot Identity Foundation - Workspace and Roles', () => {
 
     // Clicking logout safely logs out to platform login
     await logoutBtn.click();
-    await expect(page).toHaveURL(/\/admin\/login$/);
+    await expect(page).toHaveURL(/\/dang-nhap$/);
   });
 
   test('Unknown role renders default-deny view without redirect loop', async ({ page }) => {

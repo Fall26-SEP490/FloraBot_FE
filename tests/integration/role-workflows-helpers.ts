@@ -102,7 +102,7 @@ export async function loginAccount(
   options: {
     email: string;
     password: string;
-    loginPath: '/dang-nhap' | '/admin/login';
+    loginPath: '/dang-nhap';
     expectedUrl: RegExp;
     submitEndpoint: string;
   },
@@ -111,8 +111,11 @@ export async function loginAccount(
   await page.getByLabel('Email', { exact: true }).fill(options.email);
   await page.getByLabel('Mật khẩu', { exact: true }).fill(options.password);
 
-  const loginResponsePromise = page.waitForResponse((response) =>
-    response.url().endsWith(options.submitEndpoint),
+  // The shared form tries the member endpoint first, so its 429 also ends an operations sign-in.
+  const loginResponsePromise = page.waitForResponse(
+    (response) =>
+      response.url().endsWith(options.submitEndpoint) ||
+      (response.url().endsWith('/api/auth/login') && response.status() === 429),
   );
   await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
   const response = await loginResponsePromise;
