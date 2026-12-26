@@ -21779,7 +21779,7 @@ export interface components {
             /** Format: int32 */
             version: number | string;
             status: string;
-            report: null | string;
+            report?: null | string;
         };
         UpdateAccountProfileRequest: {
             fullName: string;

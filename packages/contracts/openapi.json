@@ -32454,8 +32454,7 @@
       "TransitionStaffTask": {
         "required": [
           "version",
-          "status",
-          "report"
+          "status"
         ],
         "type": "object",
         "properties": {

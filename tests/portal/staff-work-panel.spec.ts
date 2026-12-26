@@ -116,7 +116,9 @@ for (const width of [390, 1440]) {
       await expect(panel).toContainText(task.address);
       await panel.screenshot({ path: `test-results/staff-panel-${status}-${width}.png` });
       if (status === 'ASSIGNED')
-        await expect(panel.getByRole('button', { name: 'Bắt đầu', exact: true })).toBeVisible();
+        await expect(
+          panel.getByRole('button', { name: 'Bắt đầu công việc', exact: true }),
+        ).toBeVisible();
       if (status === 'COMPLETED') {
         await expect(panel).toContainText('Đã đổi hoa cho khách.');
         await expect(panel).not.toContainText('Việc được giao:');
@@ -135,7 +137,10 @@ for (const width of [390, 1440]) {
       if (status === 'IN_PROGRESS') {
         await panel.getByText('Nạp hoa bán tại tủ', { exact: true }).click();
         await panel.getByText('Nạp hoa cho đơn đặt trước', { exact: true }).click();
-        await panel.getByText('Viết báo cáo', { exact: true }).click();
+        await panel
+          .locator('summary')
+          .filter({ hasText: /^Gửi báo cáo$/ })
+          .click();
         await expect(panel.getByLabel('Kết quả công việc')).toBeVisible();
       }
       expect(

@@ -366,7 +366,10 @@ test('Staff submits a quality report without photo or general stocking actions',
   await page.locator('.staff-task-open').click();
   await expect(page.getByText(detail.reason, { exact: true })).toBeVisible();
   await expect(page.getByText('Nạp hoa bán tại tủ', { exact: true })).toHaveCount(0);
-  await page.getByText('Viết báo cáo', { exact: true }).click();
+  await page
+    .locator('summary')
+    .filter({ hasText: /^Gửi báo cáo$/ })
+    .click();
   await page.locator('textarea[id^=report-]').fill('Đã kiểm tra bó hoa theo phản ánh.');
   await page.getByRole('button', { name: 'Gửi báo cáo', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Chờ chủ shop duyệt' })).toBeVisible();

@@ -226,7 +226,7 @@ for (const width of [390, 1440]) {
     ).toBeVisible();
     await expect(page.getByText('Tổng công việc', { exact: true })).toHaveCount(0);
     const disclosure = page.locator('.technician-task-body > summary');
-    await expect(disclosure).toContainText('Bắt đầu xử lý');
+    await expect(disclosure).toContainText('Bắt đầu công việc');
     await expect(page.getByRole('navigation', { name: 'Chọn trạng thái công việc' })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Chỉ đường Google Maps' })).toHaveAttribute(
       'href',

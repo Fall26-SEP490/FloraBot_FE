@@ -366,17 +366,14 @@ test.describe('FloraBot Role Workflows Integration', () => {
     await expect(techIncidentCard.locator('.staff-task-label')).toHaveText('Chờ bắt đầu');
 
     // Transition 1 -> 2: ASSIGNED -> IN_PROGRESS
-    await chooseOption(techIncidentCard.getByLabel('Bước tiếp theo'), 'IN_PROGRESS');
-    await techIncidentCard
-      .getByLabel('Nội dung cập nhật')
-      .fill('Bắt đầu kiểm tra ổ khóa ô B01 tại tủ theo phân công.');
+    await expect(techIncidentCard.getByLabel('Nội dung cập nhật')).toHaveCount(0);
 
     const startIncidentReq = page.waitForResponse(
       (response) =>
         response.url().endsWith(`/api/staff/tasks/${incidentTask.id}/transition`) &&
         response.request().method() === 'POST',
     );
-    await techIncidentCard.getByRole('button', { name: 'Xác nhận cập nhật' }).click();
+    await techIncidentCard.getByRole('button', { name: 'Bắt đầu công việc' }).click();
     expect((await startIncidentReq).status()).toBe(200);
     await expect(techIncidentCard.locator('.staff-task-label')).toHaveText('Đang thực hiện');
 
@@ -508,21 +505,22 @@ test.describe('FloraBot Role Workflows Integration', () => {
 
     // Transition 1 -> 2: ASSIGNED -> IN_PROGRESS
     await staffDeliveryCard.getByRole('button', { name: 'Mở công việc' }).click();
-    await staffDeliveryCard
-      .getByLabel('Ghi chú khi bắt đầu')
-      .fill('Bắt đầu quy trình giao hoa thử nghiệm theo phân công.');
+    await expect(staffDeliveryCard.getByLabel('Ghi chú khi bắt đầu')).toHaveCount(0);
 
     const startDeliveryReq = page.waitForResponse(
       (response) =>
         response.url().endsWith(`/api/staff/tasks/${deliveryTask.id}/transition`) &&
         response.request().method() === 'POST',
     );
-    await staffDeliveryCard.getByRole('button', { name: 'Bắt đầu', exact: true }).click();
+    await staffDeliveryCard.getByRole('button', { name: 'Bắt đầu công việc', exact: true }).click();
     expect((await startDeliveryReq).status()).toBe(200);
     await expect(staffDeliveryCard.locator('.staff-task-label')).toHaveText('Đang thực hiện');
 
     // Transition 2 -> 3: IN_PROGRESS -> SUBMITTED (simulated delivery report; does not assert stock happened)
-    await staffDeliveryCard.getByText('Viết báo cáo', { exact: true }).click();
+    await staffDeliveryCard
+      .locator('summary')
+      .filter({ hasText: /^Gửi báo cáo$/ })
+      .click();
     await staffDeliveryCard
       .getByLabel('Kết quả công việc')
       .fill('Báo cáo giao hoa thử nghiệm: đã hoàn thành giao hoa và kiểm tra vị trí tủ.');

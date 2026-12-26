@@ -46,15 +46,16 @@ for (const width of [390, 1440]) {
       expect(route.request().postDataJSON().version).toBe(version);
       version++;
       status = writes === 1 ? 'IN_PROGRESS' : 'SUBMITTED';
-      if (writes === 1) return route.abort();
+      if (writes === 1) {
+        expect(route.request().postDataJSON()).not.toHaveProperty('report');
+        return route.abort();
+      }
       return route.fulfill({ json: { id: 'task-1', version } });
     });
     await page.goto('/technician');
     await page.locator('.technician-task-body > summary').click();
-    await page.getByRole('button', { name: 'Bắt đầu xử lý' }).click();
-    await expect(page.getByText('Mô tả ít nhất 10 ký tự.')).toBeVisible();
+    await expect(page.getByLabel('Nội dung cập nhật')).toHaveCount(0);
     expect(writes).toBe(0);
-    await page.getByLabel('Nội dung cập nhật').fill('Bắt đầu kiểm tra cửa tại tủ');
     expect(
       (
         await new AxeBuilder({ page })
@@ -63,9 +64,9 @@ for (const width of [390, 1440]) {
           .analyze()
       ).violations,
     ).toEqual([]);
-    await page.getByRole('button', { name: 'Bắt đầu xử lý' }).click();
+    await page.getByRole('button', { name: 'Bắt đầu công việc' }).click();
     await expect(page.getByText(/Chưa xác nhận được trạng thái mới/)).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Bắt đầu xử lý' })).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'Bắt đầu công việc' })).toBeDisabled();
     expect(writes).toBe(1);
     await page.getByRole('button', { name: 'Tải lại công việc' }).click();
     await page.locator('.technician-task-body > summary').click();
@@ -121,7 +122,10 @@ for (const width of [390, 1440]) {
       );
       version++;
       status = writes === 1 ? 'IN_PROGRESS' : 'SUBMITTED';
-      if (writes === 1) return route.abort();
+      if (writes === 1) {
+        expect(route.request().postDataJSON()).not.toHaveProperty('report');
+        return route.abort();
+      }
       return route.fulfill({ json: { id: 'task-delivery-1', version } });
     });
     await page.goto('/staff');
@@ -132,18 +136,18 @@ for (const width of [390, 1440]) {
     await expect(page.getByLabel('Ghi chú khi bắt đầu')).toBeHidden();
     await page.getByRole('button', { name: 'Xem công việc tại Tủ FPT' }).click();
     await expect(page.locator('#report-error-task-delivery-1')).toHaveCount(0);
-    const start = page.getByRole('button', { name: 'Bắt đầu', exact: true });
-    await start.click();
-    await expect(page.getByText('Mô tả ít nhất 10 ký tự.')).toBeVisible();
+    const start = page.getByRole('button', { name: 'Bắt đầu công việc', exact: true });
+    await expect(page.getByLabel('Ghi chú khi bắt đầu')).toHaveCount(0);
     expect(writes).toBe(0);
-    await page.getByRole('button', { name: 'Bắt đầu thao tác hoa tại tủ', exact: true }).click();
-    await expect(page.locator('#report-error-task-delivery-1')).toHaveCount(0);
     await start.click();
     await expect(page.getByText(/Chưa xác nhận được trạng thái mới/)).toBeVisible();
     expect(writes).toBe(1);
     await page.getByRole('button', { name: 'Kiểm tra trạng thái mới nhất' }).click();
     await expect(page.getByLabel('Kết quả công việc')).toBeHidden();
-    await page.getByText('Viết báo cáo', { exact: true }).click();
+    await page
+      .locator('summary')
+      .filter({ hasText: /^Gửi báo cáo$/ })
+      .click();
     await page.getByLabel('Kết quả công việc').fill('Đã nạp hoa và kiểm tra đầy đủ');
     await page.getByRole('button', { name: 'Gửi báo cáo', exact: true }).click();
     await expect(page.getByRole('button', { name: 'Gửi báo cáo', exact: true })).toHaveCount(0);

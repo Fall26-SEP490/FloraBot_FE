@@ -94,6 +94,7 @@ export function TaskItem({
   const compactStaff = isWorker && role === 'SELLER_STAFF';
   const CardTitle = compactStaff ? 'h4' : 'h3';
   const startingDelivery = staffDelivery && task.status === 'ASSIGNED';
+  const startingWork = isWorker && task.status === 'ASSIGNED';
   const canWorkOnInventory = staffDelivery && task.status === 'IN_PROGRESS';
   const cardRef = useRef<HTMLElement>(null);
   const [nearViewport, setNearViewport] = useState(false);
@@ -329,7 +330,7 @@ export function TaskItem({
     }
   }
 
-  async function submit(values: { report: string; status: string }) {
+  async function submit(values: { report?: string; status: string }) {
     if (
       busy ||
       uncertain ||
@@ -406,41 +407,18 @@ export function TaskItem({
     }
   }
   const quickTemplates = isTechnician
-    ? task.kind === 'KIOSK_REMOVAL'
-      ? task.status === 'ASSIGNED'
-        ? ['Đã nhận việc tháo dỡ kiosk', 'Đã có mặt tại điểm đặt để tháo dỡ kiosk'].map(
-            (value) => ({ label: value, value }),
-          )
-        : task.status === 'IN_PROGRESS'
-          ? [
-              'Đã tháo dỡ, kiểm kê thiết bị và thu hồi kiosk đầy đủ',
-              'Đã ngắt nguồn, tháo dỡ và bàn giao mặt bằng',
-            ].map((value) => ({ label: value, value }))
-          : []
-      : task.status === 'ASSIGNED'
-        ? ['Đã nhận việc kiểm tra sự cố tại tủ', 'Đã có mặt tại kiosk để kiểm tra sự cố'].map(
-            (value) => ({ label: value, value }),
-          )
-        : []
-    : !staffDelivery || qualityTask
-      ? []
-      : task.status === 'ASSIGNED'
-        ? [
-            {
-              label: `Bắt đầu ${deliveryTitle.toLocaleLowerCase('vi-VN')}`,
-              value: `Bắt đầu ${deliveryTitle.toLocaleLowerCase('vi-VN')}`,
-            },
-            { label: 'Đã có mặt tại kiosk', value: 'Đã có mặt tại kiosk' },
-          ]
-        : task.status === 'IN_PROGRESS'
-          ? [
-              { label: 'Đã nạp hoa đủ', value: 'Đã nạp hoa và kiểm tra đầy đủ' },
-              {
-                label: 'Các ô hoạt động tốt',
-                value: 'Đã nạp hoa xong, các ô hoạt động tốt',
-              },
-            ]
-          : [];
+    ? task.kind === 'KIOSK_REMOVAL' && task.status === 'IN_PROGRESS'
+      ? [
+          'Đã tháo dỡ, kiểm kê thiết bị và thu hồi kiosk đầy đủ',
+          'Đã ngắt nguồn, tháo dỡ và bàn giao mặt bằng',
+        ].map((value) => ({ label: value, value }))
+      : []
+    : staffDelivery && !qualityTask && task.status === 'IN_PROGRESS'
+      ? [
+          { label: 'Đã nạp hoa đủ', value: 'Đã nạp hoa và kiểm tra đầy đủ' },
+          { label: 'Các ô hoạt động tốt', value: 'Đã nạp hoa xong, các ô hoạt động tốt' },
+        ]
+      : [];
 
   const technicianDrawer = isTechnician && initiallyOpen;
   const incidentPanel = task.kind === 'INCIDENT' && (technicianDrawer || reviewingIncident);
@@ -469,9 +447,16 @@ export function TaskItem({
   const transitionForm = (
     <form
       noValidate
-      onSubmit={form.handleSubmit((values) =>
-        submit(singleChoiceWorker ? { ...values, status: choices[0] } : values),
-      )}
+      onSubmit={
+        startingWork
+          ? (event) => {
+              event.preventDefault();
+              void submit({ status: 'IN_PROGRESS' });
+            }
+          : form.handleSubmit((values) =>
+              submit(singleChoiceWorker ? { ...values, status: choices[0] } : values),
+            )
+      }
       className="staff-transition-form"
     >
       {!compactStaff && (
@@ -480,14 +465,14 @@ export function TaskItem({
             <h4>
               {canCancelOpenTask
                 ? 'Hủy công việc'
-                : startingDelivery || (isTechnician && task.status === 'ASSIGNED')
-                  ? 'Bắt đầu xử lý công việc'
+                : startingWork
+                  ? 'Bắt đầu công việc'
                   : reviewingIncident
                     ? 'Nghiệm thu'
                     : role === 'SELLER' && task.status === 'SUBMITTED'
                       ? 'Duyệt báo cáo'
                       : isTechnician
-                        ? 'Gửi báo cáo công việc'
+                        ? 'Gửi báo cáo'
                         : 'Cập nhật tiến độ & Báo cáo'}
             </h4>
           </div>
@@ -521,65 +506,67 @@ export function TaskItem({
           )}
         </>
       )}
-      <div className="staff-form-group">
-        <label htmlFor={`report-${task.id}`}>
-          {compactStaff
-            ? startingDelivery
-              ? 'Ghi chú khi bắt đầu'
-              : 'Kết quả công việc'
-            : canCancelOpenTask
-              ? 'Lý do hủy'
-              : role === 'SELLER'
-                ? 'Nội dung phản hồi'
-                : reviewingIncident
-                  ? 'Ghi chú nghiệm thu'
-                  : 'Nội dung cập nhật'}
-          {(role === 'SELLER' || isTechnician) && (
-            <span className="task-required" aria-hidden="true">
-              {' '}
-              *
-            </span>
-          )}
-        </label>
-        {quickTemplates.length > 0 && (
-          <div className="staff-quick-templates" aria-label="Gợi ý nội dung">
-            <span className="staff-quick-label">Gợi ý nhanh:</span>
-            <div className="staff-quick-chips">
-              {quickTemplates.map((template) => (
-                <button
-                  key={template.value}
-                  type="button"
-                  className="staff-chip-btn"
-                  onClick={() => form.setValue('report', template.value, { shouldValidate: true })}
-                >
-                  {template.label}
-                </button>
-              ))}
+      {!startingWork && (
+        <div className="staff-form-group">
+          <label htmlFor={`report-${task.id}`}>
+            {compactStaff
+              ? 'Kết quả công việc'
+              : canCancelOpenTask
+                ? 'Lý do hủy'
+                : role === 'SELLER'
+                  ? 'Nội dung phản hồi'
+                  : reviewingIncident
+                    ? 'Ghi chú nghiệm thu'
+                    : 'Nội dung cập nhật'}
+            {(role === 'SELLER' || isTechnician) && (
+              <span className="task-required" aria-hidden="true">
+                {' '}
+                *
+              </span>
+            )}
+          </label>
+          {quickTemplates.length > 0 && (
+            <div className="staff-quick-templates" aria-label="Gợi ý nội dung">
+              <span className="staff-quick-label">Gợi ý nhanh:</span>
+              <div className="staff-quick-chips">
+                {quickTemplates.map((template) => (
+                  <button
+                    key={template.value}
+                    type="button"
+                    className="staff-chip-btn"
+                    onClick={() =>
+                      form.setValue('report', template.value, { shouldValidate: true })
+                    }
+                  >
+                    {template.label}
+                  </button>
+                ))}
+              </div>
             </div>
-          </div>
-        )}
-        <textarea
-          id={`report-${task.id}`}
-          maxLength={2000}
-          rows={reviewingIncident ? 2 : 3}
-          placeholder={
-            canCancelOpenTask
-              ? 'Nhập lý do hủy (ít nhất 10 ký tự)…'
-              : 'Nhập nội dung (ít nhất 10 ký tự)…'
-          }
-          {...form.register('report', {
-            validate: (value) => (value?.trim().length ?? 0) >= 10 || 'Mô tả ít nhất 10 ký tự.',
-          })}
-          aria-invalid={Boolean(reportError)}
-          aria-describedby={reportError ? `report-error-${task.id}` : undefined}
-          disabled={busy}
-        />
-        {reportError && (
-          <p id={`report-error-${task.id}`} className="error" role="alert">
-            {reportError}
-          </p>
-        )}
-      </div>
+          )}
+          <textarea
+            id={`report-${task.id}`}
+            maxLength={2000}
+            rows={reviewingIncident ? 2 : 3}
+            placeholder={
+              canCancelOpenTask
+                ? 'Nhập lý do hủy (ít nhất 10 ký tự)…'
+                : 'Nhập nội dung (ít nhất 10 ký tự)…'
+            }
+            {...form.register('report', {
+              validate: (value) => (value?.trim().length ?? 0) >= 10 || 'Mô tả ít nhất 10 ký tự.',
+            })}
+            aria-invalid={Boolean(reportError)}
+            aria-describedby={reportError ? `report-error-${task.id}` : undefined}
+            disabled={busy}
+          />
+          {reportError && (
+            <p id={`report-error-${task.id}`} className="error" role="alert">
+              {reportError}
+            </p>
+          )}
+        </div>
+      )}
       <Button
         type="submit"
         disabled={
@@ -594,27 +581,23 @@ export function TaskItem({
           ? 'Đang cập nhật…'
           : canCancelOpenTask
             ? 'Xác nhận hủy'
-            : isTechnician
-              ? task.status === 'ASSIGNED'
-                ? 'Bắt đầu xử lý'
-                : 'Gửi báo cáo'
-              : startingDelivery
-                ? 'Bắt đầu'
-                : canWorkOnInventory
-                  ? 'Gửi báo cáo'
-                  : reviewingIncident
-                    ? selectedTransition === 'COMPLETED'
-                      ? 'Phê duyệt báo cáo'
-                      : selectedTransition === 'IN_PROGRESS'
-                        ? 'Yêu cầu bổ sung'
-                        : 'Xác nhận hủy'
-                    : role === 'SELLER' && task.status === 'SUBMITTED'
-                      ? selectedTransition === 'IN_PROGRESS'
-                        ? 'Yêu cầu làm lại'
-                        : selectedTransition === 'CANCELLED'
-                          ? 'Xác nhận hủy'
-                          : 'Duyệt báo cáo'
-                      : 'Xác nhận cập nhật'}
+            : startingWork
+              ? 'Bắt đầu công việc'
+              : isTechnician || canWorkOnInventory
+                ? 'Gửi báo cáo'
+                : reviewingIncident
+                  ? selectedTransition === 'COMPLETED'
+                    ? 'Phê duyệt báo cáo'
+                    : selectedTransition === 'IN_PROGRESS'
+                      ? 'Yêu cầu bổ sung'
+                      : 'Xác nhận hủy'
+                  : role === 'SELLER' && task.status === 'SUBMITTED'
+                    ? selectedTransition === 'IN_PROGRESS'
+                      ? 'Yêu cầu làm lại'
+                      : selectedTransition === 'CANCELLED'
+                        ? 'Xác nhận hủy'
+                        : 'Duyệt báo cáo'
+                    : 'Xác nhận cập nhật'}
       </Button>
     </form>
   );
@@ -876,7 +859,7 @@ export function TaskItem({
         {technicianDrawer && technicianIncidentSection}
         {compactStaff && canWorkOnInventory && choices.length > 0 && !needsRepairContext && (
           <details className="staff-report-disclosure">
-            <summary>Viết báo cáo</summary>
+            <summary>Gửi báo cáo</summary>
             {transitionForm}
           </details>
         )}

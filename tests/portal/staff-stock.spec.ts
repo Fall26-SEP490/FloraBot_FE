@@ -51,14 +51,14 @@ test('Staff opens the assigned Walk-in slot on the web and waits for the sensor 
   await page.goto('/staff');
   await page.getByRole('button', { name: 'Tiếp tục xử lý' }).click();
   await expect(page.getByRole('heading', { name: 'Nạp hoa · Ô A01' })).toBeVisible();
-  await expect(page.getByText('Viết báo cáo', { exact: true })).toHaveCount(0);
+  await expect(page.locator('summary').filter({ hasText: /^Gửi báo cáo$/ })).toHaveCount(0);
   await expect(page.getByText('Nạp hoa bán tại tủ')).toHaveCount(0);
   await page.getByRole('button', { name: 'Mở ô A01', exact: true }).click();
   await expect(page.getByText('Đã gửi yêu cầu mở ô. Chờ tủ phản hồi.')).toBeVisible();
   stage = 'Completed';
   await expect(page.getByText(/Tủ đã xác nhận thao tác hoàn tất/)).toBeVisible();
   await expect(page.getByText('Đã gửi yêu cầu mở ô. Chờ tủ phản hồi.')).toHaveCount(0);
-  await expect(page.getByText('Viết báo cáo', { exact: true })).toBeVisible();
+  await expect(page.locator('summary').filter({ hasText: /^Gửi báo cáo$/ })).toBeVisible();
 });
 
 for (const width of [390, 1440])
