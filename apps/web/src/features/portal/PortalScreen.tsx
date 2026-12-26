@@ -5,14 +5,6 @@ import dynamic from 'next/dynamic';
 import type { PortalScreen } from './portal.types';
 import { LoginGuard, PortalGuard } from './PortalGuard';
 
-const AdminLoginScreen = dynamic(() => import('./screens/AdminLoginScreen'), {
-  loading: () => (
-    <main id="main">
-      <p role="status">Đang tải đăng nhập vận hành…</p>
-    </main>
-  ),
-});
-
 const Receipt = dynamic(() => import('../receipts/Receipt'), {
   loading: () => (
     <main id="main">
@@ -109,12 +101,6 @@ export function PortalScreenRouter({
   section?: string;
 }) {
   switch (screen) {
-    case 'admin-login':
-      return (
-        <LoginGuard>
-          <AdminLoginScreen />
-        </LoginGuard>
-      );
     case 'receipt':
       return <Receipt />;
     case 'complaint':

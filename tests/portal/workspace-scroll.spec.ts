@@ -11,17 +11,18 @@ test('A workspace route starts at its heading after login from a scrolled page',
   await page.route('**/api/auth/me', (route) =>
     route.fulfill(signedIn ? { json: identity } : { status: 401, json: {} }),
   );
+  await page.route('**/api/auth/login', (route) => route.fulfill({ status: 401 }));
   await page.route('**/api/auth/admin/login', (route) => {
     signedIn = true;
     return route.fulfill({ json: identity });
   });
-  await page.goto('/admin/login');
+  await page.goto('/dang-nhap');
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
   await page.getByLabel('Email', { exact: true }).fill('scroll@florabot.test');
   await page.getByLabel('Mật khẩu', { exact: true }).fill('DemoTest12345!');
   await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
   await expect(page).toHaveURL(/\/admin$/);
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('Quản trị kiểm thử');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Tổng quan quản trị');
   await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
   await expect(page.getByRole('heading', { level: 1 })).toBeInViewport();
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));

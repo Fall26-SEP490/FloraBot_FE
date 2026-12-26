@@ -7,9 +7,15 @@ div.management-modal.lease-contract-dialog {
 }
 .lease-contract-dialog > .management-modal-header {
   flex: none;
+  align-items: center;
   margin: 0;
-  padding-bottom: 10px;
-  border: 0;
+  padding: 0 0 12px;
+  border-bottom: 1px solid #dae6dd;
+}
+.lease-contract-dialog .management-modal-heading-text h2 {
+  margin: 0;
+  font-size: clamp(18px, 3vw, 21px);
+  line-height: 1.35;
 }
 .lease-contract-dialog .management-modal-heading-text :is(h2, p),
 .lease-contract-dialog .lease-contract-body,
@@ -28,37 +34,56 @@ div.management-modal.lease-contract-dialog {
 .lease-contract-body {
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 14px 12px 18px 0;
+  padding: 16px 14px 20px 0;
 }
 .lease-contract-body dl,
 .lease-contract-body p {
   margin: 0;
 }
-.lease-contract-body dl > div + div {
-  margin-top: 5px;
+.lease-contract-body dl {
+  display: grid;
+  gap: 7px;
+}
+.lease-contract-body dl > div {
+  display: grid;
+  grid-template-columns: minmax(0, min(38%, 10rem)) minmax(0, 1fr);
+  align-items: baseline;
+  gap: 10px;
 }
 .lease-contract-body dt,
 .lease-contract-body dd {
-  display: inline;
   margin: 0;
 }
+.lease-contract-body dt {
+  display: flex;
+  justify-content: space-between;
+  gap: 4px;
+}
 .lease-contract-body dt::after {
-  content: ' · ';
+  content: ':';
 }
 .lease-contract-body dd {
   font-weight: 600;
 }
 .lease-contract-body h3 {
-  font-size: 17px;
-  margin: 22px 0 8px;
+  font-size: 16px;
+  line-height: 1.45;
+  margin: 18px 0 10px;
+  padding-top: 16px;
+  border-top: 1px solid #e4ebe5;
 }
 .lease-contract-body > div:first-child > h3:first-child {
   margin-top: 0;
+  padding-top: 0;
+  border: 0;
 }
 .lease-contract-body ol {
   list-style: decimal;
-  padding-left: 22px;
-  margin: 0 0 10px;
+  padding-left: 2em;
+  margin: 0;
+}
+.lease-contract-body li {
+  padding-left: 0.3em;
 }
 .lease-contract-body li + li {
   margin-top: 8px;
@@ -67,6 +92,7 @@ div.management-modal.lease-contract-dialog {
   font-weight: 600;
 }
 .lease-contract-actions {
+  flex: none;
   display: grid;
   grid-template-columns: 1fr 1.35fr;
   gap: 10px;
@@ -80,12 +106,14 @@ div.management-modal.lease-contract-dialog {
   height: auto;
 }
 .lease-contract .lease-expiry-note {
-  margin: 0 0 8px;
+  margin: 0 0 12px;
   font-size: 14px;
 }
 .lease-contract-body .lease-expiry {
-  list-style: disc;
-  margin-bottom: 0;
+  list-style: lower-roman;
+}
+.lease-contract-body .lease-expiry li::marker {
+  content: counter(list-item, lower-roman) ') ';
 }
 @media (min-width: 601px) {
   .lease-contract-actions {
@@ -102,6 +130,14 @@ div.management-modal.lease-contract-dialog {
   }
   .lease-contract-body {
     padding-right: 6px;
+    font-size: 14px;
+  }
+  .lease-contract-body dl > div {
+    gap: 7px;
+  }
+  .lease-contract-body dt {
+    justify-content: flex-start;
+    display: block;
   }
 }
 .lease-record-list {

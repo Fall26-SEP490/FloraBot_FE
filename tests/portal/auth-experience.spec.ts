@@ -19,7 +19,6 @@ const screens = [
   ['/dang-ky', 'Tạo tài khoản'],
   ['/quen-mat-khau', 'Quên mật khẩu?'],
   ['/dat-lai-mat-khau#token=test-reset-token', 'Tạo mật khẩu mới'],
-  ['/admin/login', 'Đăng nhập vận hành'],
 ] as const;
 
 for (const width of [320, 390, 1440]) {

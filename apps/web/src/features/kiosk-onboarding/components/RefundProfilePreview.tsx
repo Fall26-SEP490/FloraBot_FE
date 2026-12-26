@@ -7,7 +7,7 @@ import { getAccountProfile } from '../../profile/profile.api';
 import '../styles/refund-profile-preview.css';
 
 interface RefundProfilePreviewProps {
-  variant?: 'inline' | 'card';
+  variant?: 'inline' | 'card' | 'registration';
   title?: string;
   className?: string;
 }
@@ -17,6 +17,7 @@ export function RefundProfilePreview({
   title = 'Tài khoản nhận hoàn phí',
   className,
 }: RefundProfilePreviewProps) {
+  const registering = variant === 'registration';
   const titleId = useId();
   const session = useQuery(sessionQuery);
   const profile = useQuery({
@@ -30,7 +31,7 @@ export function RefundProfilePreview({
 
   const profileLink = (
     <Link href="/ho-so" target="_blank" rel="noopener noreferrer" className="refund-profile-link">
-      <span>Kiểm tra hồ sơ cá nhân</span>
+      <span>{registering ? 'Cập nhật hồ sơ' : 'Kiểm tra hồ sơ cá nhân'}</span>
       <ArrowUpRight size={14} aria-hidden="true" />
     </Link>
   );
@@ -45,10 +46,15 @@ export function RefundProfilePreview({
     <div className="refund-profile-account">
       <div className="refund-profile-bank-row">
         <strong className="refund-profile-bank">{bank.bankName}</strong>
-        <span className="refund-profile-mask">•••• {bank.accountLast4}</span>
+        <span className="refund-profile-mask">•••• {bank.accountLast4.slice(-4)}</span>
       </div>
-      <span className="refund-profile-holder">{bank.accountHolder}</span>
+      {!registering && <span className="refund-profile-holder">{bank.accountHolder}</span>}
     </div>
+  ) : registering ? (
+    <p className="refund-profile-hint">
+      Bạn có thể đăng ký thuê ngay và bổ sung thông tin ngân hàng trong hồ sơ cá nhân khi cần nhận
+      hoàn phí.
+    </p>
   ) : (
     <p className="refund-profile-missing">
       <CircleAlert size={15} aria-hidden="true" />
@@ -56,7 +62,7 @@ export function RefundProfilePreview({
     </p>
   );
 
-  if (variant === 'card') {
+  if (variant === 'card' || registering) {
     return (
       <section
         className={['refund-profile-card', className].filter(Boolean).join(' ')}
@@ -74,9 +80,11 @@ export function RefundProfilePreview({
           {profileLink}
         </div>
         <div className="refund-profile-body">{accountBody}</div>
-        <p className="refund-profile-note">
-          Thông tin trong hồ sơ cá nhân được dùng khi duyệt hoàn phí.
-        </p>
+        {!registering && (
+          <p className="refund-profile-note">
+            Thông tin trong hồ sơ cá nhân được dùng khi duyệt hoàn phí.
+          </p>
+        )}
       </section>
     );
   }

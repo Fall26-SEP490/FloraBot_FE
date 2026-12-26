@@ -432,16 +432,11 @@ test.describe('Real Auth Provider & Email OTP Flow (Mocked Network in Tests Only
     await expect(page).toHaveURL(/\/tai-khoan$/);
   });
 
-  test('Privileged admin login is password-only and does not show Google option', async ({
-    page,
-  }) => {
-    await page.goto('/admin/login');
-    await expect(page.getByRole('heading', { name: 'Đăng nhập vận hành' })).toBeVisible();
-    await expect(page.getByLabel('Email', { exact: true })).toBeVisible();
-    await expect(page.getByLabel('Mật khẩu', { exact: true })).toBeVisible();
-    // No Google button on privileged portal
-    await expect(page.locator('.auth-google-btn')).toHaveCount(0);
-    await expect(page.locator('.auth-social-section')).toHaveCount(0);
+  test('Old operations login URL opens the shared login and keeps returnUrl', async ({ page }) => {
+    await page.goto('/admin/login?returnUrl=%2Fho-so');
+    await expect(page).toHaveURL(/\/dang-nhap\?returnUrl=%2Fho-so$/);
+    await expect(page.getByRole('heading', { name: 'Đăng nhập', exact: true })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Dành cho Admin & nhân viên' })).toHaveCount(0);
   });
 
   test('Viewport 320px responsiveness: GIS and OTP views do not cause horizontal overflow', async ({

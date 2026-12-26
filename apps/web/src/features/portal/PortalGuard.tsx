@@ -60,15 +60,13 @@ export function PortalGuard({
     requiredRole === 'TECHNICIAN';
   const target =
     session.error instanceof ApiError && session.error.status === 401
-      ? isPlatformRole
-        ? '/admin/login'
-        : '/dang-nhap'
+      ? '/dang-nhap'
       : session.data && !allowed
         ? accountPath(session.data.role)
         : null;
   useEffect(() => {
     if (!target) return;
-    const loginTarget = target === '/dang-nhap' || target === '/admin/login';
+    const loginTarget = target === '/dang-nhap';
     const returnUrl = window.location.pathname + window.location.search + window.location.hash;
     router.replace(loginTarget ? `${target}?returnUrl=${encodeURIComponent(returnUrl)}` : target);
   }, [target, router]);
@@ -97,7 +95,7 @@ export function PortalGuard({
         </Button>
         {isPlatformRole && (
           <p>
-            <Link href="/admin/login">Về đăng nhập vận hành</Link>
+            <Link href="/dang-nhap">Về đăng nhập</Link>
           </p>
         )}
       </main>

@@ -68,7 +68,7 @@ test('Real registration, admin approval, provisioning and seller subscription', 
   expect(seller.status).toBe('PENDING');
   await expect(page.getByRole('status').filter({ hasText: 'Đã nhận đăng ký' })).toBeVisible();
 
-  await page.goto('/admin/login');
+  await page.goto('/dang-nhap');
   await loginAdminWithPacing(page, 'admin@florabot.vn', password);
   await page.goto('/admin/shops');
   await expect.poll(() => hubConnected).toBe(true);
@@ -115,7 +115,7 @@ test('Real registration, admin approval, provisioning and seller subscription', 
   await expect(page).toHaveURL(/\/admin$/);
   await page.getByRole('button', { name: /Mở menu người dùng/ }).click();
   await page.getByRole('button', { name: 'Đăng xuất' }).click();
-  await expect(page).toHaveURL(/\/admin\/login$/);
+  await expect(page).toHaveURL(/\/dang-nhap$/);
 
   // Operator-only account lookup uses the fixture's validated UUID, never a public setup endpoint.
   expect(seller.id).toMatch(/^[0-9a-f-]{36}$/);
@@ -247,7 +247,7 @@ test('Real registration, admin approval, provisioning and seller subscription', 
   expect((await page.request.get(`/api/admin/incidents/${reportId}`)).status()).toBe(403);
   await page.getByRole('button', { name: /Mở menu người dùng/ }).click();
   await page.getByRole('button', { name: 'Đăng xuất' }).click();
-  await page.goto('/admin/login');
+  await page.goto('/dang-nhap');
   await loginAdminWithPacing(page, 'admin@florabot.vn', password);
   await page.goto('/admin/incidents');
   const incidents = page.locator('.admin-incidents');

@@ -35,7 +35,7 @@ export default function TechnicianWorkspace({ section = 'tasks' }: { section?: s
   const logout = useMutation({
     mutationFn: logoutSession,
     onSuccess: async () => {
-      window.location.replace('/admin/login');
+      window.location.replace('/dang-nhap');
     },
   });
   if (session.isPending)
@@ -50,7 +50,7 @@ export default function TechnicianWorkspace({ section = 'tasks' }: { section?: s
         <h1>Không tải được phiên làm việc</h1>
         <p role="alert">Kiểm tra kết nối hoặc đăng nhập lại để tiếp tục.</p>
         <Button onClick={() => void session.refetch()}>Thử lại</Button>{' '}
-        <Link href="/admin/login">Về đăng nhập vận hành</Link>
+        <Link href="/dang-nhap">Về đăng nhập</Link>
       </main>
     );
   if (session.data.role !== 'TECHNICIAN')

@@ -68,7 +68,6 @@ function SiteHeader() {
       '/dang-ky',
       '/quen-mat-khau',
       '/dat-lai-mat-khau',
-      '/admin/login',
       '/receipt',
       '/phan-anh',
       '/lich-su-mua',
@@ -336,9 +335,7 @@ function Frame({ children }: { children: ReactNode }) {
   const authSurface = ['/dang-nhap', '/dang-ky', '/quen-mat-khau', '/dat-lai-mat-khau'].includes(
     pathname,
   );
-  const workspace =
-    /^\/(admin|seller|staff|operations|technician|workspace)(\/|$)/.test(pathname) &&
-    pathname !== '/admin/login';
+  const workspace = /^\/(admin|seller|staff|operations|technician|workspace)(\/|$)/.test(pathname);
   const customerSurface =
     pathname === '/ho-so' || pathname === '/tai-khoan' || pathname.startsWith('/dat-hoa/');
   const frameClassName = [

@@ -119,7 +119,7 @@ test('Public receipt stores a refund account through gateway/API without exposin
     },
   );
   expect(provisioned.status).toBe(0);
-  await page.goto('/admin/login');
+  await page.goto('/dang-nhap');
   await loginAdminWithPacing(page, payerEmail, payerPassword);
   await page.goto('/admin/refunds');
   const refunds = page.locator('.admin-refunds');
@@ -251,7 +251,7 @@ test('Public complaint creates exactly one dispute and evidence record through t
     },
   );
   expect(provisioned.status).toBe(0);
-  await page.goto('/admin/login');
+  await page.goto('/dang-nhap');
   await loginAdminWithPacing(page, email, password);
   await page.goto('/admin/complaints');
   const section = page.locator('.admin-complaints');
