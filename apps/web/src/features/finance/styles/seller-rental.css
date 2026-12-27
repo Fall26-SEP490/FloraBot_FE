@@ -950,6 +950,12 @@
   & .seller-terminations-panel th:last-child {
     width: 96px;
   }
+  & .subscription-row-status {
+    display: grid;
+    justify-items: center;
+    gap: 4px;
+    text-align: center;
+  }
   & .subscription-row-actions {
     display: flex;
     align-items: center;
@@ -1057,6 +1063,10 @@
     }
     & .subscription-history .business-table-scroll {
       margin-bottom: 0;
+    }
+    & .subscription-row-status {
+      justify-items: end;
+      text-align: right;
     }
     & .rental-data-row .subscription-row-actions > button {
       min-height: 38px;

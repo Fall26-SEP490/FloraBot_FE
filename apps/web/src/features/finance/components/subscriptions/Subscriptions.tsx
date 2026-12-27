@@ -10,7 +10,7 @@ import RefreshRegion from '@/shared/components/RefreshRegion';
 import { Modal, ConfirmDialog } from '@/shared/components/Modal';
 import { createPortal } from 'react-dom';
 import '../../styles/seller-rental.css';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useMutation, useQuery } from '@tanstack/react-query';
@@ -174,31 +174,31 @@ function KioskRenewalCard({
     },
   });
 
-  return (
-    <>
-      <tr
-        className="rental-data-row"
-        tabIndex={0}
-        onClick={() => setDetailOpen(true)}
-        onKeyDown={(event) => {
-          if (event.target === event.currentTarget && ['Enter', ' '].includes(event.key)) {
-            event.preventDefault();
-            setDetailOpen(true);
-          }
-        }}
-      >
-        <td data-label="Kiosk">
-          <strong>{kiosk.name || kiosk.code}</strong>
-          <small>Mã: {kiosk.code}</small>
-        </td>
-        <td data-label="Số ô">{slotCount ?? '—'}</td>
-        <td data-label="Ngày hết hạn">
-          {currentSub
-            ? `${new Date(currentSub.periodTo).toLocaleDateString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })}`
-            : '—'}
-        </td>
-        <td data-label="Phí kỳ thuê">{currentSub ? rentalMoney(currentSub.price) : '—'}</td>
-        <td data-label="Trạng thái">
+  const renderSubscription = (returnStatus?: ReactNode, returnAction?: ReactNode) => (
+    <tr
+      className="rental-data-row"
+      tabIndex={0}
+      onClick={() => setDetailOpen(true)}
+      onKeyDown={(event) => {
+        if (event.target === event.currentTarget && ['Enter', ' '].includes(event.key)) {
+          event.preventDefault();
+          setDetailOpen(true);
+        }
+      }}
+    >
+      <td data-label="Kiosk">
+        <strong>{kiosk.name || kiosk.code}</strong>
+        <small>Mã: {kiosk.code}</small>
+      </td>
+      <td data-label="Số ô">{slotCount ?? '—'}</td>
+      <td data-label="Ngày hết hạn">
+        {currentSub
+          ? `${new Date(currentSub.periodTo).toLocaleDateString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })}`
+          : '—'}
+      </td>
+      <td data-label="Phí kỳ thuê">{currentSub ? rentalMoney(currentSub.price) : '—'}</td>
+      <td data-label="Trạng thái">
+        <div className="subscription-row-status">
           <span
             className="subscription-status"
             data-status={renewal ? 'PENDING_PAYMENT' : currentSub?.status}
@@ -209,20 +209,35 @@ function KioskRenewalCard({
                 ? subscriptionStatusLabel[currentSub.status] || currentSub.status
                 : 'Chưa có kỳ thuê'}
           </span>
-        </td>
-        <td data-label="Thao tác" onClick={(event) => event.stopPropagation()}>
-          <div className="subscription-row-actions">
-            <button
-              type="button"
-              className="button button-outline"
-              onClick={() => setDetailOpen(true)}
-            >
-              {renewal ? 'Thanh toán' : 'Gia hạn'}
-            </button>
-            {currentSub && <SellerTerminationCard compact kiosk={kiosk} sellerId={sellerId} />}
-          </div>
-        </td>
-      </tr>
+          {returnStatus}
+        </div>
+      </td>
+      <td data-label="Thao tác" onClick={(event) => event.stopPropagation()}>
+        <div className="subscription-row-actions">
+          <button
+            type="button"
+            className="button button-outline"
+            onClick={() => setDetailOpen(true)}
+          >
+            {renewal ? 'Thanh toán' : 'Gia hạn'}
+          </button>
+          {returnAction}
+        </div>
+      </td>
+    </tr>
+  );
+
+  return (
+    <>
+      {currentSub ? (
+        <SellerTerminationCard
+          kiosk={kiosk}
+          sellerId={sellerId}
+          renderSubscription={renderSubscription}
+        />
+      ) : (
+        renderSubscription()
+      )}
       {(detailOpen || (returned && !returnDismissed)) &&
         createPortal(
           <Modal
@@ -591,6 +606,10 @@ export default function Subscriptions({
                   Promise.all([
                     kiosks.refetch(),
                     subscriptionsQuery.refetch(),
+                    queryClient.invalidateQueries({ queryKey: ['lease-checks', session.sellerId] }),
+                    queryClient.invalidateQueries({
+                      queryKey: ['seller-termination', session.sellerId],
+                    }),
                     queryClient.invalidateQueries({
                       queryKey: ['current-kiosk-application', session.id],
                     }),

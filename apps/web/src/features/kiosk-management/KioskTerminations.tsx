@@ -17,7 +17,7 @@ import RefreshRegion from '@/shared/components/RefreshRegion';
 import { createPortal } from 'react-dom';
 import '../finance/styles/seller-rental.css';
 import Select from '@/shared/components/Select';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Button, MapPin } from '@florabot/ui';
 import type { components } from '../../../../../packages/contracts/src/generated/api';
@@ -74,11 +74,11 @@ const textError = (error: unknown) =>
 export function SellerTerminationCard({
   kiosk,
   sellerId,
-  compact = false,
+  renderSubscription,
 }: {
   kiosk: SellerKioskItem;
   sellerId: string;
-  compact?: boolean;
+  renderSubscription?: (status: ReactNode, action: ReactNode) => ReactNode;
 }) {
   const [detailOpen, setDetailOpen] = useState(false);
   const [isFormOpen, setIsFormOpen] = useState(false);
@@ -88,11 +88,17 @@ export function SellerTerminationCard({
   const [notice, setNotice] = useState('');
   const checks = useLeases(sellerId, detailOpen);
   const lease = checks.data?.find((x) => x.id === kiosk.id);
-  const blocked = lease && blockers(lease).length > 0;
+  // LeaseNotices loads the shared board. Only skip a detail lookup for a known idle kiosk.
+  const needsCurrent =
+    !renderSubscription ||
+    detailOpen ||
+    (!checks.isLoading && (checks.isError || lease?.terminating !== false));
   const key = ['seller-termination', sellerId, kiosk.id];
   const current = useQuery({
     queryKey: key,
-    enabled: !compact || detailOpen,
+    enabled: needsCurrent,
+    staleTime: 0,
+    refetchInterval: renderSubscription ? 30_000 : false,
     queryFn: async () => {
       try {
         return await request<Termination>(
@@ -104,6 +110,13 @@ export function SellerTerminationCard({
       }
     },
   });
+  const refreshReturn = async (item: Termination) => {
+    queryClient.setQueryData(key, item);
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: ['lease-checks', sellerId] }),
+      queryClient.invalidateQueries({ queryKey: key }),
+    ]);
+  };
   const create = useMutation({
     mutationFn: () =>
       request<Termination>(
@@ -112,11 +125,11 @@ export function SellerTerminationCard({
         true,
         'POST',
       ),
-    onSuccess: async () => {
+    onSuccess: async (item) => {
       setReason('');
       setIsFormOpen(false);
       setNotice('Đã gửi yêu cầu chấm dứt.');
-      await queryClient.invalidateQueries({ queryKey: key });
+      await refreshReturn(item);
     },
   });
   const withdraw = useMutation({
@@ -127,26 +140,52 @@ export function SellerTerminationCard({
         true,
         'POST',
       ),
-    onSuccess: async () => {
+    onSuccess: async (item) => {
       setWithdrawReason('');
       setIsWithdrawOpen(false);
       setNotice('Đã rút yêu cầu chấm dứt thuê kiosk.');
-      await queryClient.invalidateQueries({ queryKey: key });
+      await refreshReturn(item);
     },
   });
 
-  const hasRequest = Boolean(current.data);
   const stage = current.data ? sellerTerminationStage(current.data) : null;
   const isPendingReview = current.data?.status === 'REQUESTED';
+  const active = needsCurrent && (isPendingReview || current.data?.status === 'ACCEPTED');
+  const checking =
+    checks.isLoading || (needsCurrent && (current.isPending || (current.isFetching && !active)));
+  const failed = needsCurrent && current.isError;
+  const canRequest =
+    current.isSuccess && (!current.data || ['CANCELLED', 'REJECTED'].includes(current.data.status));
+  const stageBadge = stage && (
+    <span className="seller-termination-badge" data-status={stage.code}>
+      {stage.label}
+    </span>
+  );
 
   return (
     <>
-      {compact ? (
-        <button type="button" className="button button-outline" onClick={() => setDetailOpen(true)}>
-          {isPendingReview || current.data?.status === 'ACCEPTED'
-            ? 'Xem yêu cầu trả tủ'
-            : 'Hủy thuê'}
-        </button>
+      {renderSubscription ? (
+        renderSubscription(
+          failed ? (
+            <span className="seller-termination-badge">Chưa tải được trạng thái trả tủ</span>
+          ) : active ? (
+            stageBadge
+          ) : null,
+          <button
+            type="button"
+            className="button button-outline"
+            disabled={checking}
+            onClick={() => (failed ? void current.refetch() : setDetailOpen(true))}
+          >
+            {checking
+              ? 'Đang kiểm tra…'
+              : failed
+                ? 'Thử lại'
+                : active
+                  ? 'Xem yêu cầu trả tủ'
+                  : 'Hủy thuê'}
+          </button>,
+        )
       ) : (
         <tr
           className="rental-data-row"
@@ -199,13 +238,12 @@ export function SellerTerminationCard({
                   <h3 className="seller-termination-kiosk-name">{kiosk.name || kiosk.code}</h3>
                   <div className="seller-termination-badges">
                     <span className="subscription-kiosk-code">Mã: {kiosk.code}</span>
-                    {current.data ? (
-                      <span className="seller-termination-badge" data-status={stage?.code}>
-                        {stage?.label}
-                      </span>
-                    ) : (
-                      <span className="seller-termination-badge is-active">Đang thuê vận hành</span>
-                    )}
+                    {stageBadge ??
+                      (current.isSuccess && (
+                        <span className="seller-termination-badge is-active">
+                          Đang thuê vận hành
+                        </span>
+                      ))}
                   </div>
                   {kiosk.address && (
                     <p className="seller-termination-kiosk-address">
@@ -216,7 +254,7 @@ export function SellerTerminationCard({
                 </div>
 
                 <div className="seller-termination-action">
-                  {!hasRequest && !isFormOpen && (
+                  {canRequest && !isFormOpen && (
                     <Button
                       type="button"
                       variant="outline"
@@ -318,7 +356,7 @@ export function SellerTerminationCard({
                 </div>
               ) : null}
 
-              {!hasRequest &&
+              {canRequest &&
                 isFormOpen &&
                 (checks.isPending ? (
                   <p>Đang kiểm tra tủ…</p>
@@ -326,7 +364,7 @@ export function SellerTerminationCard({
                   <button type="button" onClick={() => void checks.refetch()}>
                     Chưa kiểm tra được tủ. Thử lại
                   </button>
-                ) : blocked ? (
+                ) : blockers(lease).length > 0 ? (
                   <ReturnWarning row={lease} />
                 ) : (
                   <form
