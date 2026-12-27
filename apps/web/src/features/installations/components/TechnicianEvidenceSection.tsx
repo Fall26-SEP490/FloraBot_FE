@@ -74,8 +74,7 @@ export function TechnicianEvidenceSection({
     <div className="evidence-upload-block">
       <h4>1. Tải ảnh minh chứng hiện trường (bắt buộc)</h4>
       <p className="kiosk-help-text">
-        Chọn ảnh để tự động tải lên và đính kèm vào hồ sơ. Dùng ảnh chụp thực tế tủ sau khi lắp đặt,
-        rõ tem/mã QR. PNG, JPEG hoặc WebP, tối đa 5 MB mỗi ảnh.
+        Chụp rõ tủ sau khi lắp và tem/mã QR. Ảnh tự tải lên sau khi chọn.
       </p>
 
       <div className="file-input-row">
@@ -133,6 +132,10 @@ export function TechnicianEvidenceSection({
         </p>
       )}
 
+      <strong>
+        Ảnh đã đính kèm
+        {!evidenceLoading && !evidenceError ? ` (${evidenceItems.length})` : ''}
+      </strong>
       <TechnicianEvidenceGallery
         jobId={jobId}
         evidenceItems={evidenceItems}
@@ -156,10 +159,6 @@ export function TechnicianEvidenceGallery({
 >) {
   return (
     <div className="attached-evidence-list">
-      <strong>
-        Danh sách minh chứng đã đính kèm
-        {!evidenceLoading && !evidenceError ? ` (${evidenceItems.length})` : ''}:
-      </strong>
       {evidenceLoading ? (
         <p role="status">Đang tải minh chứng…</p>
       ) : evidenceError ? (

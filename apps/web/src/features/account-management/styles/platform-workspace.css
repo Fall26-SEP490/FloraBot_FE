@@ -160,7 +160,6 @@
     .dashboard-business,
     .personnel-summary-card,
     .operations-surface,
-    .tech-job-detail-card,
     .kiosk-empty-state,
     .dashboard-staff-guide
   ) {
@@ -656,29 +655,6 @@
   border-radius: 12px;
   box-shadow: none;
 }
-.workspace-portal-root.platform-workspace .technician-workspace-layout {
-  gap: 22px;
-  align-items: start;
-}
-.workspace-portal-root.platform-workspace .tech-job-card {
-  border-radius: 12px;
-  padding: 18px;
-  border-color: #dce6d8;
-  box-shadow: none;
-}
-.workspace-portal-root.platform-workspace .tech-job-card.is-selected {
-  background: #edf4e9;
-  border-color: #5e8a68;
-  box-shadow: inset 3px 0 #356b45;
-}
-.workspace-portal-root.platform-workspace .tech-job-detail-card {
-  padding: 24px;
-}
-.workspace-portal-root.platform-workspace .tech-contact-box {
-  background: #f7f9f4;
-  border-color: #e1e9dc;
-  border-radius: 12px;
-}
 .workspace-portal-root.platform-workspace .platform-installation-steps {
   list-style: none;
   padding: 18px 0;
@@ -780,11 +756,6 @@
   font-size: 0.71rem;
   color: #5c745d;
   margin-top: 5px;
-}
-@media (min-width: 1200px) {
-  .workspace-portal-root.platform-workspace .technician-workspace-layout {
-    grid-template-columns: minmax(250px, 0.7fr) minmax(0, 1.4fr);
-  }
 }
 @media (max-width: 1000px) {
   .workspace-portal-root.platform-workspace .platform-shop-layout {
@@ -944,9 +915,6 @@
   }
   .workspace-portal-root.platform-workspace .platform-card {
     padding: 15px;
-  }
-  .workspace-portal-root.platform-workspace .tech-job-detail-card {
-    padding: 18px;
   }
   .workspace-portal-root.platform-workspace .kiosk-empty-state {
     padding: 30px 20px;

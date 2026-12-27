@@ -1,6 +1,7 @@
 export type PortalScreen =
   | 'receipt'
   | 'complaint'
+  | 'refund-account'
   | 'guest-history'
   | 'login'
   | 'register'

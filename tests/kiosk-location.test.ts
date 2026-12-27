@@ -1,4 +1,5 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
+import { fetchPublicKiosks } from '../apps/web/src/features/kiosk-location/kiosk-location.api';
 import {
   parseCoordinate,
   sortPublicKiosks,
@@ -12,6 +13,29 @@ import {
   buildGoogleMapsDirectionsUrl,
   buildGoogleMapsSearchUrl,
 } from '../apps/web/src/features/kiosk-location/kiosk-location.utils';
+
+it('loads coordinates from every kiosk page with a single API prefix', async () => {
+  const fetchPage = vi
+    .fn()
+    .mockResolvedValueOnce(Response.json({ items: [{ id: 'a' }], hasMore: true }))
+    .mockResolvedValueOnce(
+      Response.json({
+        items: [{ id: 'b', latitude: '10.78', longitude: '106.7' }],
+        hasMore: false,
+      }),
+    );
+  vi.stubGlobal('fetch', fetchPage);
+  try {
+    const kiosks = await fetchPublicKiosks();
+    expect(fetchPage.mock.calls.map(([url]) => url)).toEqual([
+      '/api/kiosks?page=1&pageSize=100',
+      '/api/kiosks?page=2&pageSize=100',
+    ]);
+    expect(kiosks[1]).toMatchObject({ id: 'b', latitude: 10.78, longitude: 106.7 });
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
 
 describe('kioskTypes coordinates and URL helpers', () => {
   it('does NOT coerce blank or whitespace to 0', () => {

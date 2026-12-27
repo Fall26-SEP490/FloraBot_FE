@@ -1,5 +1,5 @@
 import type { ComponentProps } from 'react';
-import { transferReceiptContext } from '../receipt-navigation';
+import { transferReceiptContext, type ReceiptPath } from '../receipt-navigation';
 
 export default function ReceiptContextLink({
   to,
@@ -9,7 +9,7 @@ export default function ReceiptContextLink({
   children,
   ...props
 }: {
-  to: '/receipt' | '/phan-anh';
+  to: ReceiptPath;
   orderId: string;
   trackingToken: string;
   returnTo: string | null;

@@ -1,9 +1,9 @@
-import { useId, useRef } from 'react';
+import { useEffect, useId, useRef } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Button, Check, CircleAlert, ListChecks, MapPin } from '@florabot/ui';
 import { request, type Session } from '@/shared/lib/api';
 import { buildGoogleMapsDirectionsUrl } from '../../kiosk-location/kiosk-location.utils';
-import { KIOSK_STATUS_LABELS, TECHNICIAN_PROGRESS_STEPS } from '../installations.constants';
+import { TECHNICIAN_PROGRESS_STEPS } from '../installations.constants';
 import type { StaffEvidenceItem, TechnicianInstallationDetail } from '../installations.types';
 import { formatDateVN, getTechnicianStepIndex, validateReportText } from '../installations.utils';
 import { useTechnicianActions } from '../hooks/useTechnicianActions';
@@ -15,12 +15,15 @@ interface TechnicianJobDetailCardProps {
   job: TechnicianInstallationDetail;
   session: Session;
   onInvalidate: () => void;
+  /** True while a write is running, so the panel cannot be closed over it. */
+  onBusyChange: (busy: boolean) => void;
 }
 
 export function TechnicianJobDetailCard({
   job: selectedJob,
   session,
   onInvalidate,
+  onBusyChange,
 }: TechnicianJobDetailCardProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const reportInputId = useId();
@@ -57,6 +60,12 @@ export function TechnicianJobDetailCard({
     onInvalidate,
     fileInputRef,
   });
+
+  const busy = uploading || startMutation.isPending || submitReportMutation.isPending;
+  useEffect(() => {
+    onBusyChange(busy);
+    return () => onBusyChange(false);
+  }, [busy, onBusyChange]);
 
   const hasCoordinates =
     selectedJob.latitude != null &&
@@ -97,37 +106,7 @@ export function TechnicianJobDetailCard({
   };
 
   return (
-    <section className="tech-job-detail-card" aria-labelledby="job-detail-title">
-      <div className="job-detail-top">
-        <div>
-          <span className="kiosk-status-pill" data-status={selectedJob.status}>
-            {KIOSK_STATUS_LABELS[selectedJob.status] || selectedJob.status}
-          </span>
-          <h2 id="job-detail-title">{selectedJob.shopName}</h2>
-          <p className="job-address-primary">{selectedJob.installationAddress}</p>
-          <p className="job-code-subtitle">
-            Mã tủ phân bổ: <strong>{selectedJob.kioskCode}</strong>
-          </p>
-        </div>
-
-        {hasCoordinates && (
-          <div className="job-directions-action">
-            <a
-              href={buildGoogleMapsDirectionsUrl(
-                Number(selectedJob.latitude),
-                Number(selectedJob.longitude),
-              )}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="button button-outline directions-btn"
-            >
-              <MapPin size={16} aria-hidden="true" />
-              Chỉ đường Google Maps
-            </a>
-          </div>
-        )}
-      </div>
-
+    <div className="technician-drawer-body">
       {actionSuccess && (
         <div role="status" className="status-notice notice-success">
           <Check size={18} aria-hidden="true" />
@@ -170,26 +149,6 @@ export function TechnicianJobDetailCard({
         </div>
       )}
 
-      <div className="installation-next-action" role="status">
-        <span className="installation-eyebrow">
-          {['ACTIVE', 'RETURNED'].includes(selectedJob.status) ? 'Đã hoàn tất' : 'Bước tiếp theo'}
-        </span>
-        <h3>
-          {selectedJob.status === 'SCHEDULED'
-            ? 'Đến điểm hẹn và bắt đầu lắp đặt'
-            : selectedJob.status === 'INSTALLING'
-              ? 'Hoàn thiện ảnh và báo cáo'
-              : selectedJob.status === 'AWAITING_HANDOVER'
-                ? 'Đã nộp báo cáo thành công!'
-                : selectedJob.status === 'RETURNED'
-                  ? 'Đã tháo dỡ kiosk'
-                  : 'Đã bàn giao kiosk cho shop'}
-        </h3>
-        {selectedJob.status === 'INSTALLING' && (
-          <p className="technician-next-step">Cần ít nhất 1 ảnh và báo cáo.</p>
-        )}
-      </div>
-      {/* Contact Information & Stepper */}
       <ol className="installation-progress" aria-label="Tiến độ lắp đặt">
         {TECHNICIAN_PROGRESS_STEPS.map((label, index) => (
           <li
@@ -205,45 +164,54 @@ export function TechnicianJobDetailCard({
         ))}
       </ol>
 
-      <div className="installation-appointment">
-        <span>Lịch lắp đặt</span>
-        <strong>
-          {formatDateVN(selectedJob.scheduledDate)} · {selectedJob.timeWindow}
-        </strong>
-        <a href={`tel:${selectedJob.phone}`}>Gọi liên hệ: {selectedJob.phone}</a>
-      </div>
-      <details className="installation-contact-details">
-        <summary>Thông tin liên hệ & địa điểm</summary>
-        <div className="tech-contact-box">
+      <div className="installation-facts">
+        <dl>
           <div>
-            <strong>Điện thoại liên hệ:</strong>
-            <p>
+            <dt>Lịch hẹn</dt>
+            <dd>
+              {formatDateVN(selectedJob.scheduledDate)} · {selectedJob.timeWindow}
+            </dd>
+          </div>
+          <div>
+            <dt>Mã tủ</dt>
+            <dd>{selectedJob.kioskCode || '—'}</dd>
+          </div>
+          <div>
+            <dt>Điện thoại</dt>
+            <dd>
               <a href={`tel:${selectedJob.phone}`}>{selectedJob.phone}</a>
-            </p>
+            </dd>
           </div>
           <div>
-            <strong>Email thông báo:</strong>
-            <p>{selectedJob.contactEmail}</p>
+            <dt>Email</dt>
+            <dd>{selectedJob.contactEmail || '—'}</dd>
           </div>
-          <div>
-            <strong>Địa chỉ lắp đặt:</strong>
-            <p>{selectedJob.installationAddress}</p>
+          <div className="installation-facts-wide">
+            <dt>Địa chỉ lắp đặt</dt>
+            <dd>{selectedJob.installationAddress}</dd>
           </div>
-          <div>
-            <strong>Thời gian hẹn:</strong>
-            <p>
-              {formatDateVN(selectedJob.scheduledDate)} ({selectedJob.timeWindow})
-            </p>
-          </div>
-        </div>
-      </details>
+        </dl>
+        {hasCoordinates && (
+          <a
+            href={buildGoogleMapsDirectionsUrl(
+              Number(selectedJob.latitude),
+              Number(selectedJob.longitude),
+            )}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="tech-maps-link"
+          >
+            <MapPin size={16} aria-hidden="true" />
+            Chỉ đường Google Maps
+          </a>
+        )}
+      </div>
       {selectedJob.reworkReason && selectedJob.status !== 'INSTALLING' && (
         <details className="installation-contact-details">
           <summary>Góp ý ở lần kiểm tra trước</summary>
           <p>{selectedJob.reworkReason}</p>
         </details>
       )}
-      {/* STEP 1: START VISIT */}
       {['SCHEDULED', 'INSTALLING', 'AWAITING_HANDOVER'].includes(selectedJob.status) && (
         <>
           {selectedJob.kioskId && (
@@ -305,16 +273,13 @@ export function TechnicianJobDetailCard({
               <label htmlFor={reportInputId}>Nội dung báo cáo chi tiết:</label>
               <textarea
                 disabled={submitReportMutation.isPending}
-                aria-describedby={`${reportInputId}-hint`}
+                aria-describedby={`${reportInputId}-checks`}
                 id={reportInputId}
                 rows={3}
                 value={reportText}
                 onChange={(e) => setReportText(e.target.value)}
                 placeholder="Nhập kết quả lắp đặt và kiểm tra…"
               />
-              <p id={`${reportInputId}-hint`} className="kiosk-help-text">
-                Tối thiểu 10 ký tự và 1 ảnh.
-              </p>
               {reportText && (
                 <p className="kiosk-help-text" role="status">
                   {draftSaved
@@ -324,7 +289,11 @@ export function TechnicianJobDetailCard({
               )}
             </div>
 
-            <ul className="installation-submit-checklist" aria-label="Điều kiện nộp báo cáo">
+            <ul
+              id={`${reportInputId}-checks`}
+              className="installation-submit-checklist"
+              aria-label="Điều kiện nộp báo cáo"
+            >
               <li
                 data-complete={
                   !evidenceQuery.isPending && !evidenceQuery.isError && evidenceItems.length > 0
@@ -384,6 +353,6 @@ export function TechnicianJobDetailCard({
           />
         </section>
       )}
-    </section>
+    </div>
   );
 }

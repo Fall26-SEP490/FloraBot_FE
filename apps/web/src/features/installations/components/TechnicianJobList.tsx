@@ -1,87 +1,88 @@
-import { ClipboardList, ListChecks, MapPin } from '@florabot/ui';
+import { ArrowRight, Button } from '@florabot/ui';
+import WorkspaceTable from '@/features/portal/components/WorkspaceTable';
 import { KIOSK_STATUS_LABELS } from '../installations.constants';
 import type { TechnicianInstallationSummary } from '../installations.types';
 import { formatDateVN } from '../installations.utils';
 
-interface TechnicianInstallationCardProps {
-  job: TechnicianInstallationSummary;
-  isSelected: boolean;
-  onSelect: () => void;
-}
-
-function TechnicianInstallationCard({
-  job,
-  isSelected,
-  onSelect,
-}: TechnicianInstallationCardProps) {
-  return (
-    <button
-      type="button"
-      className={`tech-job-card ${isSelected ? 'is-selected' : ''}`}
-      onClick={onSelect}
-      aria-pressed={isSelected}
-    >
-      <div className="job-card-header">
-        <strong className="job-shop-name">{job.shopName}</strong>
-        <span className="kiosk-status-pill" data-status={job.status}>
-          {KIOSK_STATUS_LABELS[job.status] || job.status}
-        </span>
-      </div>
-
-      <p className="job-address-line">
-        <MapPin size={16} aria-hidden="true" />
-        <span>{job.installationAddress}</span>
-      </p>
-
-      <div className="job-meta-row">
-        <span>
-          <ClipboardList size={14} aria-hidden="true" /> {formatDateVN(job.scheduledDate)}
-        </span>
-        <span>
-          <ListChecks size={14} aria-hidden="true" /> {job.timeWindow}
-        </span>
-        <span>
-          Tủ: <code>{job.kioskCode}</code>
-        </span>
-      </div>
-
-      <span className="technician-job-action">
-        {job.status === 'SCHEDULED'
-          ? 'Xem lịch & bắt đầu'
-          : job.status === 'INSTALLING'
-            ? 'Tiếp tục lắp đặt'
-            : 'Xem báo cáo'}
-      </span>
-      {job.reworkReason && job.status === 'INSTALLING' && (
-        <div className="job-rework-tag" role="alert">
-          Cần làm lại: {job.reworkReason}
-        </div>
-      )}
-    </button>
-  );
-}
-
 interface TechnicianJobListProps {
   jobs: TechnicianInstallationSummary[];
-  selectedJobId?: string | null;
-  onSelectJobId: (id: string) => void;
+  onOpen: (id: string) => void;
 }
 
-export function TechnicianJobList({ jobs, selectedJobId, onSelectJobId }: TechnicianJobListProps) {
+export function TechnicianJobList({ jobs, onOpen }: TechnicianJobListProps) {
   return (
-    <section className="tech-jobs-list" aria-label="Danh sách công việc lắp đặt">
-      <div className="tech-list-heading">
-        <h2>Phiếu được giao</h2>
-        <span>{jobs.length}</span>
-      </div>
-      {jobs.map((job) => (
-        <TechnicianInstallationCard
-          key={job.id}
-          job={job}
-          isSelected={selectedJobId === job.id}
-          onSelect={() => onSelectJobId(job.id)}
-        />
-      ))}
-    </section>
+    <WorkspaceTable label="Danh sách phiếu lắp đặt">
+      <table className="admin-monitor-table technician-task-table">
+        <thead>
+          <tr>
+            <th scope="col">Shop / Kiosk</th>
+            <th scope="col">Địa chỉ lắp đặt</th>
+            <th scope="col">Trạng thái</th>
+            <th scope="col">Lịch hẹn</th>
+            <th scope="col">
+              <span className="sr-only">Chi tiết</span>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {jobs.map((job) => (
+            <tr
+              key={job.id}
+              className="technician-task-row"
+              tabIndex={0}
+              onClick={(event) => {
+                if ((event.target as HTMLElement).closest('button, a')) return;
+                onOpen(job.id);
+              }}
+              onKeyDown={(event) => {
+                if (event.target !== event.currentTarget) return;
+                if (event.key === 'Enter' || event.key === ' ') {
+                  event.preventDefault();
+                  onOpen(job.id);
+                }
+              }}
+            >
+              <td>
+                <strong>{job.shopName}</strong>
+                <span className="table-secondary">{job.kioskCode || '—'}</span>
+              </td>
+              <td>
+                <span className="technician-table-address" title={job.installationAddress}>
+                  {job.installationAddress}
+                </span>
+                {job.reworkReason && job.status === 'INSTALLING' && (
+                  <span
+                    className="table-secondary table-truncate installation-rework"
+                    title={job.reworkReason}
+                  >
+                    Cần làm lại: {job.reworkReason}
+                  </span>
+                )}
+              </td>
+              <td>
+                <span className="table-badge" data-state={job.status}>
+                  {KIOSK_STATUS_LABELS[job.status] || job.status}
+                </span>
+              </td>
+              <td>
+                <span className="technician-table-time">{formatDateVN(job.scheduledDate)}</span>
+                <span className="table-secondary">{job.timeWindow}</span>
+              </td>
+              <td>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="seller-task-open"
+                  aria-label={`Mở phiếu ${job.shopName}, ${job.kioskCode || job.id}`}
+                  onClick={() => onOpen(job.id)}
+                >
+                  <ArrowRight size={18} aria-hidden="true" />
+                </Button>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </WorkspaceTable>
   );
 }

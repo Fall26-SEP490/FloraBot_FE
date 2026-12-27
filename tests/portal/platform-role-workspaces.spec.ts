@@ -527,7 +527,7 @@ test('Technician installation detail and evidence errors block actions until ret
   state.failTechDetail = true;
   state.evidenceError = true;
   await page.goto('/technician/installations');
-  await page.locator('.tech-job-card').first().click();
+  await page.locator('#technician-installations tbody tr').first().click();
   await expect(page.getByRole('button', { name: 'Tải lại chi tiết lắp đặt' })).toBeVisible();
   await expect(page.getByRole('button', { name: /Bắt đầu lắp đặt/ })).toHaveCount(0);
   state.failTechDetail = false;
@@ -561,9 +561,7 @@ test('Technician installation detail and evidence errors block actions until ret
   });
   await page.getByLabel('Nội dung báo cáo chi tiết:').fill('Ngắn');
   await expect(submit).toBeDisabled();
-  await expect(
-    page.getByText('Viết ít nhất 10 ký tự. Cần đính kèm thành công ít nhất 1 ảnh trước khi gửi.'),
-  ).toBeVisible();
+  await expect(page.getByText('Nội dung: 4 ký tự · tối thiểu 10 ký tự')).toBeVisible();
   expect(writes.some((write) => write.path.endsWith('/submit'))).toBe(false);
   await page
     .getByLabel('Nội dung báo cáo chi tiết:')

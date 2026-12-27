@@ -42,9 +42,12 @@ export function useCatalogFilters(
     shopFilter,
     kioskFilter,
     availabilityFilter,
-    sortBy,
+    sortBy: requestedSort,
     tags: advancedTags,
   } = state;
+  const [keepDefault, setKeepDefault] = useState(false);
+  const sortBy =
+    requestedSort === 'default' && !keepDefault && distances?.size ? 'nearest' : requestedSort;
   const [draftState, setDraftState] = useState({ search, value: search });
   const draft = draftState.search === search ? draftState.value : search;
   const setDraft = (value: string) => setDraftState({ search, value });
@@ -95,7 +98,10 @@ export function useCatalogFilters(
   const setShopFilter = (value: string) => update('shop', value);
   const setKioskFilter = (value: string) => update('kiosk', value);
   const setAvailabilityFilter = (value: AvailabilityFilter) => update('mode', value);
-  const setSortBy = (value: SortOption) => update('sort', value);
+  const setSortBy = (value: SortOption) => {
+    setKeepDefault(value === 'default');
+    update('sort', value);
+  };
   const setPage = (value: number) => update('page', String(value), false);
   const applyAdvancedTags = (tags: readonly string[], replaceSearch: boolean) => {
     const params = new URLSearchParams(window.location.search);

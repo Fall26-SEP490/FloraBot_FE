@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import { useCatalogOrigin } from './hooks/useCatalogOrigin';
 import './styles/catalog.css';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
@@ -100,7 +101,9 @@ export default function FlowerShop({ storefrontSellerId }: { storefrontSellerId?
   });
   const shopRating = readReviewRating(shopReviews.data?.shopAverage, shopReviews.data?.shopCount);
 
-  const [origin, setOrigin] = useState<GeolocationCoordinates | null>(null);
+  const automaticOrigin = useCatalogOrigin();
+  const [manualOrigin, setOrigin] = useState<GeolocationCoordinates | null>(null);
+  const origin = manualOrigin ?? automaticOrigin.data ?? null;
   const [locating, setLocating] = useState(false);
   const [locationError, setLocationError] = useState(false);
   const [advancedSearchOpen, setAdvancedSearchOpen] = useState(false);

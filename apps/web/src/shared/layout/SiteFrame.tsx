@@ -70,6 +70,7 @@ function SiteHeader() {
       '/dat-lai-mat-khau',
       '/receipt',
       '/phan-anh',
+      '/hoan-tien',
       '/lich-su-mua',
     ].includes(pathname),
     retryOnMount: true,
@@ -342,7 +343,7 @@ function Frame({ children }: { children: ReactNode }) {
     'site-frame',
     workspace ? 'site-frame-workspace' : '',
     customerSurface ? 'site-frame-customer' : '',
-    ['/', '/dat-hoa', '/tim-kiosk', '/receipt', '/phan-anh'].includes(pathname) ||
+    ['/', '/dat-hoa', '/tim-kiosk', '/receipt', '/phan-anh', '/hoan-tien'].includes(pathname) ||
     pathname.startsWith('/dat-hoa/cua-hang/')
       ? 'site-frame-botanical'
       : '',
