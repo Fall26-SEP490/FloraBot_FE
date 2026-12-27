@@ -257,6 +257,33 @@
   padding-top: 1.2rem;
   margin-top: 1rem;
 }
+.kiosk-connection-key {
+  min-width: 0;
+  margin-block: 0.75rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid #d2e2d5;
+  border-radius: 12px;
+  color: #193e2e;
+  background: #f7faf7;
+}
+.kiosk-connection-key > summary {
+  cursor: pointer;
+  font-weight: 650;
+  min-height: 44px;
+  padding-block: 0.55rem;
+}
+.kiosk-connection-key .kiosk-provision-panel {
+  display: grid;
+  gap: 0.75rem;
+}
+.kiosk-connection-key .provision-field-row {
+  overflow-wrap: anywhere;
+}
+.kiosk-connection-key input {
+  width: 100%;
+  min-width: 0;
+  font-family: monospace;
+}
 .installation-modal .kiosk-provision-panel {
   min-width: 0;
 }

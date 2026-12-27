@@ -132,12 +132,12 @@ test('Payment callback opens the exact kiosk renewal from shared browser storage
     },
     { kioskId, renewalId },
   );
-  await page.route('**/api/me/kiosks', (r) =>
+  await page.route('**/api/me/kiosks*', (r) =>
     r.fulfill({
       json: [{ id: kioskId, code: 'K-02', name: 'Kiosk cần gia hạn', status: 'OFFLINE' }],
     }),
   );
-  await page.route('**/api/sellers/shop/subscriptions', (r) =>
+  await page.route('**/api/sellers/shop/subscriptions*', (r) =>
     r.fulfill({
       json: { subscriptions: [{ ...pending, id: renewalId, kioskId, status: 'ACTIVE' }] },
     }),
@@ -147,6 +147,43 @@ test('Payment callback opens the exact kiosk renewal from shared browser storage
   await expect(page.locator(`#renewal-${kioskId}`).getByRole('status')).toContainText(
     'Đã thanh toán',
   );
+});
+
+test('Rental rows and details show the slot count of the matching kiosk', async ({ page }) => {
+  await fixture(page, false);
+  await page.route('**/api/me/kiosks*', (r) =>
+    r.fulfill({
+      json: {
+        items: [
+          { id: 'hcm', code: 'K-HCM', name: 'Kiosk HCM', slotCount: 4, status: 'ONLINE' },
+          { id: 'q1', code: 'K-Q1', name: 'Kiosk Q1', status: 'OFFLINE' },
+        ],
+        hasMore: false,
+      },
+    }),
+  );
+  await page.route('**/api/kiosk-rentals*', (r) =>
+    r.fulfill({
+      json: {
+        requests: [],
+        types: [],
+        units: [{ id: 'q1', slots: 12, nextFee: 80000 }],
+      },
+    }),
+  );
+  await page.goto('/seller/subscriptions');
+  for (const [name, slots] of [
+    ['Kiosk HCM', '4'],
+    ['Kiosk Q1', '12'],
+  ]) {
+    const row = page.locator('.rental-data-row').filter({ hasText: name });
+    await expect(row.locator('td[data-label="Số ô"]')).toHaveText(slots);
+    await row.getByRole('button', { name: 'Gia hạn', exact: true }).click();
+    await expect(
+      page.getByRole('dialog').getByText(slots + ' ô tủ', { exact: true }),
+    ).toBeVisible();
+    await page.keyboard.press('Escape');
+  }
 });
 
 for (const width of [390, 1366]) {
@@ -306,16 +343,49 @@ test('cancel rental opens only the termination dialog', async ({ page }) => {
   await expect(page.getByRole('dialog')).toContainText('Chấm dứt thuê');
 });
 
-for (const width of [390, 1366]) {
+for (const width of [390, 1024, 1366]) {
   test(`Rental actions fit their labels at ${width}`, async ({ page }) => {
     await fixture(page, false);
+    await page.route('**/api/sellers/shop/subscriptions*', (r) =>
+      r.fulfill({
+        json: {
+          subscriptions: [
+            { ...pending, id: 'active-hcm', status: 'ACTIVE' },
+            { ...pending, id: 'active-q1', kioskId: 'q1', price: 1200000, status: 'ACTIVE' },
+          ],
+        },
+      }),
+    );
     await page.route('**/api/sellers/shop/kiosks/hcm/termination-requests/current', (r) =>
       r.fulfill({ json: { id: 'return-hcm', status: 'REQUESTED', kioskId: 'hcm' } }),
     );
     await page.setViewportSize({ width, height: 900 });
     await page.goto('/seller/subscriptions');
     const row = page.locator('.rental-data-row').filter({ hasText: 'Kiosk HCM' });
-    await row.getByRole('button', { name: 'Hủy thuê', exact: true }).click();
+    const renew = row.getByRole('button', { name: 'Gia hạn', exact: true });
+    const cancel = row.getByRole('button', { name: 'Hủy thuê', exact: true });
+    await expect(cancel).toBeVisible();
+    const renewBox = await renew.boundingBox();
+    const cancelBox = await cancel.boundingBox();
+    expect(renewBox!.y).toBeCloseTo(cancelBox!.y, 0);
+    expect(renewBox!.x + renewBox!.width).toBeLessThan(cancelBox!.x);
+    if (width === 1366) {
+      expect(renewBox!.height).toBeLessThanOrEqual(36);
+      expect((await row.boundingBox())!.height).toBeLessThan(80);
+    }
+    const table = page.locator('.subscription-kiosk-section .business-table-scroll');
+    if (width === 390) {
+      await table.evaluate((el) => el.scrollIntoView({ block: 'start', behavior: 'instant' }));
+      const lastButton = table.getByRole('button', { name: 'Hủy thuê', exact: true }).last();
+      expect(
+        await lastButton.evaluate((button) => {
+          const { right, top, height } = button.getBoundingClientRect();
+          return button.contains(document.elementFromPoint(right - 10, top + height / 2));
+        }),
+      ).toBe(true);
+    }
+    await table.screenshot({ path: `artifacts/seller-rental-table-${width}.png` });
+    await cancel.click();
     const returnRequest = row.getByRole('button', { name: 'Xem yêu cầu trả tủ', exact: true });
     await expect(returnRequest).toHaveCount(1);
     await page.keyboard.press('Escape');
@@ -333,8 +403,8 @@ for (const width of [390, 1366]) {
       );
     });
     expect(labelFits).toBe(true);
-    expect((await returnRequest.boundingBox())?.width).toBe(
-      (await row.getByRole('button', { name: 'Gia hạn', exact: true }).boundingBox())?.width,
-    );
+    expect((await renew.boundingBox())!.y).toBeCloseTo((await returnRequest.boundingBox())!.y, 0);
+    expect(await table.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+    await table.screenshot({ path: `artifacts/seller-rental-actions-${width}.png` });
   });
 }

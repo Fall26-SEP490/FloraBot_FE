@@ -48,10 +48,9 @@ export function ProvisionedKeyModal({ info, onClose }: ProvisionedKeyModalProps)
         <CircleAlert size={18} aria-hidden="true" />
         <div>
           <p>
-            <strong>Lưu ý bảo mật quan trọng:</strong> Khóa API này chỉ hiển thị{' '}
-            <strong>duy nhất một lần</strong>. Máy chủ chỉ lưu bản băm SHA-256 để xác thực. Hãy sao
-            chép để cấu hình màn hình kiosk. Sau khi đóng bảng này, khóa sẽ không thể xem lại. Bộ
-            cấu hình firmware được tải riêng trong mục Cấu hình ESP32.
+            Hãy sao chép khóa để cấu hình màn hình kiosk. Người được phân công có thể xem lại trong
+            mục <strong>Thiết bị và khóa kết nối</strong>. Bộ cấu hình firmware nằm trong mục Cấu
+            hình ESP32.
           </p>
         </div>
       </div>

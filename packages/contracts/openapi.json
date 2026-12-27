@@ -11508,7 +11508,7 @@
         "tags": [
           "KioskOnboarding"
         ],
-        "description": "Manager tạo kiosk mở cho thuê bằng address, coordinates, walkInSlots, preorderSlots và annualRentalPrice; giá là giá tổng năm riêng cho kiosk. Có thể tiếp tục enroll theo applicationId trong luồng cũ. Manager tạo tủ được tự gán quyền xem cấu hình ESP32; không cần Admin phân công ban đầu. Kiosk được tạo OFFLINE; provisioning state tách biệt trạng thái ONLINE. API key chỉ trả một lần, không trả bí mật ESP32 trong response.",
+        "description": "Manager tạo kiosk mở cho thuê bằng address, coordinates, walkInSlots, preorderSlots và annualRentalPrice; giá là giá tổng năm riêng cho kiosk. Có thể tiếp tục enroll theo applicationId trong luồng cũ. Manager tạo tủ được tự gán quyền xem cấu hình ESP32. Kiosk được tạo OFFLINE. Phản hồi no-store chứa khóa màn hình kiosk, có thể xem lại qua endpoint kiểm tra phân công hiện tại.",
         "requestBody": {
           "content": {
             "application/json": {
@@ -11678,6 +11678,88 @@
         }
       }
     },
+    "/api/operations/kiosks/{id}/connection-key": {
+      "post": {
+        "tags": [
+          "KioskOnboarding"
+        ],
+        "summary": "Xem khóa API hiện tại của màn hình kiosk",
+        "description": "Dùng phiên đăng nhập hiện tại. Chỉ Manager quản lý tủ hoặc Technical được giao phiếu lắp đặt đang mở. Phản hồi no-store. Khóa cũ chỉ có bản băm hoặc không còn giải mã được trả 409. Không cấp lại khóa.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProvisionKioskKeyResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/operations/kiosks/{id}/provision-key": {
       "post": {
         "tags": [
@@ -11701,6 +11783,118 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ProvisionKioskKeyResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/staff/kiosk-installations/{installationId}/connection-key": {
+      "post": {
+        "tags": [
+          "KioskOnboarding"
+        ],
+        "summary": "Xem khóa API hiện tại của màn hình kiosk",
+        "description": "Dùng phiên đăng nhập hiện tại. Chỉ Manager quản lý tủ hoặc Technical được giao phiếu lắp đặt đang mở. Phản hồi no-store. Khóa cũ chỉ có bản băm hoặc không còn giải mã được trả 409. Không cấp lại khóa.",
+        "parameters": [
+          {
+            "name": "installationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProvisionKioskKeyResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
                 }
               }
             }
@@ -28996,7 +29190,8 @@
           "longitude",
           "coordinates",
           "locationComplete",
-          "canEditLocation"
+          "canEditLocation",
+          "slotCount"
         ],
         "type": "object",
         "properties": {
@@ -29052,6 +29247,14 @@
           },
           "canEditLocation": {
             "type": "boolean"
+          },
+          "slotCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         },
         "additionalProperties": false

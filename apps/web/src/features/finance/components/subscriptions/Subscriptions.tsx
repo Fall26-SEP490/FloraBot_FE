@@ -23,7 +23,7 @@ import type { components } from '../../../../../../../packages/contracts/src/gen
 import type { SellerKioskItem } from '../../../kiosk-management/kiosk-management.types';
 
 import { LeaseReview } from '../../../kiosk-onboarding/components/LeaseReview';
-import { rentalBoardQuery } from '../../../kiosk-rentals/rental-board.api';
+import { rentalBoardQuery, type Unit } from '../../../kiosk-rentals/rental-board.api';
 import { rentalMoney } from '../../../kiosk-pricing/kiosk-pricing';
 import { rememberPaymentReturn } from '../../../orders/payment-return';
 import { SellerTerminationCard } from '../../../kiosk-management/KioskTerminations';
@@ -51,6 +51,7 @@ const subscriptionStatusLabel: Record<string, string> = {
 
 function KioskRenewalCard({
   kiosk,
+  unit,
   sellerId,
   userId,
   subscriptions = [],
@@ -59,6 +60,7 @@ function KioskRenewalCard({
   onRefresh,
 }: {
   kiosk: SellerKioskItem;
+  unit?: Unit;
   sellerId: string;
   userId: string;
   subscriptions?: SubscriptionResponse[];
@@ -66,8 +68,8 @@ function KioskRenewalCard({
   returnedRenewalId: string | null;
   onRefresh: () => Promise<SubscriptionResponse[]>;
 }) {
-  const quotes = useQuery(rentalBoardQuery(userId));
-  const nextFee = quotes.data?.units?.find((k) => k.id === kiosk.id)?.nextFee;
+  const nextFee = unit?.nextFee;
+  const slotCount = kiosk.slotCount ?? unit?.slots;
   const [payment, setPayment] = useState<{
     subscriptionId: string;
     data: RenewalPaymentLinkResponse;
@@ -189,7 +191,7 @@ function KioskRenewalCard({
           <strong>{kiosk.name || kiosk.code}</strong>
           <small>Mã: {kiosk.code}</small>
         </td>
-        <td data-label="Số ô">{kiosk.slotCount ?? '—'}</td>
+        <td data-label="Số ô">{slotCount ?? '—'}</td>
         <td data-label="Ngày hết hạn">
           {currentSub
             ? `${new Date(currentSub.periodTo).toLocaleDateString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })}`
@@ -248,8 +250,8 @@ function KioskRenewalCard({
                   <span className="subscription-kiosk-status" data-status={kiosk.status}>
                     {kioskStatusLabel[kiosk.status] || kiosk.status}
                   </span>
-                  {typeof kiosk.slotCount === 'number' && (
-                    <span className="subscription-kiosk-slots">{kiosk.slotCount} ô tủ</span>
+                  {slotCount != null && (
+                    <span className="subscription-kiosk-slots">{slotCount} ô tủ</span>
                   )}
                 </div>
                 {activeReturn && (
@@ -553,6 +555,11 @@ export default function Subscriptions({
     ['EXPIRED', 'TERMINATED'].includes(subscription.status),
   );
   const orderedKiosks = latestRentalFirst(kiosks.data ?? [], subscriptions);
+  const board = useQuery({
+    ...rentalBoardQuery(session.id),
+    enabled: view === 'current' && orderedKiosks.length > 0,
+  });
+  const unitsById = new Map(board.data?.units.map((unit) => [unit.id, unit]));
 
   // Keep period order for selecting the applicable term inside each kiosk.
   const subList = [...subscriptions].sort((a, b) => b.periodFrom.localeCompare(a.periodFrom));
@@ -666,6 +673,7 @@ export default function Subscriptions({
                         <KioskRenewalCard
                           key={kiosk.id}
                           kiosk={kiosk}
+                          unit={unitsById.get(kiosk.id)}
                           sellerId={session.sellerId!}
                           userId={session.id}
                           subscriptions={subList}

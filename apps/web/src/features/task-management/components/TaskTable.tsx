@@ -1,7 +1,7 @@
 import WorkspaceTable from '@/features/portal/components/WorkspaceTable';
 import { ArrowRight, Button } from '@florabot/ui';
 import type { ActiveTaskRole, Task } from '../task-management.types';
-import { TASK_STATUS_LABELS } from '../task-management.constants';
+import { taskStatusLabel } from '../task-management.constants';
 import { formatTaskDate } from '../task-management.utils';
 import reviewStyles from './manager-review.module.css';
 
@@ -124,7 +124,7 @@ export default function TaskTable({
                   )}
                   <td data-label="Trạng thái">
                     <span className="table-badge" data-state={task.status}>
-                      {TASK_STATUS_LABELS[task.status] || task.status}
+                      {taskStatusLabel(task)}
                     </span>
                   </td>
                   {technicianTable ? (

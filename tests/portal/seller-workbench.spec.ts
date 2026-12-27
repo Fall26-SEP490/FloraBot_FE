@@ -3,6 +3,56 @@ import { setupSellerUsability, sampleRequest, shopId } from '../fixtures/seller-
 
 const ordersPath = `**/api/sellers/${shopId}/preorders?*`;
 
+test('Seller can increase a requested accessory quantity up to available stock', async ({
+  page,
+}) => {
+  await setupSellerUsability(page);
+  const requestedAccessories = [{ accessoryId: 'card', name: 'Thiệp chúc mừng', quantity: 1 }];
+  await page.route(ordersPath, (route) =>
+    route.fulfill({
+      json: { items: [{ ...sampleRequest, requestedAccessories }], page: 1, hasMore: false },
+    }),
+  );
+  await page.route(`**/api/sellers/${shopId}/accessories?*`, (route) =>
+    route.fulfill({
+      json: {
+        items: [{ id: 'card', price: 10000, stockQuantity: 3, status: 'ACTIVE', kioskId: null }],
+        page: 1,
+        hasMore: false,
+      },
+    }),
+  );
+  const submissions: unknown[] = [];
+  await page.route(`**/api/sellers/${shopId}/preorders/${sampleRequest.id}/quote`, (route) => {
+    submissions.push(route.request().postDataJSON());
+    return route.fulfill({ json: { result: sampleRequest.id } });
+  });
+  await page.goto('/seller/orders');
+  await page.locator(`#preorder-${sampleRequest.id} > summary`).click();
+  const drawer = page.getByRole('dialog');
+  await drawer.getByRole('button', { name: 'Báo giá', exact: true }).click();
+  await drawer.getByText('Điều chỉnh phụ kiện', { exact: true }).click();
+  const quantity = drawer.getByRole('spinbutton', { name: 'Số lượng xác nhận Thiệp chúc mừng' });
+  const send = drawer.getByRole('button', { name: 'Gửi báo giá', exact: true });
+  await expect(quantity).toHaveAttribute('max', '3');
+  await drawer.getByLabel('Ghi chú cho khách').fill('Báo giá theo số lượng đã thống nhất.');
+  await quantity.fill('4');
+  await quantity.blur();
+  await expect(quantity).toHaveAttribute('aria-invalid', 'true');
+  await expect(send).toBeDisabled();
+  expect(submissions).toHaveLength(0);
+  await quantity.fill('3');
+  await expect(drawer.getByText('380.000 đ', { exact: true })).toBeVisible();
+  await send.click();
+  await expect(drawer.getByText('Đã gửi báo giá.')).toBeVisible();
+  expect(submissions).toEqual([
+    expect.objectContaining({
+      price: 350000,
+      accessories: [{ accessoryId: 'card', quantity: 3 }],
+    }),
+  ]);
+});
+
 test('Seller quote form on mobile keeps totals unknown when accessory pricing fails', async ({
   page,
 }, testInfo) => {
@@ -25,7 +75,7 @@ test('Seller quote form on mobile keeps totals unknown when accessory pricing fa
   await page.route('**/api/me/products', (route) =>
     route.fulfill({ json: [{ id: sampleRequest.productId, price: 350000 }] }),
   );
-  await page.route(`**/api/sellers/${shopId}/accessories?scope=ALL`, (route) =>
+  await page.route(`**/api/sellers/${shopId}/accessories?*`, (route) =>
     route.fulfill({ status: 503, json: {} }),
   );
   await page.goto('/seller/orders');
@@ -56,7 +106,7 @@ test('Seller must explicitly resolve accessory shortages before submitting a quo
       json: { items: [{ ...sampleRequest, requestedAccessories }], page: 1, hasMore: false },
     }),
   );
-  await page.route(`**/api/sellers/${shopId}/accessories?scope=ALL`, (route) =>
+  await page.route(`**/api/sellers/${shopId}/accessories?*`, (route) =>
     route.fulfill({
       json: [
         { id: 'bow', price: 10000, stockQuantity: 1, status: 'ACTIVE', kioskId: null },

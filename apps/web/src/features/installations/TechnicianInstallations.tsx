@@ -50,6 +50,7 @@ export default function TechnicianInstallations({ session }: TechnicianInstallat
     { value: 'INSTALLING', label: 'Đang lắp đặt' },
     { value: 'AWAITING_HANDOVER', label: 'Chờ nghiệm thu' },
     { value: 'ACTIVE', label: 'Đã bàn giao' },
+    { value: 'RETURNED', label: 'Đã tháo dỡ' },
   ];
   const jobPriority: Record<string, number> = {
     INSTALLING: 0,

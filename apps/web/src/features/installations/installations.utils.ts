@@ -2,6 +2,7 @@ import { vietnamDateTime } from '@/shared/lib/vietnam-date';
 import {
   ALLOWED_IMAGE_MIME_TYPES,
   MAX_EVIDENCE_SIZE_BYTES,
+  TECHNICIAN_PROGRESS_STEPS,
   TIME_WINDOW_REGEX,
 } from './installations.constants';
 
@@ -148,11 +149,12 @@ export function getOperationsActiveStep(status?: string, needsSchedule?: boolean
   if (status === 'PAID_REVIEW') return 0;
   if (needsSchedule) return 1;
   if (status === 'INSTALLING' || status === 'AWAITING_HANDOVER') return 2;
-  if (status === 'ACTIVE') return 3;
+  if (status === 'ACTIVE' || status === 'RETURNED') return 3;
   return -1;
 }
 
 export function getTechnicianStepIndex(status: string): number {
+  if (status === 'RETURNED') return TECHNICIAN_PROGRESS_STEPS.length - 1;
   return Math.max(0, ['SCHEDULED', 'INSTALLING', 'AWAITING_HANDOVER', 'ACTIVE'].indexOf(status));
 }
 

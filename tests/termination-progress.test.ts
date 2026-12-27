@@ -4,8 +4,9 @@ import {
   sellerTerminationStage,
   terminationNextStep,
 } from '../apps/web/src/features/kiosk-management/termination-progress';
+import { taskStatusLabel } from '../apps/web/src/features/task-management/task-management.constants';
 
-describe('Termination guidance ends at handover', () => {
+describe('Termination guidance ends after dismantling', () => {
   it('asks Manager to confirm when the technician submits a report', () => {
     const step = terminationNextStep({
       status: 'ACCEPTED',
@@ -14,7 +15,7 @@ describe('Termination guidance ends at handover', () => {
     expect(step.owner).toBe('Manager');
     expect(step.action).toBe('Xác nhận tháo dỡ');
   });
-  it('treats a completed handover as the end of the request', () => {
+  it('treats confirmed dismantling as the end of the request', () => {
     const step = terminationNextStep({ status: 'COMPLETED' });
     expect(step.owner).toBe('Hoàn tất');
     expect(step.attention).toBe(false);
@@ -58,7 +59,7 @@ describe('Seller termination status', () => {
     ['ACCEPTED', 'ASSIGNED', 'Đã phân công kỹ thuật viên'],
     ['ACCEPTED', 'IN_PROGRESS', 'Đang tháo dỡ'],
     ['ACCEPTED', 'SUBMITTED', 'Chờ duyệt báo cáo'],
-    ['COMPLETED', 'SUBMITTED', 'Đã chấm dứt'],
+    ['COMPLETED', 'SUBMITTED', 'Đã tháo dỡ'],
     ['CANCELLED', 'CANCELLED', 'Đã rút yêu cầu'],
   ])('%s / %s', (status, removalTaskStatus, label) => {
     expect(
@@ -69,4 +70,9 @@ describe('Seller termination status', () => {
       }).label,
     ).toBe(label);
   });
+});
+
+it('labels completed removal tasks separately from other completed tasks', () => {
+  expect(taskStatusLabel({ kind: 'KIOSK_REMOVAL', status: 'COMPLETED' })).toBe('Đã tháo dỡ');
+  expect(taskStatusLabel({ kind: 'INCIDENT', status: 'COMPLETED' })).toBe('Đã hoàn thành');
 });

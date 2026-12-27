@@ -1,7 +1,7 @@
 import type { components } from '../../../../../packages/contracts/src/generated/api';
 
 export type SellerKioskDto = components['schemas']['SellerKioskDto'];
-export type SellerKioskItem = SellerKioskDto & { slotCount?: number };
+export type SellerKioskItem = SellerKioskDto;
 export type UpdateKioskLocationPayload = components['schemas']['UpdateKioskLocationRequest'] & {
   reason?: string;
 };

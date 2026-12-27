@@ -281,10 +281,17 @@ function OrderActions({
         ? stock
         : 0
       : null;
+    const maxQuantity = available ?? Number(item.quantity);
+    const draft = quantityDrafts[item.accessoryId];
+    const invalidQuantity =
+      draft !== undefined &&
+      (!Number.isSafeInteger(Number(draft)) || Number(draft) < 1 || Number(draft) > maxQuantity);
     return {
       ...item,
       accepted: quantity,
       available,
+      maxQuantity,
+      invalidQuantity,
       lineTotal:
         quantity === 0
           ? 0
@@ -298,18 +305,19 @@ function OrderActions({
   const accessoryVerificationNeeded = accessoryLines.some(
     (item) => item.accepted > 0 && (!accessoryCatalogVerified || item.lineTotal === null),
   );
-  const quoteBlocked = editingQuote && (accessoryStockIssue || accessoryVerificationNeeded);
+  const invalidAccessoryQuantity = accessoryLines.some((item) => item.invalidQuantity);
+  const quoteBlocked =
+    editingQuote &&
+    (accessoryStockIssue || accessoryVerificationNeeded || invalidAccessoryQuantity);
   const accessoryTotal =
-    accessoryStockIssue || accessoryVerificationNeeded
+    accessoryStockIssue || accessoryVerificationNeeded || invalidAccessoryQuantity
       ? null
       : accessoryLines.reduce((sum, item) => sum + (item.lineTotal ?? 0), 0);
   const projectedTotal =
     price.trim() && Number(price) > 0 && accessoryTotal !== null
       ? Number(price) + accessoryTotal
       : null;
-  const editableAccessories = accessoryLines.filter(
-    (item) => !item.stockIssue && (item.available === null || item.available > 0),
-  );
+  const editableAccessories = accessoryLines.filter((item) => item.maxQuantity > 0);
   const [pickup, setPickup] = useState(() => vietnamDateTime(row.pickupAt));
   const quotePickupError = editingQuote ? sellerQuotePickupError(pickup, now) : null;
   const quotePickupBounds = sellerQuotePickupBounds(now);
@@ -1021,12 +1029,9 @@ function OrderActions({
                 reject,
                 ...(!reject &&
                   requestedAccessories.length > 0 && {
-                    accessories: requestedAccessories.flatMap(({ accessoryId, quantity }) => {
-                      const accepted = quoteQuantities[accessoryId] ?? 0;
-                      return accepted > 0 && accepted <= Number(quantity)
-                        ? [{ accessoryId, quantity: accepted }]
-                        : [];
-                    }),
+                    accessories: accessoryLines.flatMap(({ accessoryId, accepted }) =>
+                      accepted > 0 ? [{ accessoryId, quantity: accepted }] : [],
+                    ),
                   }),
               });
             if (action === 'fulfill') {
@@ -1198,7 +1203,7 @@ function OrderActions({
                                 </>
                               ) : accepted === 0 ? (
                                 <small>Đã bỏ khỏi báo giá · Khách chọn {quantity}</small>
-                              ) : accepted < Number(quantity) ? (
+                              ) : accepted !== Number(quantity) ? (
                                 <small>
                                   Khách chọn {quantity} · Báo giá {accepted}
                                 </small>
@@ -1215,6 +1220,11 @@ function OrderActions({
                     </ul>
                     {accessoryStockIssue && (
                       <p role="status">Cập nhật các món thiếu hàng trước khi gửi báo giá.</p>
+                    )}
+                    {invalidAccessoryQuantity && (
+                      <p role="status" className="error">
+                        Nhập số nguyên từ 1 đến số lượng còn trong kho.
+                      </p>
                     )}
                     {accessoryCatalogVerified === false && accessoryCatalog.isError && (
                       <div>
@@ -1233,7 +1243,14 @@ function OrderActions({
                       <details className={accessoryStyles.quoteAdjust}>
                         <summary>Điều chỉnh phụ kiện</summary>
                         {editableAccessories.map(
-                          ({ accessoryId, name, quantity, available, accepted }) => (
+                          ({
+                            accessoryId,
+                            name,
+                            quantity,
+                            maxQuantity,
+                            invalidQuantity,
+                            accepted,
+                          }) => (
                             <div key={accessoryId} className={accessoryStyles.quoteOption}>
                               {accepted > 0 ? (
                                 <label htmlFor={`quote-accessory-${row.id}-${accessoryId}`}>
@@ -1251,30 +1268,26 @@ function OrderActions({
                                   type="number"
                                   min={1}
                                   step={1}
-                                  max={Math.min(Number(quantity), available ?? Number(quantity))}
+                                  max={maxQuantity}
+                                  aria-invalid={invalidQuantity || undefined}
                                   required
                                   value={quantityDrafts[accessoryId] ?? accepted}
                                   onChange={(event) => {
-                                    const value = Number(event.target.value);
+                                    const draft = event.target.value;
+                                    const value = Number(draft);
                                     if (
-                                      Number.isInteger(value) &&
+                                      Number.isSafeInteger(value) &&
                                       value > 0 &&
-                                      value <=
-                                        Math.min(Number(quantity), available ?? Number(quantity))
+                                      value <= maxQuantity
                                     ) {
                                       changeQuoteQuantity(accessoryId, value);
+                                    } else {
+                                      setQuantityDrafts((current) => ({
+                                        ...current,
+                                        [accessoryId]: draft,
+                                      }));
                                     }
-                                    setQuantityDrafts((current) => ({
-                                      ...current,
-                                      [accessoryId]: event.target.value,
-                                    }));
                                   }}
-                                  onBlur={() =>
-                                    setQuantityDrafts((current) => ({
-                                      ...current,
-                                      [accessoryId]: undefined,
-                                    }))
-                                  }
                                 />
                               )}
                               <Button
@@ -1289,9 +1302,7 @@ function OrderActions({
                                 onClick={() =>
                                   changeQuoteQuantity(
                                     accessoryId,
-                                    accepted > 0
-                                      ? 0
-                                      : Math.min(Number(quantity), available ?? Number(quantity)),
+                                    accepted > 0 ? 0 : Math.min(Number(quantity), maxQuantity),
                                   )
                                 }
                               >
@@ -1361,15 +1372,17 @@ function OrderActions({
                   {projectedTotal === null ? 'Chưa đủ thông tin' : money(projectedTotal)}
                 </strong>
                 <small>
-                  {accessoryTotal === null
-                    ? accessoryStockIssue
-                      ? 'Có phụ kiện không đủ tồn.'
-                      : accessoryCatalog.isFetching
-                        ? 'Đang lấy giá phụ kiện…'
-                        : 'Chưa xác minh được giá một số phụ kiện.'
-                    : requestedAccessories.length > 0
-                      ? `Tiền phụ kiện: ${money(accessoryTotal)}. Tồn và tổng chính thức được kiểm tra khi gửi.`
-                      : 'Giá chính thức được xác nhận khi gửi báo giá.'}
+                  {invalidAccessoryQuantity
+                    ? 'Kiểm tra lại số lượng phụ kiện.'
+                    : accessoryTotal === null
+                      ? accessoryStockIssue
+                        ? 'Có phụ kiện không đủ tồn.'
+                        : accessoryCatalog.isFetching
+                          ? 'Đang lấy giá phụ kiện…'
+                          : 'Chưa xác minh được giá một số phụ kiện.'
+                      : requestedAccessories.length > 0
+                        ? `Tiền phụ kiện: ${money(accessoryTotal)}. Tồn và tổng chính thức được kiểm tra khi gửi.`
+                        : 'Giá chính thức được xác nhận khi gửi báo giá.'}
                 </small>
               </div>
             )}

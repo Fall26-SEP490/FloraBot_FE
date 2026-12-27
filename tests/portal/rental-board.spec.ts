@@ -325,7 +325,28 @@ for (const mapped of [true, false]) {
       if (!mapped) {
         await expect(approve).toBeDisabled();
         await expect(board.getByText(/Hồ sơ thiếu vị trí/)).toBeVisible();
+        await board.getByText('Từ chối', { exact: true }).click();
+        const reason = 'Vui lòng chọn địa chỉ trên bản đồ.';
+        await board.getByLabel('Lý do', { exact: true }).fill(reason);
+        const submit = board.getByRole('button', { name: 'Gửi lý do' });
+        await submit.click();
+        const dialog = page.getByRole('dialog', { name: 'Từ chối yêu cầu thuê?' });
+        await expect(dialog).toBeVisible();
+        await page.screenshot({ path: 'artifacts/rental-confirm-reject.png' });
+        await expect(board.locator('.management-modal-dismiss')).toHaveCSS(
+          'background-color',
+          'rgba(0, 0, 0, 0)',
+        );
+        await dialog.getByRole('button', { name: 'Hủy' }).click();
+        await expect(dialog).toHaveCount(0);
+        await expect(board.getByLabel('Lý do', { exact: true })).toHaveValue(reason);
         expect(body).toBeUndefined();
+        await page.setViewportSize({ width: 390, height: 844 });
+        await submit.click();
+        await expect(dialog).toBeInViewport({ ratio: 1 });
+        await page.screenshot({ path: 'artifacts/rental-confirm-reject-mobile.png' });
+        await dialog.getByRole('button', { name: 'Từ chối', exact: true }).click();
+        await expect.poll(() => body).toEqual({ action: 'reject', id: 'request-1', reason });
         return;
       }
       await approve.click();

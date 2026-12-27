@@ -467,7 +467,7 @@ test('Manager reviews location without a slot layout approval queue', async ({ p
   await expect(page.getByText('Đổi cơ cấu ô', { exact: true })).toHaveCount(0);
 });
 
-test('Manager assigns dismantling technician, and completes handover without archiving the kiosk', async ({
+test('Manager assigns dismantling technician and confirms removal without archiving the kiosk', async ({
   page,
 }) => {
   await setup(page);
@@ -516,7 +516,7 @@ test('Manager assigns dismantling technician, and completes handover without arc
   await page.route('**/api/operations/kiosk-termination-requests?*', (route) =>
     route.fulfill({ json: { items: [record], page: 1, limit: 20, hasMore: false } }),
   );
-  await page.route('**/api/operations/staff', (route) =>
+  await page.route('**/api/operations/staff?*', (route) =>
     route.fulfill({
       json: [{ id: '01a1b43b-3170-7bd5-b10f-e8fb79680984', name: 'Trần Kỹ Thuật' }],
     }),
@@ -583,13 +583,15 @@ test('Manager assigns dismantling technician, and completes handover without arc
   ).toHaveCount(0);
   await completeButton.click();
 
-  await expect(page.getByText('Đã hoàn tất tháo dỡ và bàn giao')).toBeVisible();
+  const termination = page.getByRole('dialog');
+  await expect(termination.getByText('Đã tháo dỡ', { exact: true }).first()).toBeVisible();
+  await expect(termination.getByText('Đã bàn giao', { exact: true })).toHaveCount(0);
   await expect(page.getByText('4 · Lưu trữ', { exact: true })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Cập nhật trạng thái tủ' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: /Lưu trữ tủ/ })).toHaveCount(0);
   await page.reload();
   await page.getByRole('button', { name: 'Mở hồ sơ K-HCM-06', exact: true }).click();
-  await expect(page.getByText('Đã hoàn tất tháo dỡ và bàn giao')).toBeVisible();
+  await expect(termination.getByText('Đã tháo dỡ', { exact: true }).first()).toBeVisible();
   await expect(page.getByRole('button', { name: /Lưu trữ tủ/ })).toHaveCount(0);
   expect(kioskDeletes).toBe(0);
 });

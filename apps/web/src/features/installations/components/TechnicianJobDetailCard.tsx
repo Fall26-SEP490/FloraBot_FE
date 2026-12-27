@@ -8,6 +8,7 @@ import type { StaffEvidenceItem, TechnicianInstallationDetail } from '../install
 import { formatDateVN, getTechnicianStepIndex, validateReportText } from '../installations.utils';
 import { useTechnicianActions } from '../hooks/useTechnicianActions';
 import { Esp32ConfigurationPanel } from '../../kiosk-management/Esp32ConfigurationPanel';
+import { KioskConnectionKeyPanel } from './KioskConnectionKeyPanel';
 import { TechnicianEvidenceGallery, TechnicianEvidenceSection } from './TechnicianEvidenceSection';
 
 interface TechnicianJobDetailCardProps {
@@ -171,7 +172,7 @@ export function TechnicianJobDetailCard({
 
       <div className="installation-next-action" role="status">
         <span className="installation-eyebrow">
-          {selectedJob.status === 'ACTIVE' ? 'Đã hoàn tất' : 'Bước tiếp theo'}
+          {['ACTIVE', 'RETURNED'].includes(selectedJob.status) ? 'Đã hoàn tất' : 'Bước tiếp theo'}
         </span>
         <h3>
           {selectedJob.status === 'SCHEDULED'
@@ -180,7 +181,9 @@ export function TechnicianJobDetailCard({
               ? 'Hoàn thiện ảnh và báo cáo'
               : selectedJob.status === 'AWAITING_HANDOVER'
                 ? 'Đã nộp báo cáo thành công!'
-                : 'Đã bàn giao kiosk cho shop'}
+                : selectedJob.status === 'RETURNED'
+                  ? 'Đã tháo dỡ kiosk'
+                  : 'Đã bàn giao kiosk cho shop'}
         </h3>
         {selectedJob.status === 'INSTALLING' && (
           <p className="technician-next-step">Cần ít nhất 1 ảnh và báo cáo.</p>
@@ -242,11 +245,20 @@ export function TechnicianJobDetailCard({
       )}
       {/* STEP 1: START VISIT */}
       {['SCHEDULED', 'INSTALLING', 'AWAITING_HANDOVER'].includes(selectedJob.status) && (
-        <Esp32ConfigurationPanel
-          actorId={session.id}
-          scope="technician"
-          resourceId={selectedJob.id}
-        />
+        <>
+          {selectedJob.kioskId && (
+            <KioskConnectionKeyPanel
+              key={selectedJob.id}
+              scope="technician"
+              resourceId={selectedJob.id}
+            />
+          )}
+          <Esp32ConfigurationPanel
+            actorId={session.id}
+            scope="technician"
+            resourceId={selectedJob.id}
+          />
+        </>
       )}
 
       {selectedJob.status === 'SCHEDULED' && (

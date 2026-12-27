@@ -21,6 +21,7 @@ import { rentalMoney } from '../../kiosk-pricing/kiosk-pricing';
 import type { ManagerKioskRentalInventory } from '../installations.types';
 import { CreateKioskStockModal } from './CreateKioskStockModal';
 import { RemoveStock } from './RemoveStock';
+import { KioskConnectionKeyPanel } from './KioskConnectionKeyPanel';
 import { DeleteKioskModal } from './DeleteKioskModal';
 import { EditKioskModal } from './EditKioskModal';
 import { FlowerPresencePanel } from '../../kiosk-management/FlowerPresencePanel';
@@ -723,12 +724,19 @@ export default function OperationsKioskInventory({ session }: { session: Session
                 <FlowerPresencePanel kioskId={selectedKiosk.id} />
                 {rentalQuery.isSuccess &&
                 (!selectedKiosk.rentalTypeId || selectedKiosk.managedByMe === true) ? (
-                  <Esp32ConfigurationPanel
-                    onHeartbeat={() => void kiosksQuery.refetch()}
-                    actorId={session.id}
-                    scope="manager"
-                    resourceId={selectedKiosk.id}
-                  />
+                  <>
+                    <KioskConnectionKeyPanel
+                      key={selectedKiosk.id}
+                      scope="manager"
+                      resourceId={selectedKiosk.id}
+                    />
+                    <Esp32ConfigurationPanel
+                      onHeartbeat={() => void kiosksQuery.refetch()}
+                      actorId={session.id}
+                      scope="manager"
+                      resourceId={selectedKiosk.id}
+                    />
+                  </>
                 ) : (
                   <p className="inventory-access-note" role="status">
                     {selectedKiosk.managedByMe === false

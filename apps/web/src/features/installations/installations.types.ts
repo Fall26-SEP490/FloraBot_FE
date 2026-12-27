@@ -1,5 +1,7 @@
 import type { components } from '../../../../../packages/contracts/src/generated/api';
 
+export type KioskConnectionKey = components['schemas']['ProvisionKioskKeyResponse'];
+
 export type KioskApplicationStatus =
   | 'AWAITING_PAYMENT'
   | 'PAID_REVIEW'

@@ -8,6 +8,7 @@ for (const width of [390, 1440]) {
       enabled = true,
       connection = 'OFFLINE';
     const updates: unknown[] = [];
+    let keyReads = 0;
     await page.route('**/api/**', (r) => {
       const path = new URL(r.request().url()).pathname;
       if (path === '/api/auth/me')
@@ -33,7 +34,15 @@ for (const width of [390, 1440]) {
               },
             ],
             units: [
-              { id: 'k1', typeId: 't1', code: 'FB-4-NEW', name: 'Tủ mới', state, nextFee: fee },
+              {
+                id: 'k1',
+                typeId: 't1',
+                code: 'FB-4-NEW',
+                name: 'Tủ mới',
+                state,
+                nextFee: fee,
+                managedByMe: true,
+              },
             ],
             requests: [],
           },
@@ -70,6 +79,12 @@ for (const width of [390, 1440]) {
         });
       if (path === '/api/operations/kiosk-applications' || path === '/api/operations/staff-tasks')
         return r.fulfill({ json: { items: [], page: 1, hasMore: false } });
+      if (path === '/api/operations/kiosks/k1/connection-key') {
+        expect(r.request().method()).toBe('POST');
+        expect(r.request().postData()).toBeNull();
+        keyReads++;
+        return r.fulfill({ json: { kioskId: 'k1', apiKey: 'synthetic-kiosk-key' } });
+      }
       return r.fulfill({ json: [] });
     });
     await page.clock.install();
@@ -92,6 +107,13 @@ for (const width of [390, 1440]) {
     connection = 'ONLINE';
     await page.clock.fastForward(11_000);
     await expect(detail.getByText('Đang kết nối', { exact: true })).toBeVisible();
+    await detail.getByText('Thiết bị và khóa kết nối', { exact: true }).click();
+    expect(keyReads).toBe(0);
+    await detail.getByRole('button', { name: 'Xem khóa API' }).click();
+    await expect(detail.getByLabel('Khóa API hiện tại')).toHaveValue('synthetic-kiosk-key');
+    await expect(detail.getByLabel('Mật khẩu hiện tại')).toHaveCount(0);
+    await detail.getByRole('button', { name: 'Ẩn khóa' }).click();
+    await expect(detail.getByLabel('Khóa API hiện tại')).toHaveCount(0);
     await page.keyboard.press('Escape');
     await expect(detail).toHaveCount(0);
     await expect(row.getByText('Đang kết nối', { exact: true })).toBeVisible();

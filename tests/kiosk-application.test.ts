@@ -133,7 +133,7 @@ describe('Annual Kiosk Onboarding Unit Tests', () => {
       expect(KIOSK_STATUS_LABELS.ACTIVE).toBe('Đã bàn giao');
       expect(KIOSK_STATUS_LABELS.REFUND_PENDING).toBe('Đang xử lý hoàn tiền');
       expect(KIOSK_STATUS_LABELS.REFUNDED).toBe('Đã hoàn tiền');
-      expect(KIOSK_STATUS_LABELS.RETURNED).toBe('Đã trả tủ');
+      expect(KIOSK_STATUS_LABELS.RETURNED).toBe('Đã tháo dỡ');
     });
   });
 });

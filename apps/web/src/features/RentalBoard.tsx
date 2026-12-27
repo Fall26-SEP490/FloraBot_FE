@@ -231,7 +231,7 @@ export default function RentalBoard({
       <button>{p ? 'Lưu thay đổi' : 'Tạo loại tủ'}</button>
     </>
   );
-  return (
+  const board = (
     <section
       className={catalog ? 'rent-board type-catalog' : 'rent-board'}
       data-view={view}
@@ -698,6 +698,13 @@ export default function RentalBoard({
         )}
       </fieldset>
       {!office && !configured && <p>Chưa có loại tủ cho thuê. Vui lòng quay lại sau.</p>}
+    </section>
+  );
+
+  // Keep the full-screen dismiss button outside the rental form's button styles.
+  return (
+    <>
+      {board}
       <ConfirmDialog
         open={!!pendingConfirm}
         title={pendingConfirm?.title ?? ''}
@@ -723,6 +730,6 @@ export default function RentalBoard({
           });
         }}
       />
-    </section>
+    </>
   );
 }

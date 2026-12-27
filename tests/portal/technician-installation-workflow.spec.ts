@@ -168,6 +168,32 @@ async function installationFixture(page: Page, initialStatus = 'SCHEDULED') {
   return model;
 }
 
+test('Assigned Technician can reveal the kiosk API key without entering a password', async ({
+  page,
+}) => {
+  const model = await installationFixture(page);
+  await page.route(`**/api/staff/kiosk-installations/${appId}/connection-key`, (route) => {
+    expect(route.request().method()).toBe('POST');
+    expect(route.request().postData()).toBeNull();
+    return route.fulfill({
+      json: { kioskId: 'test-kiosk-101', apiKey: 'synthetic-technician-key' },
+    });
+  });
+  await page.goto('/technician/installations');
+  await page.getByRole('button', { name: /Shop Hoa Kiểm Thử/ }).click();
+  await page.getByText('Thiết bị và khóa kết nối', { exact: true }).click();
+  await page.getByRole('button', { name: 'Xem khóa API' }).click();
+  await expect(page.getByLabel('Khóa API hiện tại')).toHaveValue('synthetic-technician-key');
+  await expect(page.getByLabel('Mật khẩu hiện tại')).toHaveCount(0);
+  await page.getByText('Thiết bị và khóa kết nối', { exact: true }).click();
+  await expect(page.getByLabel('Khóa API hiện tại')).toHaveCount(0);
+
+  model.status = 'ACTIVE';
+  await page.reload();
+  await page.getByRole('button', { name: /Shop Hoa Kiểm Thử/ }).click();
+  await expect(page.getByText('Thiết bị và khóa kết nối', { exact: true })).toHaveCount(0);
+});
+
 for (const width of [390, 1440]) {
   test(`Technician evidence/report → Manager handover with role boundaries at ${width}`, async ({
     page,
@@ -429,72 +455,160 @@ test('A lost start response requires reading the committed state without startin
   expect(model.writes.filter((write) => write.path.endsWith('/start'))).toHaveLength(1);
 });
 
-test('Technician authorizes USB for the assigned installation and can cancel the port picker', async ({
-  page,
-}) => {
-  await installationFixture(page, 'INSTALLING');
-  await page.addInitScript(() => {
-    Object.defineProperty(navigator, 'serial', {
-      value: {
-        async requestPort() {
-          throw new DOMException('No port selected', 'NotFoundError');
+for (const role of ['TECHNICIAN', 'OPERATIONS_MANAGER']) {
+  test(`${role} toggles Wi-Fi visibility and explicitly chooses an ESP32 USB port`, async ({
+    page,
+  }) => {
+    const model = await installationFixture(page, 'INSTALLING');
+    model.role = role;
+    await page.addInitScript(() => {
+      const usb = { getInfo: () => ({ usbVendorId: 0x10c4, usbProductId: 0xea60 }) };
+      const bluetooth = { getInfo: () => ({}) };
+      let paired = false;
+      let requests = 0;
+      const serial = Object.assign(new EventTarget(), {
+        async getPorts() {
+          return paired ? [bluetooth, usb] : [bluetooth];
         },
-      },
+        async requestPort() {
+          if (++requests === 1) throw new DOMException('No port selected', 'NotFoundError');
+          paired = true;
+          return usb;
+        },
+      });
+      window.addEventListener('unplug', () => {
+        paired = false;
+        serial.dispatchEvent(new Event('disconnect'));
+      });
+      Object.defineProperty(navigator, 'serial', { value: serial });
     });
-  });
-  const endpoint = '**/api/staff/kiosk-installations/test-installation-101/esp32-config';
-  await page.route(endpoint, (route) =>
-    route.fulfill({
-      json: {
-        kioskId: 'test-kiosk-101',
-        kioskCode: 'K-TEST-101',
-        status: 'ONLINE',
-        lastHeartbeatAt: '2026-11-27T01:00:00Z',
-        hardwareId: 'TEST-KIOSK',
-        mqttClientId: 'esp32-TEST-KIOSK',
-        firmwareMqttClientId: 'esp32-TEST-KIOSK',
-        mqttClientIdsMatch: true,
-        canDownload: true,
-      },
-    }),
-  );
-  await page.route(endpoint + '/download', (route) => {
-    if (route.request().postDataJSON().password !== 'synthetic-current-password') {
-      return route.fulfill({ status: 401, json: { code: 'ESP32_CONFIG_REAUTHENTICATION_FAILED' } });
+    let flashes = 0;
+    await page.route('**/api/esp32-firmware/manifest.json', (route) => {
+      flashes++;
+      return route.fulfill({ status: 503 });
+    });
+    const endpoint =
+      role === 'TECHNICIAN'
+        ? '**/api/staff/kiosk-installations/test-installation-101/esp32-config'
+        : '**/api/operations/kiosks/test-kiosk-101/esp32-config';
+    await page.route(endpoint, (route) =>
+      route.fulfill({
+        json: {
+          kioskId: 'test-kiosk-101',
+          kioskCode: 'K-TEST-101',
+          status: 'ONLINE',
+          lastHeartbeatAt: '2026-11-27T01:00:00Z',
+          hardwareId: 'TEST-KIOSK',
+          mqttClientId: 'esp32-TEST-KIOSK',
+          firmwareMqttClientId: 'esp32-TEST-KIOSK',
+          mqttClientIdsMatch: true,
+          canDownload: true,
+        },
+      }),
+    );
+    await page.route(endpoint + '/download', (route) => {
+      if (route.request().postDataJSON().password !== 'synthetic-current-password') {
+        return route.fulfill({
+          status: 401,
+          json: { code: 'ESP32_CONFIG_REAUTHENTICATION_FAILED' },
+        });
+      }
+      return route.fulfill({
+        contentType: 'text/x-c++hdr',
+        headers: { 'Content-Disposition': 'attachment; filename=config.local.h' },
+        body: [
+          'inline constexpr char hardwareId[] = "TEST-KIOSK";',
+          'inline constexpr char mqttHost[] = "broker.test";',
+          'inline constexpr uint16_t mqttPort = 8883;',
+          'inline constexpr char mqttPassword[] = "synthetic-mqtt";',
+          'inline constexpr char hmacKeyHex[] = "' + 'ab'.repeat(32) + '";',
+          'inline constexpr char caCertificate[] = "-----BEGIN CERTIFICATE-----\\012TEST\\012-----END CERTIFICATE-----";',
+        ].join('\r\n'),
+      });
+    });
+
+    if (role === 'TECHNICIAN') {
+      await page.goto('/technician/installations');
+      await page.getByRole('button', { name: /Shop Hoa Kiểm Thử/ }).click();
+    } else {
+      await page.goto(`/operations/installations?application=${appId}`);
     }
-    return route.fulfill({
-      contentType: 'text/x-c++hdr',
-      headers: { 'Content-Disposition': 'attachment; filename=config.local.h' },
-      body: [
-        'inline constexpr char hardwareId[] = "TEST-KIOSK";',
-        'inline constexpr char mqttHost[] = "broker.test";',
-        'inline constexpr uint16_t mqttPort = 8883;',
-        'inline constexpr char mqttPassword[] = "synthetic-mqtt";',
-        'inline constexpr char hmacKeyHex[] = "' + 'ab'.repeat(32) + '";',
-        'inline constexpr char caCertificate[] = "-----BEGIN CERTIFICATE-----\\012TEST\\012-----END CERTIFICATE-----";',
-      ].join('\r\n'),
-    });
+    await page.getByText('Cấu hình ESP32', { exact: true }).click();
+    await page.getByRole('button', { name: 'Nạp qua USB', exact: true }).click();
+    await page.getByLabel('Mật khẩu hiện tại').fill('wrong');
+    await page.getByRole('button', { name: 'Xác thực để nạp' }).click();
+    await expect(page.locator('.esp32-usb').getByRole('alert')).toContainText('Mật khẩu chưa đúng');
+    await expect(page.getByLabel('Mật khẩu hiện tại')).toHaveValue('');
+
+    await page.getByLabel('Mật khẩu hiện tại').fill('synthetic-current-password');
+    await page.getByRole('button', { name: 'Xác thực để nạp' }).click();
+    await page.getByLabel('Tên Wi-Fi').fill('Phòng thử kiosk');
+    await expect(page.getByRole('checkbox', { name: /Nạp cả firmware/ })).not.toBeChecked();
+    const password = page.getByLabel('Mật khẩu Wi-Fi', { exact: true });
+    await password.fill('test-wifi-123');
+    await expect(password).toHaveAttribute('type', 'password');
+    const show = page.getByRole('button', { name: 'Hiện mật khẩu Wi-Fi' });
+    await show.click();
+    await expect(password).toHaveAttribute('type', 'text');
+    await expect(password).toHaveValue('test-wifi-123');
+    await page.getByRole('button', { name: 'Ẩn mật khẩu Wi-Fi' }).click();
+    await expect(password).toHaveAttribute('type', 'password');
+    const usb = page.locator('.esp32-usb');
+    const close = usb.getByRole('button', { name: 'Đóng', exact: true });
+    const choose = page.getByRole('button', { name: 'Chọn cổng USB', exact: true });
+    await usb.screenshot({ path: `artifacts/esp32-wifi-${role}.png` });
+    const chooseBox = await choose.boundingBox();
+    const closeBox = await close.boundingBox();
+    expect(closeBox!.y).toBeCloseTo(chooseBox!.y, 0);
+    expect(closeBox!.x).toBeGreaterThan(chooseBox!.x + chooseBox!.width);
+    await show.click();
+    await choose.click();
+    const dialog = page.getByRole('dialog', { name: 'Chọn cổng USB', exact: true });
+    await expect(dialog).toBeVisible();
+    await expect(password).toHaveAttribute('type', 'password');
+    const request = dialog.getByRole('button', { name: 'Chọn cổng qua trình duyệt' });
+    const flash = dialog.getByRole('button', { name: 'Bắt đầu nạp' });
+    await expect(flash).toBeDisabled();
+    await request.click();
+    await expect(dialog.getByRole('alert')).toContainText('Bạn chưa chọn cổng USB');
+    await request.click();
+    const port = dialog.getByRole('radio', { name: /CP210x/ });
+    await expect(port).toBeChecked();
+    await expect(dialog.getByRole('radio')).toHaveCount(1);
+    await page.screenshot({ path: `artifacts/esp32-ports-${role}.png` });
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await expect(choose).toBeFocused();
+    if (role === 'OPERATIONS_MANAGER') {
+      await expect(page.locator('body')).toHaveClass(/\bmodal-open\b/);
+    }
+    await expect(password).toHaveValue('test-wifi-123');
+    await choose.click();
+    await expect(port).not.toBeChecked();
+    await port.check();
+    await expect(flash).toBeEnabled();
+    await page.evaluate(() => window.dispatchEvent(new Event('unplug')));
+    await expect(port).toHaveCount(0);
+    await expect(flash).toBeDisabled();
+    await request.click();
+    await expect(port).toBeChecked();
+    expect(flashes).toBe(0);
+    await flash.click();
+    await expect(dialog).toBeHidden();
+    await expect(page.locator('.esp32-usb').getByRole('alert')).toContainText(
+      'Dịch vụ firmware chưa được cấu hình',
+    );
+    expect(flashes).toBe(1);
+    await expect(choose).toBeEnabled();
+    await close.click();
+    await expect(usb).toBeHidden();
+    expect(flashes).toBe(1);
+    if (role === 'OPERATIONS_MANAGER') {
+      await page.keyboard.press('Escape');
+      await expect(page.locator('body')).not.toHaveClass(/\bmodal-open\b/);
+    }
   });
-
-  await page.goto('/technician/installations');
-  await page.getByRole('button', { name: /Shop Hoa Kiểm Thử/ }).click();
-  await page.getByText('Cấu hình ESP32', { exact: true }).click();
-  await page.getByRole('button', { name: 'Nạp qua USB', exact: true }).click();
-  await page.getByLabel('Mật khẩu hiện tại').fill('wrong');
-  await page.getByRole('button', { name: 'Xác thực để nạp' }).click();
-  await expect(page.locator('.esp32-usb').getByRole('alert')).toContainText('Mật khẩu chưa đúng');
-  await expect(page.getByLabel('Mật khẩu hiện tại')).toHaveValue('');
-
-  await page.getByLabel('Mật khẩu hiện tại').fill('synthetic-current-password');
-  await page.getByRole('button', { name: 'Xác thực để nạp' }).click();
-  await page.getByLabel('Tên Wi-Fi').fill('Phòng thử kiosk');
-  await expect(page.getByRole('checkbox', { name: /Nạp cả firmware/ })).not.toBeChecked();
-  await page.getByRole('button', { name: 'Chọn cổng USB và nạp' }).click();
-  await expect(page.locator('.esp32-usb').getByRole('alert')).toContainText(
-    'Bạn chưa chọn cổng USB',
-  );
-  await expect(page.getByRole('button', { name: 'Chọn cổng USB và nạp' })).toBeEnabled();
-});
+}
 
 test('Technician can provision a new assigned ESP32 before downloading its config', async ({
   page,

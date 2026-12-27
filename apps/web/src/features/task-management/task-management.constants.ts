@@ -6,6 +6,11 @@ export const TASK_STATUS_LABELS: Record<string, string> = {
   CANCELLED: 'Đã hủy',
 };
 
+export function taskStatusLabel(task: { status: string; kind?: string | null }) {
+  if (task.kind === 'KIOSK_REMOVAL' && task.status === 'COMPLETED') return 'Đã tháo dỡ';
+  return TASK_STATUS_LABELS[task.status] ?? task.status;
+}
+
 export const TASK_DETAIL_STATES: Record<string, string> = {
   ONLINE: 'Đang kết nối',
   OFFLINE: 'Mất kết nối',

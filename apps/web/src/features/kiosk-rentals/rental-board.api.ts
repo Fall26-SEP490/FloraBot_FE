@@ -15,6 +15,7 @@ export type Unit = {
   code: string;
   typeId: string;
   state: string;
+  slots?: number;
   managedByMe?: boolean;
   nextFee?: number | null;
 };

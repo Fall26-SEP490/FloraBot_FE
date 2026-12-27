@@ -1,14 +1,11 @@
 'use client';
 
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
-import { Button } from '@florabot/ui';
+import { Button, Eye, EyeOff } from '@florabot/ui';
 import { ConfirmDialog } from '@/shared/components/Modal';
 import { downloadEsp32, Esp32RequestError, readEsp32 } from './esp32-config';
+import { Esp32PortDialog } from './Esp32PortDialog';
 import { parseConfigHeader, validateConfig, type DeviceFields } from './usb/config.mjs';
-
-type SerialNavigator = Navigator & {
-  serial: { requestPort: () => Promise<SerialPort> };
-};
 
 const supported = () =>
   typeof window !== 'undefined' && window.isSecureContext && 'serial' in navigator;
@@ -44,10 +41,18 @@ export function Esp32UsbProvisioner({
   const fields = useRef<DeviceFields | null>(null);
   const active = useRef<AbortController | null>(null);
   const label = useId();
+  const wifiFormId = useId();
+  const wifiPasswordId = useId();
+  const [showWifiPassword, setShowWifiPassword] = useState(false);
+  const [portPrompt, setPortPrompt] = useState<{
+    installFirmware: boolean;
+    resolve: (port: SerialPort | null) => void;
+  } | null>(null);
   const [ready, setReady] = useState(false);
   const available = supported();
   const [busy, setBusy] = useState(false);
   const [written, setWritten] = useState(false);
+  const showWifiForm = available && ready && !written;
   const [progress, setProgress] = useState(0);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
@@ -128,20 +133,28 @@ export function Esp32UsbProvisioner({
     const controller = new AbortController();
     active.current = controller;
     setBusy(true);
+    setShowWifiPassword(false);
     setError('');
     setMessage('');
     setProgress(0);
     try {
       validateConfig(config);
-      // Opening the serial picker requires the current click, before any network await.
-      const port = await (navigator as SerialNavigator).serial.requestPort();
+      const installFirmware = data.has('installFirmware');
+      const port = await new Promise<SerialPort | null>((resolve) => {
+        controller.signal.addEventListener('abort', () => resolve(null), { once: true });
+        setPortPrompt({ installFirmware, resolve });
+      });
+      if (controller.signal.aborted) return;
+      setPortPrompt(null);
+      if (!port) return;
       const [flasher, tools] = await Promise.all([import('./usb/flash.mjs'), import('esptool-js')]);
+      controller.signal.throwIfAborted();
       let previous = 0;
       await flasher.flashEsp32(
         {
           port,
           config,
-          installFirmware: data.has('installFirmware'),
+          installFirmware,
           firmwareBase: '/api/esp32-firmware',
           confirmTransfer: openTransferPrompt,
           beforeWrite: async () => {
@@ -184,13 +197,7 @@ export function Esp32UsbProvisioner({
       }
     } catch (cause) {
       if (!controller.signal.aborted) {
-        setError(
-          cause instanceof DOMException && cause.name === 'NotFoundError'
-            ? 'Bạn chưa chọn cổng USB.'
-            : cause instanceof Error
-              ? cause.message
-              : 'Chưa hoàn tất kiểm tra thiết bị.',
-        );
+        setError(cause instanceof Error ? cause.message : 'Chưa hoàn tất kiểm tra thiết bị.');
       }
     } finally {
       active.current = null;
@@ -219,30 +226,53 @@ export function Esp32UsbProvisioner({
           </Button>
         </form>
       )}
-      {available && ready && !written && (
-        <form className="esp32-password" onSubmit={flash}>
+      {showWifiForm && (
+        <form id={wifiFormId} className="esp32-password" onSubmit={flash}>
           <label>
             Tên Wi-Fi
             <input name="wifiSsid" maxLength={32} required disabled={busy} />
           </label>
-          <label>
-            Mật khẩu Wi-Fi
-            <input
-              name="wifiPassword"
-              type="password"
-              maxLength={64}
-              autoComplete="new-password"
-              disabled={busy}
-            />
-          </label>
+          <div className="esp32-wifi-field">
+            <label htmlFor={wifiPasswordId}>Mật khẩu Wi-Fi</label>
+            <div className="esp32-wifi-input">
+              <input
+                id={wifiPasswordId}
+                name="wifiPassword"
+                type={showWifiPassword ? 'text' : 'password'}
+                maxLength={64}
+                autoComplete="new-password"
+                autoCapitalize="none"
+                spellCheck={false}
+                disabled={busy}
+              />
+              <button
+                type="button"
+                aria-label={showWifiPassword ? 'Ẩn mật khẩu Wi-Fi' : 'Hiện mật khẩu Wi-Fi'}
+                aria-controls={wifiPasswordId}
+                aria-pressed={showWifiPassword}
+                disabled={busy}
+                onClick={() => setShowWifiPassword((visible) => !visible)}
+              >
+                {showWifiPassword ? (
+                  <EyeOff size={19} aria-hidden />
+                ) : (
+                  <Eye size={19} aria-hidden />
+                )}
+              </button>
+            </div>
+          </div>
           <label className="esp32-usb-checkbox">
             <input name="installFirmware" type="checkbox" disabled={busy} />
             Nạp cả firmware lần đầu hoặc khi đổi phiên bản
           </label>
-          <Button type="submit" disabled={busy}>
-            Chọn cổng USB và nạp
-          </Button>
         </form>
+      )}
+      {portPrompt && (
+        <Esp32PortDialog
+          hardwareId={hardwareId}
+          installFirmware={portPrompt.installFirmware}
+          onChoose={portPrompt.resolve}
+        />
       )}
       {(progress > 0 || written) && (
         <progress max={100} value={progress} aria-label="Tiến độ nạp ESP32" />
@@ -250,7 +280,17 @@ export function Esp32UsbProvisioner({
       {written && <p>Ghi USB và kiểm tra journal thành công.</p>}
       {message && <p role="status">{message}</p>}
       {error && <p role="alert">{error}</p>}
-      <div className="esp32-actions">
+      <div className={showWifiForm ? 'esp32-usb-actions' : 'esp32-actions'}>
+        {showWifiForm && (
+          <Button
+            type="submit"
+            form={wifiFormId}
+            aria-haspopup="dialog"
+            disabled={busy && !portPrompt}
+          >
+            Chọn cổng USB
+          </Button>
+        )}
         <Button type="button" variant="outline" disabled={busy} onClick={onClose}>
           Đóng
         </Button>

@@ -19,7 +19,7 @@ import AdminTaskAssignment from './components/AdminTaskAssignment';
 import StaffTaskBoard from './components/StaffTaskBoard';
 import TaskTable from './components/TaskTable';
 import { TaskItem } from './components/TaskItem';
-import { TASK_STATUS_LABELS } from './task-management.constants';
+import { TASK_STATUS_LABELS, taskStatusLabel } from './task-management.constants';
 import type { ActiveTaskRole, StaffTasksProps, TaskPage } from './task-management.types';
 import { matchesTaskSearch, newestFirst, readAllTaskPages } from './task-list.utils';
 import reviewStyles from './components/manager-review.module.css';
@@ -177,7 +177,7 @@ function FilteredTaskList(props: StaffTasksProps) {
           task.incidentId,
           task.instructions,
           task.report,
-          TASK_STATUS_LABELS[task.status],
+          taskStatusLabel(task),
           task.kind === 'INCIDENT'
             ? 'Kiểm tra sự cố'
             : task.kind === 'KIOSK_REMOVAL'
@@ -646,7 +646,7 @@ function FilteredTaskList(props: StaffTasksProps) {
                       headerActions={
                         role === 'TECHNICIAN' || managerTable ? (
                           <span className="staff-task-label" data-status={task.status}>
-                            {TASK_STATUS_LABELS[task.status] || task.status}
+                            {taskStatusLabel(task)}
                           </span>
                         ) : undefined
                       }

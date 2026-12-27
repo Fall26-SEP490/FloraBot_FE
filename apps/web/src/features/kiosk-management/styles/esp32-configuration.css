@@ -65,6 +65,7 @@
 
 .esp32-usb {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.75rem;
   padding: 1rem;
   border: 1px solid #d2e2d5;
@@ -76,26 +77,138 @@
   margin: 0;
 }
 
-.esp32-usb form {
-  justify-items: start;
+.esp32-usb-actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
 }
 
-.esp32-usb form label {
+.esp32-usb-actions > button {
+  min-height: 44px;
+  width: auto;
+}
+
+.esp32-usb form {
+  justify-items: start;
+  width: 100%;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.esp32-usb form label,
+.esp32-usb .esp32-wifi-field {
   display: grid;
   gap: 0.4rem;
+  width: min(100%, 25rem);
+  margin: 0;
+}
+
+.esp32-usb .esp32-wifi-input {
+  position: relative;
+}
+
+.esp32-usb .esp32-wifi-input input[name='wifiPassword'] {
+  padding-right: 3rem;
+}
+
+.esp32-wifi-input input::-ms-reveal {
+  display: none;
+}
+
+.esp32-usb .esp32-wifi-input button {
+  position: absolute;
+  top: 50%;
+  right: 2px;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: #405c4d;
+  cursor: pointer;
+}
+
+.esp32-usb .esp32-wifi-input button:hover:not(:disabled) {
+  background: #edf5ef;
 }
 
 .esp32-usb label.esp32-usb-checkbox {
   display: flex;
   align-items: center;
+  gap: 10px;
+  width: auto;
+  cursor: pointer;
 }
 
-.esp32-usb-checkbox input {
-  width: 1rem;
-  height: 1rem;
+.esp32-usb .esp32-password .esp32-usb-checkbox input[type='checkbox'],
+.esp32-port-dialog input[type='radio'] {
+  flex: 0 0 18px;
+  width: 18px;
+  min-height: 18px;
+  height: 18px;
+  padding: 0;
+  margin: 0;
+  accent-color: #246446;
 }
 
 .esp32-usb progress {
   width: min(100%, 25rem);
   accent-color: #246446;
+}
+
+.esp32-port-dialog {
+  overflow-wrap: anywhere;
+}
+.esp32-port-dialog fieldset {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  max-height: 35dvh;
+  overflow-y: auto;
+  margin: 20px 0 12px;
+  padding: 0;
+  border: 0;
+}
+.esp32-port-dialog legend {
+  margin-bottom: 8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.esp32-port-dialog label {
+  display: flex;
+  font-weight: 600;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  padding: 11px 14px;
+  border: 1px solid #d2e2d5;
+  border-radius: 10px;
+  cursor: pointer;
+}
+.esp32-port-dialog label:has(:checked) {
+  background: #eff7f1;
+  border-color: #246446;
+}
+.esp32-port-dialog small {
+  display: block;
+  font-weight: 400;
+  margin-top: 3px;
+  color: #52685e;
+  font-variant-numeric: tabular-nums;
+}
+.esp32-port-dialog > p {
+  margin: 16px 0;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.esp32-port-dialog > p[role='alert'] {
+  color: #922b25;
+}
+.esp32-port-dialog > .button {
+  width: 100%;
+  gap: 6px;
+  font-size: 14px;
 }

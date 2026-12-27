@@ -58,14 +58,14 @@ const lifecycleLabel: Record<string, string> = {
   DISMANTLING_PENDING_ASSIGNMENT: 'Chờ phân công kỹ thuật viên tháo dỡ',
   DISMANTLING: 'Đang thực hiện tháo dỡ',
   AWAITING_MANAGER_CONFIRMATION: 'Kỹ thuật viên đã gửi báo cáo tháo dỡ, chờ quản lý duyệt',
-  TERMINATION_COMPLETED: 'Đã hoàn tất tháo dỡ',
+  TERMINATION_COMPLETED: 'Đã tháo dỡ',
   NORMAL: 'Đang vận hành bình thường',
 };
 const removalTaskLabel: Record<string, string> = {
   ASSIGNED: 'Chờ kỹ thuật viên bắt đầu',
   IN_PROGRESS: 'Đang tháo dỡ tại điểm đặt',
   SUBMITTED: 'Kỹ thuật viên đã gửi báo cáo tháo dỡ',
-  COMPLETED: 'Đã xác nhận tháo dỡ',
+  COMPLETED: 'Đã tháo dỡ',
   CANCELLED: 'Công việc tháo dỡ đã hủy',
 };
 const textError = (error: unknown) =>
@@ -555,6 +555,8 @@ function ManagerTerminationCard({
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['operations-terminations'] }),
         queryClient.invalidateQueries({ queryKey: ['staff-tasks'] }),
+        queryClient.invalidateQueries({ queryKey: ['operations-kiosk-applications'] }),
+        queryClient.invalidateQueries({ queryKey: ['operations-kiosk-application-detail'] }),
         queryClient.invalidateQueries({ queryKey: ['available-kiosks-inventory'] }),
         queryClient.invalidateQueries({ queryKey: ['eligible-kiosks'] }),
       ]);

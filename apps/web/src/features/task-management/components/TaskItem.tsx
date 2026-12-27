@@ -17,6 +17,7 @@ import {
   TASK_DETAIL_STATES,
   TASK_STATUS_LABELS,
   TASK_WORKER_NEXT_STEPS,
+  taskStatusLabel,
 } from '../task-management.constants';
 import { formatTaskDate, incidentCode } from '../task-management.utils';
 import type { ActiveTaskRole, Task } from '../task-management.types';
@@ -1124,7 +1125,7 @@ export function TaskItem({
               onClose={() => onToggleStaff?.()}
               headerActions={
                 <span className="staff-task-label" data-status={task.status}>
-                  {TASK_STATUS_LABELS[task.status] || task.status}
+                  {taskStatusLabel(task)}
                 </span>
               }
             >
@@ -1239,7 +1240,7 @@ export function TaskItem({
             )}
           </div>
           <span className="staff-task-label" data-status={task.status}>
-            {TASK_STATUS_LABELS[task.status] || task.status}
+            {taskStatusLabel(task)}
           </span>
         </div>
       )}

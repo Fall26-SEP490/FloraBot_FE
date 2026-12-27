@@ -87,7 +87,7 @@ export function Modal({
     return () => {
       document.removeEventListener('keydown', onKeyDown);
       const remainingModals = document.querySelectorAll('.management-modal-backdrop').length;
-      if (remainingModals <= 1) {
+      if (remainingModals === 0) {
         document.body.classList.remove('modal-open');
       }
       previousFocus?.focus({ preventScroll: true });

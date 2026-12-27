@@ -108,6 +108,7 @@ export function InstallationDetails({
     />
   );
   const activeStep = appDetail ? getOperationsActiveStep(appDetail.status, needsSchedule) : -1;
+  const installed = appDetail?.status === 'ACTIVE' || appDetail?.status === 'RETURNED';
 
   useEffect(() => {
     if (!appDetail?.id || inDialog) return;
@@ -207,11 +208,11 @@ export function InstallationDetails({
               (label, index) => (
                 <li
                   key={label}
-                  data-complete={index < activeStep || appDetail.status === 'ACTIVE' || undefined}
-                  aria-current={activeStep === index ? 'step' : undefined}
+                  data-complete={index < activeStep || installed || undefined}
+                  aria-current={!installed && activeStep === index ? 'step' : undefined}
                 >
                   <span aria-hidden="true">
-                    {index < activeStep || appDetail.status === 'ACTIVE' ? (
+                    {index < activeStep || installed ? (
                       <Check size={15} />
                     ) : (
                       String(index + 1).padStart(2, '0')
