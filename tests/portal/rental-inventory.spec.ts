@@ -110,10 +110,11 @@ for (const width of [390, 1440]) {
     await detail.getByText('Thiết bị và khóa kết nối', { exact: true }).click();
     expect(keyReads).toBe(0);
     await detail.getByRole('button', { name: 'Xem khóa API' }).click();
-    await expect(detail.getByLabel('Khóa API hiện tại')).toHaveValue('synthetic-kiosk-key');
+    await expect(detail.locator('.kiosk-connection-key')).toContainText('Mã tủ');
+    await expect(detail.getByLabel('Khóa bí mật thiết bị')).toHaveValue('synthetic-kiosk-key');
     await expect(detail.getByLabel('Mật khẩu hiện tại')).toHaveCount(0);
     await detail.getByRole('button', { name: 'Ẩn khóa' }).click();
-    await expect(detail.getByLabel('Khóa API hiện tại')).toHaveCount(0);
+    await expect(detail.getByLabel('Khóa bí mật thiết bị')).toHaveCount(0);
     await page.keyboard.press('Escape');
     await expect(detail).toHaveCount(0);
     await expect(row.getByText('Đang kết nối', { exact: true })).toBeVisible();

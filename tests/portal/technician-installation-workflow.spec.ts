@@ -183,10 +183,11 @@ test('Assigned Technician can reveal the kiosk API key without entering a passwo
   await page.getByRole('button', { name: /Shop Hoa Kiểm Thử/ }).click();
   await page.getByText('Thiết bị và khóa kết nối', { exact: true }).click();
   await page.getByRole('button', { name: 'Xem khóa API' }).click();
-  await expect(page.getByLabel('Khóa API hiện tại')).toHaveValue('synthetic-technician-key');
+  await expect(page.locator('.kiosk-connection-key')).toContainText('Mã tủ');
+  await expect(page.getByLabel('Khóa bí mật thiết bị')).toHaveValue('synthetic-technician-key');
   await expect(page.getByLabel('Mật khẩu hiện tại')).toHaveCount(0);
   await page.getByText('Thiết bị và khóa kết nối', { exact: true }).click();
-  await expect(page.getByLabel('Khóa API hiện tại')).toHaveCount(0);
+  await expect(page.getByLabel('Khóa bí mật thiết bị')).toHaveCount(0);
 
   model.status = 'ACTIVE';
   await page.reload();

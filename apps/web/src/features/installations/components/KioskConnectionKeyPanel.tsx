@@ -6,7 +6,11 @@ import { ApiError, request } from '@/shared/lib/api';
 import { ConfirmDialog } from '@/shared/components/Modal';
 import type { KioskConnectionKey } from '../installations.types';
 
-type PanelProps = { scope: 'manager' | 'technician'; resourceId: string };
+type PanelProps = {
+  scope: 'manager' | 'technician';
+  resourceId: string;
+  kioskCode?: string | null;
+};
 
 export function KioskConnectionKeyPanel(props: PanelProps) {
   const [open, setOpen] = useState(false);
@@ -21,7 +25,7 @@ export function KioskConnectionKeyPanel(props: PanelProps) {
   );
 }
 
-function KeyActions({ scope, resourceId }: PanelProps) {
+function KeyActions({ scope, resourceId, kioskCode }: PanelProps) {
   const active = useRef<AbortController | null>(null);
   const fieldId = useId();
   const [pending, setPending] = useState(false);
@@ -76,12 +80,18 @@ function KeyActions({ scope, resourceId }: PanelProps) {
     <div className="kiosk-provision-panel">
       {keyInfo ? (
         <>
+          {kioskCode && (
+            <div className="provision-field-row">
+              <span>Mã tủ:</span>
+              <strong>{kioskCode}</strong>
+            </div>
+          )}
           <div className="provision-field-row">
-            <span>Kiosk ID</span>
+            <span>Kiosk ID:</span>
             <code>{keyInfo.kioskId}</code>
           </div>
           <div className="kiosk-form-field">
-            <label htmlFor={fieldId}>Khóa API hiện tại</label>
+            <label htmlFor={fieldId}>Khóa bí mật thiết bị (Device API Key)</label>
             <input id={fieldId} type="text" value={keyInfo.apiKey} readOnly spellCheck={false} />
           </div>
           <div className="action-buttons-row">

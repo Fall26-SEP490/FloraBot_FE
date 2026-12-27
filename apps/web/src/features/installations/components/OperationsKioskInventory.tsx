@@ -729,6 +729,7 @@ export default function OperationsKioskInventory({ session }: { session: Session
                       key={selectedKiosk.id}
                       scope="manager"
                       resourceId={selectedKiosk.id}
+                      kioskCode={selectedKiosk.code}
                     />
                     <Esp32ConfigurationPanel
                       onHeartbeat={() => void kiosksQuery.refetch()}

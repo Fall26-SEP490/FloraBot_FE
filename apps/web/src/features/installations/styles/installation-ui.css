@@ -277,12 +277,20 @@
   gap: 0.75rem;
 }
 .kiosk-connection-key .provision-field-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.5rem;
   overflow-wrap: anywhere;
+}
+.kiosk-connection-key .provision-field-row code {
+  min-width: 0;
 }
 .kiosk-connection-key input {
   width: 100%;
   min-width: 0;
+  background: #f8faf6;
   font-family: monospace;
+  font-weight: 600;
 }
 .installation-modal .kiosk-provision-panel {
   min-width: 0;

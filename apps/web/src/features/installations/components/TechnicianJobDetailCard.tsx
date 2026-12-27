@@ -219,6 +219,7 @@ export function TechnicianJobDetailCard({
               key={selectedJob.id}
               scope="technician"
               resourceId={selectedJob.id}
+              kioskCode={selectedJob.kioskCode}
             />
           )}
           <Esp32ConfigurationPanel
