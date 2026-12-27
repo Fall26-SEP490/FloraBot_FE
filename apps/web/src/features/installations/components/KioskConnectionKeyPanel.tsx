@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useId, useRef, useState } from 'react';
-import { Button } from '@florabot/ui';
+import { Button, ChevronDown, KeyRound } from '@florabot/ui';
 import { ApiError, request } from '@/shared/lib/api';
 import { ConfirmDialog } from '@/shared/components/Modal';
 import type { KioskConnectionKey } from '../installations.types';
@@ -19,7 +19,13 @@ export function KioskConnectionKeyPanel(props: PanelProps) {
       className="manager-device-settings kiosk-connection-key"
       onToggle={(event) => setOpen(event.currentTarget.open)}
     >
-      <summary>Thiết bị và khóa kết nối</summary>
+      <summary>
+        <span className="connection-key-icon">
+          <KeyRound size={18} aria-hidden="true" />
+        </span>
+        <span>Thiết bị và khóa kết nối</span>
+        <ChevronDown className="connection-key-chevron" size={18} aria-hidden="true" />
+      </summary>
       {open && <KeyActions key={props.resourceId} {...props} />}
     </details>
   );
@@ -77,26 +83,31 @@ function KeyActions({ scope, resourceId, kioskCode }: PanelProps) {
   }
 
   return (
-    <div className="kiosk-provision-panel">
+    <div className="connection-key-body">
       {keyInfo ? (
         <>
-          {kioskCode && (
-            <div className="provision-field-row">
-              <span>Mã tủ:</span>
-              <strong>{kioskCode}</strong>
+          <dl className="connection-key-device">
+            {kioskCode && (
+              <div>
+                <dt>Mã tủ</dt>
+                <dd>
+                  <strong>{kioskCode}</strong>
+                </dd>
+              </div>
+            )}
+            <div>
+              <dt>Kiosk ID</dt>
+              <dd>
+                <code>{keyInfo.kioskId}</code>
+              </dd>
             </div>
-          )}
-          <div className="provision-field-row">
-            <span>Kiosk ID:</span>
-            <code>{keyInfo.kioskId}</code>
-          </div>
-          <div className="kiosk-form-field">
+          </dl>
+          <div className="connection-key-field">
             <label htmlFor={fieldId}>Khóa bí mật thiết bị (Device API Key)</label>
             <input id={fieldId} type="text" value={keyInfo.apiKey} readOnly spellCheck={false} />
           </div>
-          <div className="action-buttons-row">
+          <div className="connection-key-actions">
             <Button
-              variant="outline"
               onClick={async () => {
                 try {
                   await navigator.clipboard.writeText(JSON.stringify(keyInfo));
@@ -118,10 +129,14 @@ function KeyActions({ scope, resourceId, kioskCode }: PanelProps) {
               Ẩn khóa
             </Button>
           </div>
-          {copyStatus && <p role="status">{copyStatus}</p>}
+          {copyStatus && (
+            <p className="connection-key-feedback" role="status">
+              {copyStatus}
+            </p>
+          )}
         </>
       ) : (
-        <div className="action-buttons-row">
+        <div className="connection-key-actions">
           <Button variant="outline" disabled={pending} onClick={() => void loadKey()}>
             {pending ? 'Đang tải…' : 'Xem khóa API'}
           </Button>
@@ -132,7 +147,11 @@ function KeyActions({ scope, resourceId, kioskCode }: PanelProps) {
           )}
         </div>
       )}
-      {error && <p role="alert">{error.message}</p>}
+      {error && (
+        <p className="connection-key-feedback" role="alert">
+          {error.message}
+        </p>
+      )}
       <ConfirmDialog
         open={confirmRotate}
         title="Cấp lại khóa API thiết bị?"
