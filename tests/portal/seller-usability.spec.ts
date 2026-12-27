@@ -216,7 +216,7 @@ for (const width of [390, 1440])
     const box = await modal.boundingBox();
     expect(box!.width).toBeLessThanOrEqual(width);
     expect(box!.height).toBeLessThanOrEqual(1000);
-    await expect(modal).toContainText('Thêm ảnh và bật bán sau khi tạo.');
+    await expect(modal).toContainText('Tối đa 30 × 30 × 35 cm (dài × rộng × cao).');
     await modal.press('Escape');
     await expect(add).toBeFocused();
     await add.click();

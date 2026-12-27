@@ -139,6 +139,8 @@ test('Expired shop can read products but creation and editor are disabled', asyn
 
 test('Create draft: validation, retry and 201 creation', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 950 });
+  await page.route('**/hub/**', (route) => route.abort());
+  await page.route('**/api/**', (route) => route.fulfill({ json: { items: [], hasMore: false } }));
   const productsList = [{ ...product }];
   let createAttemptCount = 0;
   let lastCapturedPayload: Record<string, unknown> | null = null;
@@ -156,7 +158,7 @@ test('Create draft: validation, retry and 201 creation', async ({ page }) => {
       },
     }),
   );
-  await page.route('**/api/me/products', async (route) => {
+  await page.route('**/api/me/products*', async (route) => {
     if (route.request().method() === 'GET') {
       return route.fulfill({ json: productsList });
     }
@@ -221,7 +223,7 @@ test('Create draft: validation, retry and 201 creation', async ({ page }) => {
   // Fix length, test duplicate tags rejection
   await createForm.getByLabel('Dài (cm)').fill('25.5');
   await createForm.getByLabel('Rộng (cm)').fill('15');
-  await createForm.getByLabel('Cao (cm)').fill('40');
+  await createForm.getByLabel('Cao (cm)').fill('35');
   await createForm.getByText('Thông tin bổ sung', { exact: false }).click();
   await createForm.getByLabel('Từ khóa tìm kiếm').fill('hoa lụa, decor, hoa lụa');
   await createForm.getByText('Thông tin bổ sung', { exact: false }).click();
@@ -241,8 +243,10 @@ test('Create draft: validation, retry and 201 creation', async ({ page }) => {
 
   // Second submit -> success 201. The backend generates the product id.
   await createForm.getByRole('button', { name: 'Tạo mẫu hoa' }).click();
-  const createdCard = page.locator(`#product-created-${createdProductId}`);
-  await expect(createdCard).toBeFocused();
+  const createdCard = page.getByRole('dialog', { name: 'Bó cẩm tú cầu giả', exact: true });
+  await expect(
+    createdCard.getByRole('button', { name: 'Đóng hộp thoại', exact: true }),
+  ).toBeFocused();
   expect(lastCapturedPayload).not.toHaveProperty('kioskId');
   expect(lastCapturedPayload).not.toHaveProperty('id');
   expect(lastCapturedPayload?.name).toBe('Bó cẩm tú cầu giả');
@@ -250,15 +254,14 @@ test('Create draft: validation, retry and 201 creation', async ({ page }) => {
   expect(lastCapturedPayload?.tags).toEqual(['flower:hydrangea', 'color:pink', 'hoa lụa', 'decor']);
   expect(lastCapturedPayload?.lengthCm).toBe(25.5);
   expect(lastCapturedPayload?.widthCm).toBe(15);
-  expect(lastCapturedPayload?.heightCm).toBe(40);
+  expect(lastCapturedPayload?.heightCm).toBe(35);
 
   // Verify list updated with new item
-  await expect(page.getByText('Bó cẩm tú cầu giả', { exact: true })).toBeVisible();
-  await expect(createdCard.locator('.product-status')).toHaveText('Bản mẫu');
+  const row = page.locator('.product-order-summary').filter({ hasText: 'Bó cẩm tú cầu giả' });
+  await expect(row).toContainText('Bản mẫu');
 
   // A newly created product is expanded automatically so its result is immediately reviewable.
-  await expect(createdCard).toHaveAttribute('open', '');
-  await expect(createdCard.getByText('25.5 × 15 × 40 cm (Dài × Rộng × Cao)')).toBeVisible();
+  await expect(createdCard.getByText('25.5 × 15 × 35 cm')).toBeVisible();
 
   // A11y and viewport check
   expect(

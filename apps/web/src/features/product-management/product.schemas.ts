@@ -17,11 +17,13 @@ export const priceSchema = z.object({
     .max(Number.MAX_SAFE_INTEGER, 'Giá bán vượt giới hạn cho phép.'),
 });
 
-export const dimensionSchema = (label: string) =>
+export const dimensionLimits = { lengthCm: 30, widthCm: 30, heightCm: 35 } as const;
+
+const dimensionSchema = (label: string, max: number) =>
   z
     .number(`Nhập ${label.toLowerCase()} bằng số.`)
     .min(0.01, `${label} phải từ 0.01 cm trở lên.`)
-    .max(1000, `${label} tối đa 1000 cm.`)
+    .max(max, `${label} tối đa ${max} cm.`)
     .refine(
       (val) => Number.isFinite(val) && Math.abs(Math.round(val * 100) - val * 100) < 1e-6,
       `${label} tối đa 2 chữ số thập phân.`,
@@ -40,9 +42,9 @@ export const productMetadataSchema = z
       .int('Giá bán phải là số nguyên.')
       .positive('Giá bán phải lớn hơn 0.')
       .max(Number.MAX_SAFE_INTEGER, 'Giá bán vượt giới hạn cho phép.'),
-    lengthCm: dimensionSchema('Chiều dài'),
-    widthCm: dimensionSchema('Chiều rộng'),
-    heightCm: dimensionSchema('Chiều cao'),
+    lengthCm: dimensionSchema('Chiều dài', dimensionLimits.lengthCm),
+    widthCm: dimensionSchema('Chiều rộng', dimensionLimits.widthCm),
+    heightCm: dimensionSchema('Chiều cao', dimensionLimits.heightCm),
     tagsInput: z.string().max(1500, 'Danh sách từ khóa quá dài.'),
     quantity: quantitySchema.optional(),
   })

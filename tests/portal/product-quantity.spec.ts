@@ -73,7 +73,7 @@ for (const width of [390, 1440]) {
       price: 120000,
       tags: [],
     }));
-    await page.route('**/api/me/products', (route) =>
+    await page.route('**/api/me/products*', (route) =>
       route.request().method() !== 'GET'
         ? route.fallback()
         : route.fulfill({
@@ -102,7 +102,7 @@ for (const width of [390, 1440]) {
   });
 }
 
-async function fixture(page: Page, tags: string[] = []) {
+async function fixture(page: Page, tags: string[] = [], heightCm = 35) {
   const state = { quantity: 5, writes: [] as Record<string, unknown>[], stockAttempts: 0 };
   await page.route('**/hub/**', (route) => route.abort());
   await page.route('**/api/**', (route) => {
@@ -153,7 +153,7 @@ async function fixture(page: Page, tags: string[] = []) {
             inventoryKind: 'ARTIFICIAL',
             lengthCm: 30,
             widthCm: 20,
-            heightCm: 40,
+            heightCm,
             quantity: state.quantity,
           },
         ],
@@ -171,6 +171,44 @@ async function fixture(page: Page, tags: string[] = []) {
   });
   return state;
 }
+
+test('Packaging dimensions reject oversized edits and keep the last valid value', async ({
+  page,
+}) => {
+  const state = await fixture(page, [], 1000);
+  await page.goto('/seller/products');
+  await page.locator('.product-order-summary').click();
+  await page.getByRole('button', { name: 'Chỉnh sửa thông tin', exact: true }).click();
+  const form = page.getByRole('form', { name: 'Chỉnh sửa thông tin Hoa test' });
+  const save = form.getByRole('button', { name: 'Lưu chi tiết mẫu hoa' });
+  await save.click();
+  await expect(form.getByLabel('Cao (cm)')).toHaveAttribute('aria-invalid', 'true');
+  await expect(form.getByRole('alert')).toHaveText('Giá trị tối đa là 35.');
+  expect(state.writes).toHaveLength(0);
+  for (const [label, limit] of [
+    ['Dài', 30],
+    ['Rộng', 30],
+    ['Cao', 35],
+  ] as const) {
+    const field = form.getByLabel(`${label} (cm)`, { exact: true });
+    await expect(field).toHaveAttribute('max', String(limit));
+    await field.clear();
+    await field.fill('1000');
+    await expect(field).toHaveValue('');
+    await field.pressSequentially(String(limit));
+    await field.press('0');
+    await expect(field).toHaveValue(String(limit));
+    await field.fill(String(limit + 0.01));
+    await expect(field).toHaveValue(String(limit));
+    await field.fill('20.25');
+    await field.fill('1000');
+    await expect(field).toHaveValue('20.25');
+    await field.fill(String(limit));
+  }
+  await save.click();
+  await expect.poll(() => state.writes.length).toBe(1);
+  expect(state.writes[0]).toMatchObject({ lengthCm: 30, widthCm: 30, heightCm: 35 });
+});
 
 test('Creating a product validates shop quantity and sends the absolute count', async ({
   page,
@@ -193,7 +231,10 @@ test('Creating a product validates shop quantity and sends the absolute count', 
   await form.getByLabel('Giá bán (VNĐ)', { exact: true }).fill('350000');
   await form.getByLabel('Dài (cm)', { exact: true }).fill('30');
   await form.getByLabel('Rộng (cm)', { exact: true }).fill('20');
-  await form.getByLabel('Cao (cm)', { exact: true }).fill('40');
+  await form.getByLabel('Cao (cm)', { exact: true }).fill('35');
+  for (const label of ['Dài (cm)', 'Rộng (cm)', 'Cao (cm)']) {
+    await form.getByLabel(label, { exact: true }).fill('1000');
+  }
   const count = form.getByLabel('Tồn bó tại shop', { exact: true });
   await expect(count).toHaveValue('0');
   for (const value of ['-1', '1.5', '2147483648']) {
@@ -211,6 +252,9 @@ test('Creating a product validates shop quantity and sends the absolute count', 
   await expect.poll(() => state.writes.length).toBe(1);
   expect(state.writes[0]).toMatchObject({
     quantity: 8,
+    lengthCm: 30,
+    widthCm: 20,
+    heightCm: 35,
     description: 'Bó hồng lụa màu hồng.',
     tags: ['flower:rose', 'color:pink'],
   });

@@ -1,7 +1,14 @@
 'use client';
 
 import { useState } from 'react';
-import { Controller, useController, useForm, type SubmitErrorHandler } from 'react-hook-form';
+import {
+  Controller,
+  useController,
+  useForm,
+  type SubmitErrorHandler,
+  type FieldErrors,
+  type UseFormRegisterReturn,
+} from 'react-hook-form';
 import { FlowerTagFields } from './FlowerTagFields';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Button, ChevronDown } from '@florabot/ui';
@@ -9,6 +16,7 @@ import { flowerColors, flowerTags, tagIsKnown } from '@/shared/lib/flower-tags';
 import { queryClient } from '@/shared/lib/api';
 import { postProduct, putProduct } from '../product.api';
 import {
+  dimensionLimits,
   productMetadataSchema,
   productCreateSchema,
   REQUIRED_FLOWER_TAGS_MESSAGE,
@@ -28,6 +36,80 @@ function parsePriceInput(raw: string): number {
   if (!digits) return Number.NaN;
   const parsed = Number(digits);
   return Number.isSafeInteger(parsed) ? parsed : Number.MAX_SAFE_INTEGER;
+}
+
+type DimensionName = keyof typeof dimensionLimits;
+const dimensions = [
+  { name: 'lengthCm', label: 'Dài', id: 'length' },
+  { name: 'widthCm', label: 'Rộng', id: 'width' },
+  { name: 'heightCm', label: 'Cao', id: 'height' },
+] as const;
+
+function PackagingDimensions({
+  idPrefix,
+  form,
+  disabled,
+}: {
+  idPrefix: string;
+  form: {
+    register(
+      name: DimensionName,
+      options: { valueAsNumber: true },
+    ): UseFormRegisterReturn<DimensionName>;
+    getValues(name: DimensionName): number;
+    formState: { errors: FieldErrors<ProductFormValues> };
+  };
+  disabled: boolean;
+}) {
+  const { errors } = form.formState;
+  return (
+    <fieldset className="dimensions-fieldset">
+      <legend>Kích thước đóng gói</legend>
+      <p className="quiet field-subhint" id={`${idPrefix}-dimension-hint`}>
+        Đo cả bao bì. Tối đa {dimensionLimits.lengthCm} × {dimensionLimits.widthCm} ×{' '}
+        {dimensionLimits.heightCm} cm (dài × rộng × cao).
+      </p>
+      <div className="dimensions-grid">
+        {dimensions.map(({ name, label, id }) => {
+          const inputId = `${idPrefix}-${id}`;
+          const max = dimensionLimits[name];
+          const field = form.register(name, { valueAsNumber: true });
+          const error = errors[name];
+          return (
+            <div className="form-field" key={name}>
+              <label htmlFor={inputId}>{label} (cm)</label>
+              <input
+                {...field}
+                id={inputId}
+                type="number"
+                min="0.01"
+                max={max}
+                step="0.01"
+                placeholder={`≤ ${max}`}
+                disabled={disabled}
+                onChange={(event) => {
+                  const input = event.currentTarget;
+                  if (input.valueAsNumber > max) {
+                    const previous = form.getValues(name);
+                    input.value =
+                      Number.isFinite(previous) && previous <= max ? String(previous) : '';
+                  }
+                  void field.onChange(event);
+                }}
+                aria-invalid={!!error}
+                aria-describedby={error ? `${inputId}-error` : `${idPrefix}-dimension-hint`}
+              />
+              {error && (
+                <p className="error" id={`${inputId}-error`}>
+                  {error.message}
+                </p>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </fieldset>
+  );
 }
 
 export function ProductCreateForm({
@@ -236,80 +318,11 @@ export function ProductCreateForm({
         )}
       </div>
 
-      <fieldset className="dimensions-fieldset">
-        <legend>Kích thước đóng gói</legend>
-        <p className="quiet field-subhint">Đo cả bao bì để chọn ô tủ phù hợp.</p>
-        <div className="dimensions-grid">
-          <div className="form-field">
-            <label htmlFor="create-product-length">Dài (cm)</label>
-            <input
-              id="create-product-length"
-              type="number"
-              min="0.01"
-              max="1000"
-              step="0.01"
-              placeholder="VD: 25"
-              disabled={!canEdit || submitting}
-              {...form.register('lengthCm', { valueAsNumber: true })}
-              aria-invalid={!!form.formState.errors.lengthCm}
-              aria-describedby={
-                form.formState.errors.lengthCm ? 'create-product-length-error' : undefined
-              }
-            />
-            {form.formState.errors.lengthCm && (
-              <p className="error" id="create-product-length-error">
-                {form.formState.errors.lengthCm.message}
-              </p>
-            )}
-          </div>
-
-          <div className="form-field">
-            <label htmlFor="create-product-width">Rộng (cm)</label>
-            <input
-              id="create-product-width"
-              type="number"
-              min="0.01"
-              max="1000"
-              step="0.01"
-              placeholder="VD: 15"
-              disabled={!canEdit || submitting}
-              {...form.register('widthCm', { valueAsNumber: true })}
-              aria-invalid={!!form.formState.errors.widthCm}
-              aria-describedby={
-                form.formState.errors.widthCm ? 'create-product-width-error' : undefined
-              }
-            />
-            {form.formState.errors.widthCm && (
-              <p className="error" id="create-product-width-error">
-                {form.formState.errors.widthCm.message}
-              </p>
-            )}
-          </div>
-
-          <div className="form-field">
-            <label htmlFor="create-product-height">Cao (cm)</label>
-            <input
-              id="create-product-height"
-              type="number"
-              min="0.01"
-              max="1000"
-              step="0.01"
-              placeholder="VD: 30"
-              disabled={!canEdit || submitting}
-              {...form.register('heightCm', { valueAsNumber: true })}
-              aria-invalid={!!form.formState.errors.heightCm}
-              aria-describedby={
-                form.formState.errors.heightCm ? 'create-product-height-error' : undefined
-              }
-            />
-            {form.formState.errors.heightCm && (
-              <p className="error" id="create-product-height-error">
-                {form.formState.errors.heightCm.message}
-              </p>
-            )}
-          </div>
-        </div>
-      </fieldset>
+      <PackagingDimensions
+        idPrefix="create-product"
+        form={form}
+        disabled={!canEdit || submitting}
+      />
 
       <details id="create-product-extras" className="product-extra-details">
         <summary>
@@ -540,79 +553,7 @@ export function ProductMetadataEditor({
         )}
       </div>
 
-      <fieldset className="dimensions-fieldset">
-        <legend>Kích thước đóng gói bao gồm bao bì (Dài × Rộng × Cao - cm)</legend>
-        <div className="dimensions-grid">
-          <div className="form-field">
-            <label htmlFor={`${idPrefix}-length`}>Dài (cm)</label>
-            <input
-              id={`${idPrefix}-length`}
-              type="number"
-              min="0.01"
-              max="1000"
-              step="0.01"
-              placeholder="Dài cm"
-              disabled={!canEdit || submitting}
-              {...form.register('lengthCm', { valueAsNumber: true })}
-              aria-invalid={!!form.formState.errors.lengthCm}
-              aria-describedby={
-                form.formState.errors.lengthCm ? `${idPrefix}-length-error` : undefined
-              }
-            />
-            {form.formState.errors.lengthCm && (
-              <p className="error" id={`${idPrefix}-length-error`}>
-                {form.formState.errors.lengthCm.message}
-              </p>
-            )}
-          </div>
-
-          <div className="form-field">
-            <label htmlFor={`${idPrefix}-width`}>Rộng (cm)</label>
-            <input
-              id={`${idPrefix}-width`}
-              type="number"
-              min="0.01"
-              max="1000"
-              step="0.01"
-              placeholder="Rộng cm"
-              disabled={!canEdit || submitting}
-              {...form.register('widthCm', { valueAsNumber: true })}
-              aria-invalid={!!form.formState.errors.widthCm}
-              aria-describedby={
-                form.formState.errors.widthCm ? `${idPrefix}-width-error` : undefined
-              }
-            />
-            {form.formState.errors.widthCm && (
-              <p className="error" id={`${idPrefix}-width-error`}>
-                {form.formState.errors.widthCm.message}
-              </p>
-            )}
-          </div>
-
-          <div className="form-field">
-            <label htmlFor={`${idPrefix}-height`}>Cao (cm)</label>
-            <input
-              id={`${idPrefix}-height`}
-              type="number"
-              min="0.01"
-              max="1000"
-              step="0.01"
-              placeholder="Cao cm"
-              disabled={!canEdit || submitting}
-              {...form.register('heightCm', { valueAsNumber: true })}
-              aria-invalid={!!form.formState.errors.heightCm}
-              aria-describedby={
-                form.formState.errors.heightCm ? `${idPrefix}-height-error` : undefined
-              }
-            />
-            {form.formState.errors.heightCm && (
-              <p className="error" id={`${idPrefix}-height-error`}>
-                {form.formState.errors.heightCm.message}
-              </p>
-            )}
-          </div>
-        </div>
-      </fieldset>
+      <PackagingDimensions idPrefix={idPrefix} form={form} disabled={!canEdit || submitting} />
 
       <div className="form-field">
         <label htmlFor={`${idPrefix}-description`}>Mô tả chi tiết</label>
