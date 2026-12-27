@@ -111,10 +111,13 @@ export default function OperationsKioskInventory({ session }: { session: Session
   const [rentalFilter, setRentalFilter] = useState('ALL');
   const [searchTerm, setSearchTerm] = useState('');
   const [page, setPage] = useState(1);
+  const inventoryLive = liveListOptions(
+    !deleteTarget && !stockId && !editTarget && createTypeId === null,
+  );
   const kiosksQuery = useQuery({
-    ...liveListOptions(
-      !deleteTarget && !selectedId && !stockId && !editTarget && createTypeId === null,
-    ),
+    ...inventoryLive,
+    refetchInterval:
+      selectedId && inventoryLive.refetchInterval ? 10_000 : inventoryLive.refetchInterval,
     queryKey: ['available-kiosks-inventory', session.id, 'all'],
     queryFn: () =>
       request<ManagerKioskRentalInventory[]>(
@@ -721,6 +724,7 @@ export default function OperationsKioskInventory({ session }: { session: Session
                 {rentalQuery.isSuccess &&
                 (!selectedKiosk.rentalTypeId || selectedKiosk.managedByMe === true) ? (
                   <Esp32ConfigurationPanel
+                    onHeartbeat={() => void kiosksQuery.refetch()}
                     actorId={session.id}
                     scope="manager"
                     resourceId={selectedKiosk.id}

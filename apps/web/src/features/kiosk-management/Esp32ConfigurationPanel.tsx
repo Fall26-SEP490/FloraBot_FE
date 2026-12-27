@@ -29,6 +29,7 @@ type PanelProps = {
   resourceId: string;
   actorId: string;
   initiallyOpen?: boolean;
+  onHeartbeat?: () => void;
 };
 
 export function Esp32ConfigurationPanel(props: PanelProps) {
@@ -46,7 +47,7 @@ export function Esp32ConfigurationPanel(props: PanelProps) {
   );
 }
 
-function Esp32ConfigurationBody({ scope: role, resourceId, actorId }: PanelProps) {
+function Esp32ConfigurationBody({ scope: role, resourceId, actorId, onHeartbeat }: PanelProps) {
   const path = esp32Path(role, resourceId);
   const queryKey = ['esp32-config', actorId, role, resourceId];
   const queryClient = useQueryClient();
@@ -300,7 +301,10 @@ function Esp32ConfigurationBody({ scope: role, resourceId, actorId }: PanelProps
           path={path}
           hardwareId={data.hardwareId}
           onClose={() => setShowUsb(false)}
-          onHeartbeat={() => void config.refetch()}
+          onHeartbeat={() => {
+            void config.refetch();
+            onHeartbeat?.();
+          }}
         />
       )}
       {canDownload && showPassword && (

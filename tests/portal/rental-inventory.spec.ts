@@ -5,7 +5,8 @@ for (const width of [390, 1440]) {
     await page.setViewportSize({ width, height: 950 });
     let fee = 20000,
       state = 'STOCK',
-      enabled = true;
+      enabled = true,
+      connection = 'OFFLINE';
     const updates: unknown[] = [];
     await page.route('**/api/**', (r) => {
       const path = new URL(r.request().url()).pathname;
@@ -44,7 +45,7 @@ for (const width of [390, 1440]) {
               id: 'k1',
               code: 'FB-4-NEW',
               name: 'Tủ mới',
-              status: 'OFFLINE',
+              status: connection,
               totalSlots: 4,
               walkInSlots: 4,
               preorderSlots: 0,
@@ -71,6 +72,7 @@ for (const width of [390, 1440]) {
         return r.fulfill({ json: { items: [], page: 1, hasMore: false } });
       return r.fulfill({ json: [] });
     });
+    await page.clock.install();
     if (width === 1440) {
       await page.goto('/operations');
       await page.getByRole('link', { name: 'Danh sách tủ', exact: true }).click();
@@ -86,8 +88,13 @@ for (const width of [390, 1440]) {
     await expect(detail).toContainText('Tự chia ô khi đăng ký thuê');
     await expect(detail).toContainText('Có thể cấp khi duyệt thuê');
     await expect(detail).toContainText(/20\.000\s*[đ₫] \/ năm/);
+    await expect(detail.getByText('Ngoại tuyến', { exact: true })).toBeVisible();
+    connection = 'ONLINE';
+    await page.clock.fastForward(11_000);
+    await expect(detail.getByText('Đang kết nối', { exact: true })).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(detail).toHaveCount(0);
+    await expect(row.getByText('Đang kết nối', { exact: true })).toBeVisible();
     await row.getByRole('button', { name: 'Đổi trạng thái tủ FB-4-NEW' }).click();
     const stock = page.getByRole('dialog', { name: 'Đổi trạng thái kho' });
     await expect(stock).toContainText('Trong kho');
