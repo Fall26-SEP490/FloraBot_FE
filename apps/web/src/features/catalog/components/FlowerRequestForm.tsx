@@ -24,6 +24,8 @@ import type { CatalogItem, CatalogResponse } from '../catalog.types';
 import { formatPrice, isPreorder, isPreorderSoldOut, isWalkIn } from '../catalog.utils';
 import type { components } from '../../../../../../packages/contracts/src/generated/api';
 import { fetchPublicKiosks } from '../../kiosk-location/kiosk-location.api';
+import { isValidLatitude, isValidLongitude } from '../../kiosk-location/kiosk-location.utils';
+import { useCatalogOrigin } from '../hooks/useCatalogOrigin';
 
 type AvailabilityResponse = components['schemas']['KioskPreorderAvailabilityResponse'];
 type AccessoryInput = components['schemas']['PreorderAccessoryInput'];
@@ -144,7 +146,9 @@ export function FlowerRequestForm({
     refetchInterval: 60_000,
   });
 
-  const [origin, setOrigin] = useState<GeolocationCoordinates | null>(null);
+  const automaticOrigin = useCatalogOrigin(candidateKiosks.length > 1);
+  const [manualOrigin, setOrigin] = useState<GeolocationCoordinates | null>(null);
+  const origin = manualOrigin ?? automaticOrigin.data ?? null;
   const [locationPending, setLocationPending] = useState(false);
   const [locationError, setLocationError] = useState('');
   const directory = useQuery({
@@ -156,10 +160,7 @@ export function FlowerRequestForm({
   const coordinates = new Map(directory.data?.map((kiosk) => [kiosk.id, kiosk]));
   function distance(entry: CatalogItem) {
     const point = coordinates.get(entry.kioskId);
-    return origin &&
-      point &&
-      typeof point.latitude === 'number' &&
-      typeof point.longitude === 'number'
+    return origin && point && isValidLatitude(point.latitude) && isValidLongitude(point.longitude)
       ? distanceOrder(point.latitude, point.longitude, origin)
       : Number.POSITIVE_INFINITY;
   }
@@ -189,7 +190,7 @@ export function FlowerRequestForm({
     ? eligibleKiosks.find((entry) => entry.kioskId === chosenKioskId)
     : eligibleKiosks.length === 1
       ? eligibleKiosks[0]
-      : undefined;
+      : nearestKiosk;
   const kioskId = selectedKiosk?.kioskId ?? '';
   const [accessorySelection, setAccessorySelection] = useState<{
     sellerId: string;
@@ -547,7 +548,7 @@ export function FlowerRequestForm({
                 {eligibleKiosks.map((entry) => (
                   <option key={entry.kioskId} value={entry.kioskId}>
                     {entry.kioskName}
-                    {origin && distanceLabel(entry) ? ` · ${distanceLabel(entry)}` : ''}
+                    {origin && distanceLabel(entry) ? `: ${distanceLabel(entry)}` : ''}
                   </option>
                 ))}
               </Select>
@@ -559,7 +560,11 @@ export function FlowerRequestForm({
                   aria-label="Tìm tủ gần tôi"
                   title={locationPending ? 'Đang lấy vị trí…' : 'Tìm tủ gần tôi'}
                   onClick={locate}
-                  disabled={locationPending || (Boolean(origin) && directory.isFetching)}
+                  disabled={
+                    automaticOrigin.isFetching ||
+                    locationPending ||
+                    (Boolean(origin) && directory.isFetching)
+                  }
                 >
                   <MapPin size={18} aria-hidden="true" />
                 </Button>
@@ -955,7 +960,7 @@ export function FlowerRequestForm({
                   ? 'Nhập mong muốn ít nhất 10 ký tự để shop báo giá.'
                   : invalidAccessories
                     ? 'Kiểm tra lại phụ kiện đã chọn.'
-                    : `${selectedKiosk.kioskName} · ${pickupDay} · ${pickupTime}`}
+                    : `${selectedKiosk.kioskName}: ${pickupDay}: ${pickupTime}`}
           </p>
         )}
         <div className="flower-request-reference-price">

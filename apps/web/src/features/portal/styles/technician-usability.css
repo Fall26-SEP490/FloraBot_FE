@@ -166,192 +166,10 @@
 }
 .workspace-portal-root.platform-workspace
   .technician-workspace.technician-workspace
-  .technician-list-pane,
-.workspace-portal-root.platform-workspace
-  .technician-workspace.technician-workspace
-  .technician-detail-pane {
-  min-width: 0;
-}
-.workspace-portal-root.platform-workspace
-  .technician-workspace.technician-workspace
-  .technician-list-filters {
-  display: grid;
-  gap: 0.45rem;
-}
-.workspace-portal-root.platform-workspace
-  .technician-workspace.technician-workspace
-  .technician-list-filters
-  label {
-  font-size: 0.85rem;
-  font-weight: 600;
-}
-.workspace-portal-root.platform-workspace
-  .technician-workspace.technician-workspace
-  .technician-list-filters
-  input,
-.workspace-portal-root.platform-workspace
-  .technician-workspace.technician-workspace
-  .technician-list-filters
-  select {
-  width: 100%;
-  min-width: 0;
-  min-height: 44px;
-  padding: 0.65rem 0.8rem;
-  border: 1px solid #bdcfc2;
-  border-radius: 8px;
-  font: inherit;
-  color: #183e2b;
-  background: #fff;
-}
-.workspace-portal-root.platform-workspace
-  .technician-workspace.technician-workspace
-  .technician-list-filters
-  input::placeholder {
-  color: #607568;
-}
-.workspace-portal-root.platform-workspace
-  .technician-workspace.technician-workspace
-  .technician-list-filters
-  label:not(:first-child) {
-  margin-top: 0.4rem;
-}
-.workspace-portal-root.platform-workspace
-  .technician-workspace.technician-workspace
-  .technician-list-count {
-  color: #526b5d;
-  font-size: 0.82rem;
-  margin: 0.85rem 0;
-}
-.workspace-portal-root.platform-workspace
-  .technician-workspace.technician-workspace
-  .technician-workspace.technician-workspace-layout {
-  grid-template-columns: minmax(250px, 0.8fr) minmax(0, 1.7fr);
-  align-items: start;
-  gap: 1.25rem;
-}
-.workspace-portal-root.platform-workspace
-  .technician-workspace.technician-workspace
-  .tech-list-heading {
-  display: none;
-}
-.workspace-portal-root.platform-workspace
-  .technician-workspace.technician-workspace
-  .tech-jobs-list {
-  gap: 0;
-  border: 1px solid #d8e4dc;
-  border-radius: 12px;
-  background: #fff;
-  overflow: hidden;
-}
-.workspace-portal-root.platform-workspace
-  .technician-workspace.technician-workspace
-  .tech-job-card {
-  border: 0;
-  border-bottom: 1px solid #e2ebe5;
-  border-radius: 0;
-  box-shadow: none;
-  padding: 1rem;
-  transition: background-color 0.15s;
-}
-.workspace-portal-root.platform-workspace
-  .technician-workspace.technician-workspace
-  .tech-job-card:last-child {
-  border-bottom: 0;
-}
-.workspace-portal-root.platform-workspace
-  .technician-workspace.technician-workspace
-  .tech-job-card.is-selected {
-  background: #eaf3e9;
-  box-shadow: none;
-}
-.workspace-portal-root.platform-workspace
-  .technician-workspace.technician-workspace
-  .tech-job-card
-  .job-card-header {
-  flex-direction: column;
-  gap: 0.5rem;
-}
-.workspace-portal-root.platform-workspace
-  .technician-workspace.technician-workspace
-  .job-shop-name {
-  color: #183e2b;
-}
-.workspace-portal-root.platform-workspace
-  .technician-workspace.technician-workspace
-  .job-address-line {
-  font-size: 0.83rem;
-}
-.workspace-portal-root.platform-workspace .technician-workspace.technician-workspace .job-meta-row {
-  gap: 0.35rem 0.75rem;
-}
-.workspace-portal-root.platform-workspace
-  .technician-workspace.technician-workspace
-  .job-meta-row
-  > span {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
-}
-.workspace-portal-root.platform-workspace
-  .technician-workspace.technician-workspace
-  .technician-job-action {
-  display: block;
-  font-size: 0.82rem;
-  font-weight: 700;
-  margin-top: 0.65rem;
-  color: #24543d;
-}
-.workspace-portal-root.platform-workspace
-  .technician-workspace.technician-workspace
-  .tech-job-detail-card {
-  border-color: #d8e4dc;
-  box-shadow: none;
-  padding: 1.35rem;
-}
-.workspace-portal-root.platform-workspace
-  .technician-workspace.technician-workspace
-  .tech-job-detail-card
-  .job-detail-top {
-  margin-bottom: 0.9rem;
-}
-.workspace-portal-root.platform-workspace
-  .technician-workspace.technician-workspace
-  .job-address-primary {
-  margin: 0.5rem 0;
-  color: #526b5d;
-}
-.workspace-portal-root.platform-workspace
-  .technician-workspace.technician-workspace
   .technician-next-step {
   margin: 0 0 1rem;
   color: #355b45;
   font-size: 0.9rem;
-}
-.workspace-portal-root.platform-workspace
-  .technician-workspace.technician-workspace
-  .tech-contact-box {
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  padding: 1rem 0;
-  gap: 0.85rem;
-  border-top: 1px solid #e2ebe5;
-}
-.workspace-portal-root.platform-workspace
-  .technician-workspace.technician-workspace
-  .tech-contact-box
-  a {
-  display: inline-block;
-  min-height: 44px;
-  padding: 0.4rem 0;
-  text-underline-offset: 4px;
-  font-weight: 600;
-}
-.workspace-portal-root.platform-workspace
-  .technician-workspace.technician-workspace
-  .tech-contact-box
-  p {
-  overflow-wrap: anywhere;
 }
 .workspace-portal-root.platform-workspace
   .technician-workspace.technician-workspace
@@ -401,24 +219,9 @@
 }
 .workspace-portal-root.platform-workspace
   .technician-workspace.technician-workspace
-  .technician-back {
-  display: none;
-}
-.workspace-portal-root.platform-workspace
-  .technician-workspace.technician-workspace
-  .technician-filter-empty {
-  padding: 1rem 0;
-}
-.workspace-portal-root.platform-workspace
-  .technician-workspace.technician-workspace
   :is(button, a, summary, input, select, textarea):focus-visible {
   outline: 2px solid #20593d;
   outline-offset: 3px;
-}
-.workspace-portal-root.platform-workspace
-  .technician-workspace.technician-workspace
-  :is(.technician-list-pane, .technician-detail-pane):focus {
-  outline: none;
 }
 .workspace-portal-root.platform-workspace
   .technician-workspace.technician-workspace
@@ -428,23 +231,6 @@
 .workspace-portal-root.platform-workspace .technician-workspace.technician-workspace ::selection {
   background: #d9eacb;
   color: #173e2b;
-}
-@media (max-width: 1100px) {
-  .workspace-portal-root.platform-workspace
-    .technician-workspace.technician-workspace
-    .technician-workspace.technician-workspace-layout {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .technician-workspace.technician-workspace [data-detail-open='false'] .technician-detail-pane {
-    display: none;
-  }
-  .technician-workspace.technician-workspace [data-detail-open='true'] .technician-list-pane {
-    display: none;
-  }
-  .technician-workspace.technician-workspace .technician-back {
-    display: inline-flex;
-    margin-bottom: 1rem;
-  }
 }
 @media (max-width: 640px) {
   .technician-workspace.technician-workspace .platform-task-panel {
@@ -458,11 +244,6 @@
   }
   .technician-workspace.technician-workspace .staff-task-heading {
     flex-direction: column;
-  }
-  .workspace-portal-root.platform-workspace
-    .technician-workspace.technician-workspace
-    .tech-job-detail-card {
-    padding: 1rem;
   }
   .technician-workspace.technician-workspace .installation-progress {
     gap: 0.5rem;
@@ -483,11 +264,6 @@
   }
   .technician-workspace.technician-workspace .file-input-row > :not(.sr-only) {
     width: 100%;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .technician-workspace.technician-workspace .tech-job-card {
-    transition: none;
   }
 }
 
@@ -514,36 +290,14 @@
   font-size: 0.8rem;
   color: #526b5d;
 }
-.workspace-portal-root.platform-workspace .technician-workspace .tech-contact-box {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-.workspace-portal-root.platform-workspace .technician-workspace .tech-contact-box p {
-  overflow-wrap: anywhere;
-}
-@media (max-width: 640px) {
-  .workspace-portal-root.platform-workspace .technician-workspace .tech-contact-box {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .workspace-portal-root.platform-workspace .technician-workspace .tech-job-detail-card {
-    max-width: 100%;
-  }
-}
-
-@media (max-width: 1100px) {
-  .workspace-portal-root.platform-workspace
-    .technician-workspace
-    .technician-installations-view
-    .technician-back {
-    display: inline-flex;
-    margin-bottom: 1rem;
-  }
-}
 
 /* ==========================================================================
    Technician Technical Tasks: Seller-style Excel Sheet + Slide-Over Detail UX
    ========================================================================== */
 
-.workspace-portal-root.platform-workspace .technician-workspace #staff-tasks.technician-task-panel {
+.workspace-portal-root.platform-workspace
+  .technician-workspace
+  :is(#staff-tasks, #technician-installations).technician-task-panel {
   padding: 0 !important;
   border: 0 !important;
   background: transparent !important;
@@ -553,7 +307,7 @@
 /* Status pill tabs with live counts */
 .workspace-portal-root.platform-workspace
   .technician-workspace
-  #staff-tasks.technician-task-panel
+  :is(#staff-tasks, #technician-installations).technician-task-panel
   .technician-status-nav {
   display: flex;
   flex-wrap: wrap;
@@ -563,7 +317,7 @@
 
 .workspace-portal-root.platform-workspace
   .technician-workspace
-  #staff-tasks.technician-task-panel
+  :is(#staff-tasks, #technician-installations).technician-task-panel
   .technician-status-nav
   button {
   display: inline-flex;
@@ -586,7 +340,7 @@
 
 .workspace-portal-root.platform-workspace
   .technician-workspace
-  #staff-tasks.technician-task-panel
+  :is(#staff-tasks, #technician-installations).technician-task-panel
   .technician-status-nav
   button:hover:not([aria-pressed='true']) {
   background: #f3f7f0;
@@ -596,7 +350,7 @@
 
 .workspace-portal-root.platform-workspace
   .technician-workspace
-  #staff-tasks.technician-task-panel
+  :is(#staff-tasks, #technician-installations).technician-task-panel
   .technician-status-nav
   button[aria-pressed='true'] {
   background: #194b38;
@@ -607,7 +361,7 @@
 
 .workspace-portal-root.platform-workspace
   .technician-workspace
-  #staff-tasks.technician-task-panel
+  :is(#staff-tasks, #technician-installations).technician-task-panel
   .technician-status-count {
   display: inline-flex;
   align-items: center;
@@ -625,7 +379,7 @@
 
 .workspace-portal-root.platform-workspace
   .technician-workspace
-  #staff-tasks.technician-task-panel
+  :is(#staff-tasks, #technician-installations).technician-task-panel
   .technician-status-nav
   button[aria-pressed='true']
   .technician-status-count {
@@ -636,8 +390,8 @@
 /* Main Excel Sheet Card Container (matched with Seller) */
 .workspace-portal-root.platform-workspace
   .technician-workspace
-  #staff-tasks.technician-task-panel
-  #manager-task-area {
+  :is(#staff-tasks, #technician-installations).technician-task-panel
+  :is(#manager-task-area, .technician-sheet) {
   padding: 0;
   border: 1px solid #d4e1d1;
   border-radius: 12px;
@@ -649,7 +403,7 @@
 /* Toolbar inside Sheet Card */
 .workspace-portal-root.platform-workspace
   .technician-workspace
-  #staff-tasks.technician-task-panel
+  :is(#staff-tasks, #technician-installations).technician-task-panel
   .staff-task-toolbar.technician-task-toolbar {
   display: flex;
   flex-wrap: wrap;
@@ -666,7 +420,7 @@
 
 .workspace-portal-root.platform-workspace
   .technician-workspace
-  #staff-tasks.technician-task-panel
+  :is(#staff-tasks, #technician-installations).technician-task-panel
   .technician-task-toolbar
   label {
   position: static;
@@ -684,7 +438,7 @@
 
 .workspace-portal-root.platform-workspace
   .technician-workspace
-  #staff-tasks.technician-task-panel
+  :is(#staff-tasks, #technician-installations).technician-task-panel
   .technician-task-toolbar
   > .seller-task-search {
   display: grid;
@@ -695,7 +449,7 @@
 
 .workspace-portal-root.platform-workspace
   .technician-workspace
-  #staff-tasks.technician-task-panel
+  :is(#staff-tasks, #technician-installations).technician-task-panel
   .technician-task-toolbar
   > .technician-kiosk-filter {
   flex: 0 1 240px;
@@ -704,7 +458,7 @@
 
 .workspace-portal-root.platform-workspace
   .technician-workspace
-  #staff-tasks.technician-task-panel
+  :is(#staff-tasks, #technician-installations).technician-task-panel
   .technician-task-toolbar
   :is(input, select, button[aria-haspopup]) {
   width: 100%;
@@ -722,7 +476,7 @@
 
 .workspace-portal-root.platform-workspace
   .technician-workspace
-  #staff-tasks.technician-task-panel
+  :is(#staff-tasks, #technician-installations).technician-task-panel
   .technician-task-toolbar
   > [data-icon-action] {
   flex: 0 0 auto;
@@ -734,7 +488,7 @@
 /* Result summary & sort strip */
 .workspace-portal-root.platform-workspace
   .technician-workspace
-  #staff-tasks.technician-task-panel
+  :is(#staff-tasks, #technician-installations).technician-task-panel
   .technician-sheet-meta {
   display: flex;
   flex-wrap: wrap;
@@ -750,7 +504,7 @@
 
 .workspace-portal-root.platform-workspace
   .technician-workspace
-  #staff-tasks.technician-task-panel
+  :is(#staff-tasks, #technician-installations).technician-task-panel
   .technician-sheet-meta
   p[role='status'] {
   margin: 0;
@@ -764,7 +518,7 @@
 
 .workspace-portal-root.platform-workspace
   .technician-workspace
-  #staff-tasks.technician-task-panel
+  :is(#staff-tasks, #technician-installations).technician-task-panel
   .technician-sheet-sort {
   font-weight: 500;
   color: #3f5c4c;
@@ -773,7 +527,7 @@
 /* Excel Table (matched with Seller flat rows) */
 .workspace-portal-root.platform-workspace
   .technician-workspace
-  #staff-tasks.technician-task-panel
+  :is(#staff-tasks, #technician-installations).technician-task-panel
   .workspace-table {
   margin: 0;
   border: 0;
@@ -783,7 +537,7 @@
 
 .workspace-portal-root.platform-workspace
   .technician-workspace
-  #staff-tasks.technician-task-panel
+  :is(#staff-tasks, #technician-installations).technician-task-panel
   .technician-task-table {
   width: 100%;
   border-collapse: collapse;
@@ -792,7 +546,7 @@
 
 .workspace-portal-root.platform-workspace
   .technician-workspace
-  #staff-tasks.technician-task-panel
+  :is(#staff-tasks, #technician-installations).technician-task-panel
   .technician-task-table
   :is(th, td) {
   border-right: 0;
@@ -803,7 +557,7 @@
 
 .workspace-portal-root.platform-workspace
   .technician-workspace
-  #staff-tasks.technician-task-panel
+  :is(#staff-tasks, #technician-installations).technician-task-panel
   .technician-task-table
   th {
   background: #f3f7f0;
@@ -817,7 +571,7 @@
 
 .workspace-portal-root.platform-workspace
   .technician-workspace
-  #staff-tasks.technician-task-panel
+  :is(#staff-tasks, #technician-installations).technician-task-panel
   .technician-task-table
   th:nth-child(1) {
   width: 22%;
@@ -825,7 +579,7 @@
 
 .workspace-portal-root.platform-workspace
   .technician-workspace
-  #staff-tasks.technician-task-panel
+  :is(#staff-tasks, #technician-installations).technician-task-panel
   .technician-task-table
   th:nth-child(2) {
   width: 31%;
@@ -833,7 +587,7 @@
 
 .workspace-portal-root.platform-workspace
   .technician-workspace
-  #staff-tasks.technician-task-panel
+  :is(#staff-tasks, #technician-installations).technician-task-panel
   .technician-task-table
   th:nth-child(3) {
   width: 155px;
@@ -841,7 +595,7 @@
 
 .workspace-portal-root.platform-workspace
   .technician-workspace
-  #staff-tasks.technician-task-panel
+  :is(#staff-tasks, #technician-installations).technician-task-panel
   .technician-task-table
   th:nth-child(4) {
   width: 24%;
@@ -849,7 +603,7 @@
 
 .workspace-portal-root.platform-workspace
   .technician-workspace
-  #staff-tasks.technician-task-panel
+  :is(#staff-tasks, #technician-installations).technician-task-panel
   .technician-task-table
   th:nth-child(5) {
   width: 52px;
@@ -857,7 +611,7 @@
 
 .workspace-portal-root.platform-workspace
   .technician-workspace
-  #staff-tasks.technician-task-panel
+  :is(#staff-tasks, #technician-installations).technician-task-panel
   .technician-task-table
   tbody
   tr {
@@ -869,7 +623,7 @@
 
 .workspace-portal-root.platform-workspace
   .technician-workspace
-  #staff-tasks.technician-task-panel
+  :is(#staff-tasks, #technician-installations).technician-task-panel
   .technician-task-table
   tbody
   tr:last-child {
@@ -878,7 +632,7 @@
 
 .workspace-portal-root.platform-workspace
   .technician-workspace
-  #staff-tasks.technician-task-panel
+  :is(#staff-tasks, #technician-installations).technician-task-panel
   .technician-task-table
   tbody
   tr:hover {
@@ -887,7 +641,7 @@
 
 .workspace-portal-root.platform-workspace
   .technician-workspace
-  #staff-tasks.technician-task-panel
+  :is(#staff-tasks, #technician-installations).technician-task-panel
   .technician-task-table
   tbody
   tr:focus-visible {
@@ -897,7 +651,7 @@
 
 .workspace-portal-root.platform-workspace
   .technician-workspace
-  #staff-tasks.technician-task-panel
+  :is(#staff-tasks, #technician-installations).technician-task-panel
   .technician-table-address {
   display: block;
   color: #183e2b;
@@ -910,7 +664,7 @@
 
 .workspace-portal-root.platform-workspace
   .technician-workspace
-  #staff-tasks.technician-task-panel
+  :is(#staff-tasks, #technician-installations).technician-task-panel
   .technician-table-time {
   display: block;
   font-size: 13px;
@@ -922,7 +676,7 @@
 
 .workspace-portal-root.platform-workspace
   .technician-workspace
-  #staff-tasks.technician-task-panel
+  :is(#staff-tasks, #technician-installations).technician-task-panel
   .table-secondary {
   display: block;
   margin-top: 3px;
@@ -932,7 +686,7 @@
 
 .workspace-portal-root.platform-workspace
   .technician-workspace
-  #staff-tasks.technician-task-panel
+  :is(#staff-tasks, #technician-installations).technician-task-panel
   .table-truncate {
   display: block;
   max-width: 320px;
@@ -943,7 +697,7 @@
 
 .workspace-portal-root.platform-workspace
   .technician-workspace
-  #staff-tasks.technician-task-panel
+  :is(#staff-tasks, #technician-installations).technician-task-panel
   .table-badge {
   font-size: 12px;
   font-weight: 500;
@@ -952,7 +706,7 @@
 
 .workspace-portal-root.platform-workspace
   .technician-workspace
-  #staff-tasks.technician-task-panel
+  :is(#staff-tasks, #technician-installations).technician-task-panel
   .seller-task-open {
   border: 0;
   background: transparent;
@@ -968,7 +722,7 @@
 
 .workspace-portal-root.platform-workspace
   .technician-workspace
-  #staff-tasks.technician-task-panel
+  :is(#staff-tasks, #technician-installations).technician-task-panel
   .seller-task-open:hover {
   background: #eaf3eb;
   color: #174b35;
@@ -976,7 +730,7 @@
 
 .workspace-portal-root.platform-workspace
   .technician-workspace
-  #staff-tasks.technician-task-panel
+  :is(#staff-tasks, #technician-installations).technician-task-panel
   .operations-empty {
   margin: 0;
   padding: 40px 20px;
@@ -987,7 +741,7 @@
 
 .workspace-portal-root.platform-workspace
   .technician-workspace
-  #staff-tasks.technician-task-panel
+  :is(#staff-tasks, #technician-installations).technician-task-panel
   .order-pagination {
   margin: 0;
   padding: 14px 18px;
@@ -999,7 +753,8 @@
    Technician Slide-Over Detail Drawer (Right-aligned like Seller)
    ========================================================================== */
 
-#staff-tasks .management-modal.management-modal--right.technician-task-detail-modal {
+:is(#staff-tasks, #technician-installations)
+  .management-modal.management-modal--right.technician-task-detail-modal {
   width: min(760px, 100vw);
   max-width: 760px;
   height: 100dvh;
@@ -1013,7 +768,7 @@
   text-align: left;
 }
 
-#staff-tasks
+:is(#staff-tasks, #technician-installations)
   .management-modal.management-modal--right.technician-task-detail-modal
   > .management-modal-header {
   padding: 18px 24px;
@@ -1024,7 +779,7 @@
   background: #ffffff;
 }
 
-#staff-tasks
+:is(#staff-tasks, #technician-installations)
   .management-modal.management-modal--right.technician-task-detail-modal
   > .management-modal-header
   h2 {
@@ -1033,7 +788,7 @@
   color: #183e2b;
 }
 
-#staff-tasks .technician-task-detail-modal > .staff-task-card {
+:is(#staff-tasks, #technician-installations) .technician-task-detail-modal > .staff-task-card {
   margin: 0;
   padding: 20px 24px 32px;
   border: 0;
@@ -1045,31 +800,39 @@
   scrollbar-color: transparent transparent;
 }
 
-#staff-tasks .technician-task-detail-modal > .staff-task-card:hover {
+:is(#staff-tasks, #technician-installations)
+  .technician-task-detail-modal
+  > .staff-task-card:hover {
   scrollbar-color: rgba(24, 62, 43, 0.22) transparent;
 }
 
-#staff-tasks .technician-task-detail-modal > .staff-task-card::-webkit-scrollbar {
+:is(#staff-tasks, #technician-installations)
+  .technician-task-detail-modal
+  > .staff-task-card::-webkit-scrollbar {
   width: 4px;
 }
 
-#staff-tasks .technician-task-detail-modal > .staff-task-card::-webkit-scrollbar-thumb {
+:is(#staff-tasks, #technician-installations)
+  .technician-task-detail-modal
+  > .staff-task-card::-webkit-scrollbar-thumb {
   background: transparent;
   border-radius: 999px;
 }
 
-#staff-tasks .technician-task-detail-modal > .staff-task-card:hover::-webkit-scrollbar-thumb {
+:is(#staff-tasks, #technician-installations)
+  .technician-task-detail-modal
+  > .staff-task-card:hover::-webkit-scrollbar-thumb {
   background: rgba(24, 62, 43, 0.22);
 }
 
-#staff-tasks .technician-task-detail-modal .technician-drawer-body {
+:is(#staff-tasks, #technician-installations) .technician-task-detail-modal .technician-drawer-body {
   display: flex;
   flex-direction: column;
   gap: 16px;
 }
 
 /* 3-Step Workflow Stepper */
-#staff-tasks .technician-task-detail-modal .tech-workflow-stepper {
+:is(#staff-tasks, #technician-installations) .technician-task-detail-modal .tech-workflow-stepper {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
@@ -1081,7 +844,10 @@
   background: #fafcfa;
 }
 
-#staff-tasks .technician-task-detail-modal .tech-workflow-stepper li {
+:is(#staff-tasks, #technician-installations)
+  .technician-task-detail-modal
+  .tech-workflow-stepper
+  li {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -1090,7 +856,7 @@
   color: #6b7f73;
 }
 
-#staff-tasks .technician-task-detail-modal .tech-step-dot {
+:is(#staff-tasks, #technician-installations) .technician-task-detail-modal .tech-step-dot {
   display: inline-grid;
   place-items: center;
   flex: 0 0 24px;
@@ -1104,12 +870,15 @@
   font-variant-numeric: tabular-nums;
 }
 
-#staff-tasks .technician-task-detail-modal .tech-workflow-stepper li[data-step-state='current'] {
+:is(#staff-tasks, #technician-installations)
+  .technician-task-detail-modal
+  .tech-workflow-stepper
+  li[data-step-state='current'] {
   color: #183e2b;
   font-weight: 600;
 }
 
-#staff-tasks
+:is(#staff-tasks, #technician-installations)
   .technician-task-detail-modal
   .tech-workflow-stepper
   li[data-step-state='current']
@@ -1118,12 +887,15 @@
   color: #ffffff;
 }
 
-#staff-tasks .technician-task-detail-modal .tech-workflow-stepper li[data-step-state='done'] {
+:is(#staff-tasks, #technician-installations)
+  .technician-task-detail-modal
+  .tech-workflow-stepper
+  li[data-step-state='done'] {
   color: #245c40;
   font-weight: 500;
 }
 
-#staff-tasks
+:is(#staff-tasks, #technician-installations)
   .technician-task-detail-modal
   .tech-workflow-stepper
   li[data-step-state='done']
@@ -1132,14 +904,14 @@
   color: #1f5c3d;
 }
 
-#staff-tasks .technician-task-detail-modal .tech-step-label {
+:is(#staff-tasks, #technician-installations) .technician-task-detail-modal .tech-step-label {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 /* Next Step Hint & Outcome Banner */
-#staff-tasks .technician-task-detail-modal .technician-next-step {
+:is(#staff-tasks, #technician-installations) .technician-task-detail-modal .technician-next-step {
   margin: 0;
   padding: 10px 14px;
   border-left: 3px solid #2e6b4c;
@@ -1150,7 +922,7 @@
   line-height: 1.5;
 }
 
-#staff-tasks .technician-task-detail-modal .staff-work-outcome {
+:is(#staff-tasks, #technician-installations) .technician-task-detail-modal .staff-work-outcome {
   padding: 14px 16px;
   border: 1px solid #c6dfc9;
   border-radius: 10px;
@@ -1158,13 +930,17 @@
   color: #1b4a33;
 }
 
-#staff-tasks .technician-task-detail-modal .staff-work-outcome-title {
+:is(#staff-tasks, #technician-installations)
+  .technician-task-detail-modal
+  .staff-work-outcome-title {
   margin: 0;
   font-size: 14px;
   font-weight: 650;
 }
 
-#staff-tasks .technician-task-detail-modal .staff-work-outcome-report {
+:is(#staff-tasks, #technician-installations)
+  .technician-task-detail-modal
+  .staff-work-outcome-report {
   margin: 8px 0 0;
   font-size: 13.5px;
   line-height: 1.55;
@@ -1173,13 +949,18 @@
   overflow-wrap: anywhere;
 }
 
-#staff-tasks .technician-task-detail-modal .staff-work-outcome-report span {
+:is(#staff-tasks, #technician-installations)
+  .technician-task-detail-modal
+  .staff-work-outcome-report
+  span {
   font-weight: 600;
   color: #4f6b5c;
 }
 
 /* Field Brief Card (Address + Maps + Live Status + Instructions) */
-#staff-tasks .technician-task-detail-modal .staff-task-destination-card.technician-destination {
+:is(#staff-tasks, #technician-installations)
+  .technician-task-detail-modal
+  .staff-task-destination-card.technician-destination {
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -1190,7 +971,7 @@
   background: #f7faf7;
 }
 
-#staff-tasks .technician-task-detail-modal .staff-destination-row {
+:is(#staff-tasks, #technician-installations) .technician-task-detail-modal .staff-destination-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -1198,7 +979,9 @@
   gap: 10px 16px;
 }
 
-#staff-tasks .technician-task-detail-modal .staff-destination-address {
+:is(#staff-tasks, #technician-installations)
+  .technician-task-detail-modal
+  .staff-destination-address {
   flex: 1 1 240px;
   margin: 0;
   font-size: 14px;
@@ -1206,7 +989,7 @@
   color: #183e2b;
 }
 
-#staff-tasks .technician-task-detail-modal .tech-maps-link {
+:is(#staff-tasks, #technician-installations) .technician-task-detail-modal .tech-maps-link {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1223,17 +1006,17 @@
   transition: background-color 0.15s ease;
 }
 
-#staff-tasks .technician-task-detail-modal .tech-maps-link:hover {
+:is(#staff-tasks, #technician-installations) .technician-task-detail-modal .tech-maps-link:hover {
   background: #edf5ef;
 }
 
-#staff-tasks .technician-task-detail-modal .tech-quick-facts {
+:is(#staff-tasks, #technician-installations) .technician-task-detail-modal .tech-quick-facts {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
 }
 
-#staff-tasks .technician-task-detail-modal .tech-fact-pill {
+:is(#staff-tasks, #technician-installations) .technician-task-detail-modal .tech-fact-pill {
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -1245,31 +1028,48 @@
   color: #4b6557;
 }
 
-#staff-tasks .technician-task-detail-modal .tech-fact-pill strong {
+:is(#staff-tasks, #technician-installations) .technician-task-detail-modal .tech-fact-pill strong {
   color: #183e2b;
   font-weight: 650;
 }
 
-#staff-tasks .technician-task-detail-modal .tech-fact-pill[data-state='FAULT'],
-#staff-tasks .technician-task-detail-modal .tech-fact-pill[data-state='OFFLINE'] {
+:is(#staff-tasks, #technician-installations)
+  .technician-task-detail-modal
+  .tech-fact-pill[data-state='FAULT'],
+:is(#staff-tasks, #technician-installations)
+  .technician-task-detail-modal
+  .tech-fact-pill[data-state='OFFLINE'] {
   background: #fff5f5;
   border-color: #f1c7c7;
   color: #962b2b;
 }
 
-#staff-tasks .technician-task-detail-modal .tech-fact-pill[data-state='FAULT'] strong,
-#staff-tasks .technician-task-detail-modal .tech-fact-pill[data-state='OFFLINE'] strong {
+:is(#staff-tasks, #technician-installations)
+  .technician-task-detail-modal
+  .tech-fact-pill[data-state='FAULT']
+  strong,
+:is(#staff-tasks, #technician-installations)
+  .technician-task-detail-modal
+  .tech-fact-pill[data-state='OFFLINE']
+  strong {
   color: #962b2b;
 }
 
-#staff-tasks .technician-task-detail-modal .tech-fact-pill[data-state='ONLINE'],
-#staff-tasks .technician-task-detail-modal .tech-fact-pill[data-state='RESOLVED'] {
+:is(#staff-tasks, #technician-installations)
+  .technician-task-detail-modal
+  .tech-fact-pill[data-state='ONLINE'],
+:is(#staff-tasks, #technician-installations)
+  .technician-task-detail-modal
+  .tech-fact-pill[data-state='RESOLVED'] {
   background: #eef8f1;
   border-color: #c5e2cd;
   color: #1f5c3d;
 }
 
-#staff-tasks .technician-task-detail-modal .technician-destination .staff-instructions-callout {
+:is(#staff-tasks, #technician-installations)
+  .technician-task-detail-modal
+  .technician-destination
+  .staff-instructions-callout {
   margin: 0;
   padding: 12px 0 0;
   border: 0;
@@ -1278,7 +1078,11 @@
   background: transparent;
 }
 
-#staff-tasks .technician-task-detail-modal .technician-destination .staff-instructions-callout p {
+:is(#staff-tasks, #technician-installations)
+  .technician-task-detail-modal
+  .technician-destination
+  .staff-instructions-callout
+  p {
   margin: 6px 0 0;
   font-size: 13.5px;
   line-height: 1.55;
@@ -1288,26 +1092,26 @@
 }
 
 /* Main Task Body Sections */
-#staff-tasks .technician-task-detail-modal .staff-task-body {
+:is(#staff-tasks, #technician-installations) .technician-task-detail-modal .staff-task-body {
   display: flex;
   flex-direction: column;
   gap: 16px;
   padding: 0;
 }
 
-#staff-tasks .technician-task-detail-modal .staff-transition-form {
+:is(#staff-tasks, #technician-installations) .technician-task-detail-modal .staff-transition-form {
   padding: 18px;
   border: 1px solid #dce6df;
   border-radius: 10px;
   background: #ffffff;
 }
 
-#staff-tasks .technician-task-detail-modal .task-required {
+:is(#staff-tasks, #technician-installations) .technician-task-detail-modal .task-required {
   color: #c5221f;
 }
 
 /* Repair Readiness Bar */
-#staff-tasks .technician-task-detail-modal .repair-readiness-panel {
+:is(#staff-tasks, #technician-installations) .technician-task-detail-modal .repair-readiness-panel {
   margin: 0;
   padding: 14px 16px;
   border: 1px solid #cde2d3;
@@ -1315,12 +1119,14 @@
   background: #f2f9f4;
 }
 
-#staff-tasks .technician-task-detail-modal .repair-readiness-panel[data-blocked='true'] {
+:is(#staff-tasks, #technician-installations)
+  .technician-task-detail-modal
+  .repair-readiness-panel[data-blocked='true'] {
   border-color: #eed49b;
   background: #fffaf0;
 }
 
-#staff-tasks .technician-task-detail-modal .repair-readiness-head {
+:is(#staff-tasks, #technician-installations) .technician-task-detail-modal .repair-readiness-head {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -1329,20 +1135,29 @@
   margin-bottom: 6px;
 }
 
-#staff-tasks .technician-task-detail-modal .repair-readiness-head h4 {
+:is(#staff-tasks, #technician-installations)
+  .technician-task-detail-modal
+  .repair-readiness-head
+  h4 {
   margin: 0;
   font-size: 13.5px;
   font-weight: 700;
   color: #183e2b;
 }
 
-#staff-tasks .technician-task-detail-modal .repair-readiness-head button {
+:is(#staff-tasks, #technician-installations)
+  .technician-task-detail-modal
+  .repair-readiness-head
+  button {
   min-height: 34px;
   padding: 4px 12px;
   font-size: 12px;
 }
 
-#staff-tasks .technician-task-detail-modal .repair-readiness-panel > p[role='status'] {
+:is(#staff-tasks, #technician-installations)
+  .technician-task-detail-modal
+  .repair-readiness-panel
+  > p[role='status'] {
   margin: 0;
   padding: 0;
   border: 0;
@@ -1351,7 +1166,7 @@
   color: #2f5440;
 }
 
-#staff-tasks
+:is(#staff-tasks, #technician-installations)
   .technician-task-detail-modal
   .repair-readiness-panel[data-blocked='true']
   > p[role='status'] {
@@ -1359,7 +1174,7 @@
 }
 
 /* Slot Repair Access Code Card */
-#staff-tasks .technician-task-detail-modal .tech-repair-access {
+:is(#staff-tasks, #technician-installations) .technician-task-detail-modal .tech-repair-access {
   padding: 16px 18px;
   border: 1px solid #c9decb;
   border-left: 3px solid #194b38;
@@ -1367,7 +1182,9 @@
   background: #f8fbf8;
 }
 
-#staff-tasks .technician-task-detail-modal .tech-repair-access-head {
+:is(#staff-tasks, #technician-installations)
+  .technician-task-detail-modal
+  .tech-repair-access-head {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -1375,20 +1192,26 @@
   gap: 12px;
 }
 
-#staff-tasks .technician-task-detail-modal .tech-repair-access-head h4 {
+:is(#staff-tasks, #technician-installations)
+  .technician-task-detail-modal
+  .tech-repair-access-head
+  h4 {
   margin: 0;
   font-size: 14.5px;
   font-weight: 700;
   color: #183e2b;
 }
 
-#staff-tasks .technician-task-detail-modal .tech-repair-access-head p {
+:is(#staff-tasks, #technician-installations)
+  .technician-task-detail-modal
+  .tech-repair-access-head
+  p {
   margin: 4px 0 0;
   font-size: 12.5px;
   color: #52685b;
 }
 
-#staff-tasks .technician-task-detail-modal .tech-repair-code-panel {
+:is(#staff-tasks, #technician-installations) .technician-task-detail-modal .tech-repair-code-panel {
   margin-top: 14px;
   padding-top: 14px;
   border-top: 1px solid #dce8de;
@@ -1396,7 +1219,7 @@
   gap: 12px;
 }
 
-#staff-tasks .technician-task-detail-modal .tech-repair-code-row {
+:is(#staff-tasks, #technician-installations) .technician-task-detail-modal .tech-repair-code-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -1407,13 +1230,13 @@
   background: #ffffff;
 }
 
-#staff-tasks .technician-task-detail-modal .tech-repair-code-label {
+:is(#staff-tasks, #technician-installations) .technician-task-detail-modal .tech-repair-code-label {
   font-size: 12px;
   font-weight: 600;
   color: #52685b;
 }
 
-#staff-tasks .technician-task-detail-modal .tech-repair-code-value {
+:is(#staff-tasks, #technician-installations) .technician-task-detail-modal .tech-repair-code-value {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 22px;
   font-weight: 800;
@@ -1422,7 +1245,9 @@
   font-variant-numeric: tabular-nums;
 }
 
-#staff-tasks .technician-task-detail-modal .tech-repair-code-expiry {
+:is(#staff-tasks, #technician-installations)
+  .technician-task-detail-modal
+  .tech-repair-code-expiry {
   margin-left: auto;
   font-size: 12px;
   color: #52685b;
@@ -1430,14 +1255,19 @@
 }
 
 /* Evidence, Incident Resolution & Details Accordions */
-#staff-tasks .technician-task-detail-modal .staff-secondary-details {
+:is(#staff-tasks, #technician-installations)
+  .technician-task-detail-modal
+  .staff-secondary-details {
   display: flex;
   flex-direction: column;
   gap: 14px;
   margin: 0;
 }
 
-#staff-tasks .technician-task-detail-modal .staff-secondary-details > details {
+:is(#staff-tasks, #technician-installations)
+  .technician-task-detail-modal
+  .staff-secondary-details
+  > details {
   border: 1px solid #dce6df;
   border-radius: 10px;
   background: #ffffff;
@@ -1445,11 +1275,18 @@
   overflow: hidden;
 }
 
-#staff-tasks .technician-task-detail-modal .staff-secondary-details > details[open] {
+:is(#staff-tasks, #technician-installations)
+  .technician-task-detail-modal
+  .staff-secondary-details
+  > details[open] {
   padding-bottom: 18px;
 }
 
-#staff-tasks .technician-task-detail-modal .staff-secondary-details > details > summary {
+:is(#staff-tasks, #technician-installations)
+  .technician-task-detail-modal
+  .staff-secondary-details
+  > details
+  > summary {
   margin: 0 -18px;
   padding: 13px 18px;
   min-height: 46px;
@@ -1463,22 +1300,30 @@
   cursor: pointer;
 }
 
-#staff-tasks .technician-task-detail-modal .staff-secondary-details > details[open] > summary {
+:is(#staff-tasks, #technician-installations)
+  .technician-task-detail-modal
+  .staff-secondary-details
+  > details[open]
+  > summary {
   margin-bottom: 16px;
   border-bottom: 1px solid #e4ece6;
 }
 
-#staff-tasks .technician-task-detail-modal .staff-secondary-details > details > summary:hover {
+:is(#staff-tasks, #technician-installations)
+  .technician-task-detail-modal
+  .staff-secondary-details
+  > details
+  > summary:hover {
   background: #f1f6f2;
 }
 
-#staff-tasks .technician-task-detail-modal .staff-resolution form {
+:is(#staff-tasks, #technician-installations) .technician-task-detail-modal .staff-resolution form {
   display: flex;
   flex-direction: column;
   gap: 14px;
 }
 
-#staff-tasks .technician-task-detail-modal .tech-confirm-check {
+:is(#staff-tasks, #technician-installations) .technician-task-detail-modal .tech-confirm-check {
   display: flex;
   align-items: flex-start;
   gap: 10px;
@@ -1492,7 +1337,10 @@
   cursor: pointer;
 }
 
-#staff-tasks .technician-task-detail-modal .tech-confirm-check input[type='checkbox'] {
+:is(#staff-tasks, #technician-installations)
+  .technician-task-detail-modal
+  .tech-confirm-check
+  input[type='checkbox'] {
   width: 18px;
   height: 18px;
   margin: 2px 0 0;
@@ -1500,7 +1348,9 @@
   flex-shrink: 0;
 }
 
-#staff-tasks .technician-task-detail-modal p[role='status'].tech-evidence-warning {
+:is(#staff-tasks, #technician-installations)
+  .technician-task-detail-modal
+  p[role='status'].tech-evidence-warning {
   margin: 0;
   padding: 10px 12px;
   border: 1px solid #eed49b;
@@ -1510,7 +1360,10 @@
   font-size: 13px;
 }
 
-#staff-tasks .technician-task-detail-modal .staff-task-details .account-details {
+:is(#staff-tasks, #technician-installations)
+  .technician-task-detail-modal
+  .staff-task-details
+  .account-details {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 14px 20px;
@@ -1520,7 +1373,11 @@
   background: transparent;
 }
 
-#staff-tasks .technician-task-detail-modal .staff-task-details .account-details > div {
+:is(#staff-tasks, #technician-installations)
+  .technician-task-detail-modal
+  .staff-task-details
+  .account-details
+  > div {
   display: grid;
   gap: 4px;
   padding: 0;
@@ -1528,41 +1385,55 @@
   background: transparent;
 }
 
-#staff-tasks .technician-task-detail-modal .staff-task-details .account-details dt {
+:is(#staff-tasks, #technician-installations)
+  .technician-task-detail-modal
+  .staff-task-details
+  .account-details
+  dt {
   font-size: 12px;
   color: #5d7266;
   font-weight: 500;
 }
 
-#staff-tasks .technician-task-detail-modal .staff-task-details .account-details dd {
+:is(#staff-tasks, #technician-installations)
+  .technician-task-detail-modal
+  .staff-task-details
+  .account-details
+  dd {
   margin: 0;
   font-size: 13.5px;
   font-weight: 600;
   color: #183e2b;
 }
 
-#staff-tasks .technician-task-detail-modal .staff-task-details h3,
-#staff-tasks .technician-task-detail-modal .staff-task-details h4 {
+:is(#staff-tasks, #technician-installations) .technician-task-detail-modal .staff-task-details h3,
+:is(#staff-tasks, #technician-installations) .technician-task-detail-modal .staff-task-details h4 {
   margin: 18px 0 10px;
   font-size: 14px;
   font-weight: 700;
   color: #183e2b;
 }
 
-#staff-tasks .technician-task-detail-modal .staff-task-details .workspace-table {
+:is(#staff-tasks, #technician-installations)
+  .technician-task-detail-modal
+  .staff-task-details
+  .workspace-table {
   border: 1px solid #e2ebe4;
   border-radius: 8px;
   overflow-x: auto;
   margin: 10px 0 14px;
 }
 
-#staff-tasks .technician-task-detail-modal .staff-task-details table {
+:is(#staff-tasks, #technician-installations)
+  .technician-task-detail-modal
+  .staff-task-details
+  table {
   width: 100%;
   border-collapse: collapse;
   font-size: 12.5px;
 }
 
-#staff-tasks .technician-task-detail-modal .staff-task-details th {
+:is(#staff-tasks, #technician-installations) .technician-task-detail-modal .staff-task-details th {
   background: #f3f7f0;
   color: #52665b;
   font-size: 11.5px;
@@ -1572,7 +1443,7 @@
   text-align: left;
 }
 
-#staff-tasks .technician-task-detail-modal .staff-task-details td {
+:is(#staff-tasks, #technician-installations) .technician-task-detail-modal .staff-task-details td {
   padding: 10px;
   border-bottom: 1px solid #ecf2ed;
   vertical-align: top;
@@ -1582,7 +1453,7 @@
 @media (max-width: 850px) {
   .workspace-portal-root.platform-workspace
     .technician-workspace
-    #staff-tasks.technician-task-panel
+    :is(#staff-tasks, #technician-installations).technician-task-panel
     .technician-task-toolbar
     > .seller-task-search {
     flex-basis: 100%;
@@ -1590,7 +1461,7 @@
 
   .workspace-portal-root.platform-workspace
     .technician-workspace
-    #staff-tasks.technician-task-panel
+    :is(#staff-tasks, #technician-installations).technician-task-panel
     .technician-task-toolbar
     > .technician-kiosk-filter {
     flex: 1 1 0;
@@ -1600,7 +1471,7 @@
 @media (max-width: 700px) {
   .workspace-portal-root.platform-workspace
     .technician-workspace
-    #staff-tasks.technician-task-panel
+    :is(#staff-tasks, #technician-installations).technician-task-panel
     .technician-task-toolbar
     > [data-icon-action] {
     width: auto;
@@ -1608,7 +1479,7 @@
 
   .workspace-portal-root.platform-workspace
     .technician-workspace
-    #staff-tasks.technician-task-panel
+    :is(#staff-tasks, #technician-installations).technician-task-panel
     .technician-task-table {
     display: block;
     min-width: 0;
@@ -1617,7 +1488,7 @@
 
   .workspace-portal-root.platform-workspace
     .technician-workspace
-    #staff-tasks.technician-task-panel
+    :is(#staff-tasks, #technician-installations).technician-task-panel
     .technician-task-table
     thead {
     display: none;
@@ -1625,7 +1496,7 @@
 
   .workspace-portal-root.platform-workspace
     .technician-workspace
-    #staff-tasks.technician-task-panel
+    :is(#staff-tasks, #technician-installations).technician-task-panel
     .technician-task-table
     tbody {
     display: block;
@@ -1633,7 +1504,7 @@
 
   .workspace-portal-root.platform-workspace
     .technician-workspace
-    #staff-tasks.technician-task-panel
+    :is(#staff-tasks, #technician-installations).technician-task-panel
     .technician-task-table
     tr {
     display: grid;
@@ -1646,7 +1517,7 @@
 
   .workspace-portal-root.platform-workspace
     .technician-workspace
-    #staff-tasks.technician-task-panel
+    :is(#staff-tasks, #technician-installations).technician-task-panel
     .technician-task-table
     td {
     padding: 0;
@@ -1656,7 +1527,7 @@
 
   .workspace-portal-root.platform-workspace
     .technician-workspace
-    #staff-tasks.technician-task-panel
+    :is(#staff-tasks, #technician-installations).technician-task-panel
     .technician-task-table
     td:nth-child(1) {
     grid-column: 1;
@@ -1665,7 +1536,7 @@
 
   .workspace-portal-root.platform-workspace
     .technician-workspace
-    #staff-tasks.technician-task-panel
+    :is(#staff-tasks, #technician-installations).technician-task-panel
     .technician-task-table
     td:nth-child(3) {
     grid-column: 2;
@@ -1675,7 +1546,7 @@
 
   .workspace-portal-root.platform-workspace
     .technician-workspace
-    #staff-tasks.technician-task-panel
+    :is(#staff-tasks, #technician-installations).technician-task-panel
     .technician-task-table
     td:nth-child(2) {
     grid-column: 1 / -1;
@@ -1684,7 +1555,7 @@
 
   .workspace-portal-root.platform-workspace
     .technician-workspace
-    #staff-tasks.technician-task-panel
+    :is(#staff-tasks, #technician-installations).technician-task-panel
     .technician-task-table
     td:nth-child(4) {
     grid-column: 1;
@@ -1693,7 +1564,7 @@
 
   .workspace-portal-root.platform-workspace
     .technician-workspace
-    #staff-tasks.technician-task-panel
+    :is(#staff-tasks, #technician-installations).technician-task-panel
     .technician-task-table
     td:nth-child(5) {
     grid-column: 2;
@@ -1703,63 +1574,78 @@
 
   .workspace-portal-root.platform-workspace
     .technician-workspace
-    #staff-tasks.technician-task-panel
+    :is(#staff-tasks, #technician-installations).technician-task-panel
     .technician-table-address,
   .workspace-portal-root.platform-workspace
     .technician-workspace
-    #staff-tasks.technician-task-panel
+    :is(#staff-tasks, #technician-installations).technician-task-panel
     .table-truncate {
     max-width: none;
     white-space: normal;
   }
 
-  #staff-tasks .management-modal.management-modal--right.technician-task-detail-modal {
+  :is(#staff-tasks, #technician-installations)
+    .management-modal.management-modal--right.technician-task-detail-modal {
     width: 100vw;
     max-width: none;
   }
 
-  #staff-tasks
+  :is(#staff-tasks, #technician-installations)
     .management-modal.management-modal--right.technician-task-detail-modal
     > .management-modal-header {
     padding: 14px 16px;
   }
 
-  #staff-tasks .technician-task-detail-modal > .staff-task-card {
+  :is(#staff-tasks, #technician-installations) .technician-task-detail-modal > .staff-task-card {
     padding: 16px 16px 28px;
   }
 
-  #staff-tasks .technician-task-detail-modal .tech-workflow-stepper {
+  :is(#staff-tasks, #technician-installations)
+    .technician-task-detail-modal
+    .tech-workflow-stepper {
     grid-template-columns: minmax(0, 1fr);
     gap: 8px;
   }
 
-  #staff-tasks .technician-task-detail-modal .staff-task-details .account-details {
+  :is(#staff-tasks, #technician-installations)
+    .technician-task-detail-modal
+    .staff-task-details
+    .account-details {
     grid-template-columns: minmax(0, 1fr);
     gap: 12px;
   }
 
-  #staff-tasks .technician-task-detail-modal .tech-repair-code-expiry {
+  :is(#staff-tasks, #technician-installations)
+    .technician-task-detail-modal
+    .tech-repair-code-expiry {
     margin-left: 0;
     flex-basis: 100%;
   }
 }
 /* Isolate drawer content from empty-state layouts and keep its header visible. */
-#staff-tasks .management-modal.technician-task-detail-modal {
+:is(#staff-tasks, #technician-installations) .management-modal.technician-task-detail-modal {
   display: flex;
   flex-direction: column;
   font: 14px/1.6 var(--font-body, 'Be Vietnam Pro', sans-serif);
 }
-#staff-tasks .technician-task-detail-modal > .management-modal-header {
+:is(#staff-tasks, #technician-installations)
+  .technician-task-detail-modal
+  > .management-modal-header {
   flex: 0 0 auto;
   min-width: 0;
 }
-#staff-tasks .technician-task-detail-modal > .management-modal-header h2 {
+:is(#staff-tasks, #technician-installations)
+  .technician-task-detail-modal
+  > .management-modal-header
+  h2 {
   flex: 1;
   min-width: 0;
   overflow-wrap: anywhere;
   line-height: 1.4;
 }
-#staff-tasks .technician-task-detail-modal > .staff-task-card.member-empty {
+:is(#staff-tasks, #technician-installations)
+  .technician-task-detail-modal
+  > .staff-task-card.member-empty {
   display: block;
   flex: 1 1 auto;
   min-height: 0;
@@ -1771,61 +1657,91 @@
   text-align: left;
   box-sizing: border-box;
 }
-#staff-tasks .technician-task-detail-modal :is(.staff-task-body, .staff-secondary-details) {
+:is(#staff-tasks, #technician-installations)
+  .technician-task-detail-modal
+  :is(.staff-task-body, .staff-secondary-details) {
   min-width: 0;
   width: 100%;
 }
-#staff-tasks .technician-task-detail-modal :is(p, dd, td) {
+:is(#staff-tasks, #technician-installations) .technician-task-detail-modal :is(p, dd, td) {
   overflow-wrap: anywhere;
 }
-#staff-tasks .technician-task-detail-modal :is(input:not([type='checkbox']), textarea, select) {
+:is(#staff-tasks, #technician-installations)
+  .technician-task-detail-modal
+  :is(input:not([type='checkbox']), textarea, select) {
   width: 100%;
   min-width: 0;
   box-sizing: border-box;
   font: inherit;
 }
-#staff-tasks .technician-task-detail-modal textarea {
+:is(#staff-tasks, #technician-installations) .technician-task-detail-modal textarea {
   min-height: 104px;
   resize: vertical;
 }
-#staff-tasks .technician-task-detail-modal .staff-work-outcome,
-#staff-tasks .technician-task-detail-modal .staff-task-destination-card.technician-destination {
+:is(#staff-tasks, #technician-installations) .technician-task-detail-modal .staff-work-outcome,
+:is(#staff-tasks, #technician-installations)
+  .technician-task-detail-modal
+  .staff-task-destination-card.technician-destination {
   background: #fff;
   border: 0;
   border-bottom: 1px solid var(--color-workspace-line, #e2ebe4);
   border-radius: 0;
   padding: 0 0 16px;
 }
-#staff-tasks .technician-task-detail-modal .staff-secondary-details > details {
+:is(#staff-tasks, #technician-installations)
+  .technician-task-detail-modal
+  .staff-secondary-details
+  > details {
   border-radius: 8px;
 }
-#staff-tasks .technician-task-detail-modal .staff-task-details .workspace-table table {
+:is(#staff-tasks, #technician-installations)
+  .technician-task-detail-modal
+  .staff-task-details
+  .workspace-table
+  table {
   table-layout: fixed;
   min-width: 560px;
 }
-#staff-tasks .technician-task-detail-modal .staff-task-details th:nth-child(1) {
+:is(#staff-tasks, #technician-installations)
+  .technician-task-detail-modal
+  .staff-task-details
+  th:nth-child(1) {
   width: 24%;
 }
-#staff-tasks .technician-task-detail-modal .staff-task-details th:nth-child(2) {
+:is(#staff-tasks, #technician-installations)
+  .technician-task-detail-modal
+  .staff-task-details
+  th:nth-child(2) {
   width: 28%;
 }
-#staff-tasks .technician-task-detail-modal .staff-task-details th:nth-child(3) {
+:is(#staff-tasks, #technician-installations)
+  .technician-task-detail-modal
+  .staff-task-details
+  th:nth-child(3) {
   width: 20%;
 }
-#staff-tasks .technician-task-detail-modal .staff-task-details th:nth-child(4) {
+:is(#staff-tasks, #technician-installations)
+  .technician-task-detail-modal
+  .staff-task-details
+  th:nth-child(4) {
   width: 28%;
 }
 /* One reading column: brief, action, evidence/report, then optional history. */
-#staff-tasks .technician-task-detail-modal .technician-drawer-body {
+:is(#staff-tasks, #technician-installations) .technician-task-detail-modal .technician-drawer-body {
   gap: 20px;
 }
-#staff-tasks .technician-task-detail-modal .staff-task-body {
+:is(#staff-tasks, #technician-installations) .technician-task-detail-modal .staff-task-body {
   gap: 20px;
 }
-#staff-tasks .technician-task-detail-modal .staff-secondary-details {
+:is(#staff-tasks, #technician-installations)
+  .technician-task-detail-modal
+  .staff-secondary-details {
   gap: 24px;
 }
-#staff-tasks .technician-task-detail-modal .staff-secondary-details > details {
+:is(#staff-tasks, #technician-installations)
+  .technician-task-detail-modal
+  .staff-secondary-details
+  > details {
   border: 0;
   border-top: 1px solid var(--color-workspace-line, #e2ebe4);
   padding: 0;
@@ -1833,51 +1749,71 @@
   overflow: visible;
   background: transparent;
 }
-#staff-tasks .technician-task-detail-modal .staff-secondary-details > details > summary {
+:is(#staff-tasks, #technician-installations)
+  .technician-task-detail-modal
+  .staff-secondary-details
+  > details
+  > summary {
   min-height: 44px;
   margin: 0;
   padding: 12px 0;
   background: transparent;
   font-size: 14px;
 }
-#staff-tasks .technician-task-detail-modal .staff-secondary-details > details[open] {
+:is(#staff-tasks, #technician-installations)
+  .technician-task-detail-modal
+  .staff-secondary-details
+  > details[open] {
   padding-bottom: 0;
 }
-#staff-tasks .technician-task-detail-modal .staff-secondary-details > details[open] > summary {
+:is(#staff-tasks, #technician-installations)
+  .technician-task-detail-modal
+  .staff-secondary-details
+  > details[open]
+  > summary {
   margin-bottom: 8px;
   border: 0;
 }
-#staff-tasks .technician-task-detail-modal .staff-secondary-details > details > summary:hover {
+:is(#staff-tasks, #technician-installations)
+  .technician-task-detail-modal
+  .staff-secondary-details
+  > details
+  > summary:hover {
   background: transparent;
   color: var(--color-workspace-ink);
 }
-#staff-tasks .technician-task-detail-modal .technician-destination .staff-instructions-callout {
+:is(#staff-tasks, #technician-installations)
+  .technician-task-detail-modal
+  .technician-destination
+  .staff-instructions-callout {
   padding: 12px 0 0;
   background: transparent;
   border: 0;
   border-radius: 0;
 }
-#staff-tasks .technician-task-detail-modal .staff-transition-form {
+:is(#staff-tasks, #technician-installations) .technician-task-detail-modal .staff-transition-form {
   padding: 0;
   border: 0;
   background: transparent;
 }
-#staff-tasks .technician-task-detail-modal .staff-history-pagination:empty {
+:is(#staff-tasks, #technician-installations)
+  .technician-task-detail-modal
+  .staff-history-pagination:empty {
   display: none;
 }
-#staff-tasks .technician-task-detail-modal .staff-quick-templates {
+:is(#staff-tasks, #technician-installations) .technician-task-detail-modal .staff-quick-templates {
   margin-block: 8px;
 }
-#staff-tasks .technician-task-detail-modal .staff-quick-chips {
+:is(#staff-tasks, #technician-installations) .technician-task-detail-modal .staff-quick-chips {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
 }
-#staff-tasks .technician-task-detail-modal .staff-chip-btn {
+:is(#staff-tasks, #technician-installations) .technician-task-detail-modal .staff-chip-btn {
   text-align: left;
   white-space: normal;
 }
-#staff-tasks
+:is(#staff-tasks, #technician-installations)
   .technician-task-detail-modal.technician-task-detail-modal
   .staff-instructions-callout {
   margin: 8px 0 0;
@@ -1886,29 +1822,37 @@
   border-radius: 0;
   background: transparent;
 }
-#staff-tasks
+:is(#staff-tasks, #technician-installations)
   .technician-task-detail-modal.technician-task-detail-modal
   .staff-secondary-details
   > details {
   margin: 0;
   padding-block: 0;
 }
-#staff-tasks .technician-task-detail-modal.technician-task-detail-modal .staff-evidence p {
+:is(#staff-tasks, #technician-installations)
+  .technician-task-detail-modal.technician-task-detail-modal
+  .staff-evidence
+  p {
   margin-block: 8px;
 }
-#staff-tasks .technician-task-detail-modal .staff-quick-templates {
+:is(#staff-tasks, #technician-installations) .technician-task-detail-modal .staff-quick-templates {
   display: none;
 }
-#staff-tasks .technician-task-detail-modal .staff-evidence-grid:empty {
+:is(#staff-tasks, #technician-installations)
+  .technician-task-detail-modal
+  .staff-evidence-grid:empty {
   display: none;
 }
-#staff-tasks .technician-task-detail-modal .technician-detail-tabs {
+:is(#staff-tasks, #technician-installations) .technician-task-detail-modal .technician-detail-tabs {
   display: flex;
   gap: 16px;
   margin: 0 0 16px;
   border-bottom: 1px solid #e2ebe4;
 }
-#staff-tasks .technician-task-detail-modal .technician-detail-tabs button {
+:is(#staff-tasks, #technician-installations)
+  .technician-task-detail-modal
+  .technician-detail-tabs
+  button {
   border: 0;
   border-bottom: 2px solid transparent;
   padding: 10px 0;
@@ -1917,15 +1861,20 @@
   font: inherit;
   cursor: pointer;
 }
-#staff-tasks .technician-task-detail-modal .technician-detail-tabs button[aria-pressed='true'] {
+:is(#staff-tasks, #technician-installations)
+  .technician-task-detail-modal
+  .technician-detail-tabs
+  button[aria-pressed='true'] {
   color: #194b38;
   border-bottom-color: currentColor;
   font-weight: 700;
 }
-#staff-tasks .technician-task-detail-modal .technician-assigned-slot {
+:is(#staff-tasks, #technician-installations)
+  .technician-task-detail-modal
+  .technician-assigned-slot {
   margin: 0;
 }
-#staff-tasks .technician-task-detail-modal .staff-evidence-grid {
+:is(#staff-tasks, #technician-installations) .technician-task-detail-modal .staff-evidence-grid {
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
@@ -1933,13 +1882,13 @@
   padding: 0;
   list-style: none;
 }
-#staff-tasks .technician-task-detail-modal .staff-evidence-grid li {
+:is(#staff-tasks, #technician-installations) .technician-task-detail-modal .staff-evidence-grid li {
   width: 112px;
   padding: 0;
   border: 0;
   background: transparent;
 }
-#staff-tasks .technician-task-detail-modal .task-evidence-photo {
+:is(#staff-tasks, #technician-installations) .technician-task-detail-modal .task-evidence-photo {
   display: block;
   width: 112px;
   padding: 0;
@@ -1948,26 +1897,37 @@
   border-radius: 6px;
   background: transparent;
 }
-#staff-tasks .technician-task-detail-modal .task-evidence-photo img {
+:is(#staff-tasks, #technician-installations)
+  .technician-task-detail-modal
+  .task-evidence-photo
+  img {
   width: 110px;
   height: 96px;
   object-fit: cover;
 }
-#staff-tasks .technician-task-detail-modal .staff-evidence-grid time {
+:is(#staff-tasks, #technician-installations)
+  .technician-task-detail-modal
+  .staff-evidence-grid
+  time {
   font-size: 11px;
   line-height: 1.4;
   margin-top: 4px;
 }
-#staff-tasks .technician-task-detail-modal .staff-work-outcome:empty {
+:is(#staff-tasks, #technician-installations)
+  .technician-task-detail-modal
+  .staff-work-outcome:empty {
   display: none;
 }
-#staff-tasks .technician-task-detail-modal .staff-task-body:empty {
+:is(#staff-tasks, #technician-installations) .technician-task-detail-modal .staff-task-body:empty {
   display: none;
 }
-#staff-tasks .technician-task-detail-modal .staff-secondary-details > details {
+:is(#staff-tasks, #technician-installations)
+  .technician-task-detail-modal
+  .staff-secondary-details
+  > details {
   padding: 0;
 }
-#staff-tasks
+:is(#staff-tasks, #technician-installations)
   .technician-task-detail-modal.technician-task-detail-modal
   :is(.staff-task-body, .staff-secondary-details) {
   margin: 0;
@@ -1976,18 +1936,18 @@
   min-height: 0;
   background: transparent;
 }
-#staff-tasks .technician-task-detail-modal .staff-work-outcome {
+:is(#staff-tasks, #technician-installations) .technician-task-detail-modal .staff-work-outcome {
   padding: 0;
   border: 0;
 }
 
 /* Incident review uses the same panels and data as the task list. */
-#staff-tasks .technician-task-detail-modal .management-modal-close {
+:is(#staff-tasks, #technician-installations) .technician-task-detail-modal .management-modal-close {
   border: 1px solid #dce6df;
   box-shadow: none;
 }
 
-#staff-tasks .technician-task-detail-modal .incident-report {
+:is(#staff-tasks, #technician-installations) .technician-task-detail-modal .incident-report {
   padding: 14px;
   border: 1px solid #dce6df;
   border-radius: 10px;
@@ -2011,13 +1971,15 @@
   white-space: pre-wrap;
 }
 
-#staff-tasks .technician-task-detail-modal :is(button, a, summary):focus-visible {
+:is(#staff-tasks, #technician-installations)
+  .technician-task-detail-modal
+  :is(button, a, summary):focus-visible {
   outline: 2px solid #194b38;
   outline-offset: 2px;
 }
 
 /* Technician work log and evidence in the task drawer. */
-#staff-tasks .technician-task-detail-modal .technician-drawer-body {
+:is(#staff-tasks, #technician-installations) .technician-task-detail-modal .technician-drawer-body {
   gap: 14px;
   & .staff-task-body,
   & .staff-secondary-details {

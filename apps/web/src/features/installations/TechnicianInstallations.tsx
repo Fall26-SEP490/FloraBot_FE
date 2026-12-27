@@ -5,11 +5,15 @@ import { matchesTaskSearch } from '../task-management/task-list.utils';
 import { liveListOptions } from '@/shared/lib/live-list';
 
 import IconActionButton from '@/shared/components/IconActionButton';
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowLeft, Button, CircleAlert, ClipboardList, RefreshCw } from '@florabot/ui';
+import { CircleAlert, ClipboardList, RefreshCw } from '@florabot/ui';
+import { Modal } from '@/shared/components/Modal';
+import SellerPagination from '@/shared/components/SellerPagination';
+import { clampPage, paginate, totalPages } from '@/shared/pagination';
 import { queryClient, request, type Session } from '@/shared/lib/api';
+import { KIOSK_STATUS_LABELS } from './installations.constants';
 import type {
   TechnicianInstallationDetail,
   TechnicianInstallationSummary,
@@ -20,7 +24,24 @@ import { TechnicianJobDetailCard } from './components/TechnicianJobDetailCard';
 import '../../shared/styles/kiosk-shared.css';
 import './styles/installation-ui.css';
 import './styles/technician-installations.css';
-import './styles/technician-installation-flow.css';
+
+const PAGE_SIZE = 25;
+
+const queues = [
+  { value: '', label: 'Tất cả' },
+  { value: 'SCHEDULED', label: 'Cần bắt đầu' },
+  { value: 'INSTALLING', label: 'Đang lắp đặt' },
+  { value: 'AWAITING_HANDOVER', label: 'Chờ nghiệm thu' },
+  { value: 'ACTIVE', label: 'Đã bàn giao' },
+  { value: 'RETURNED', label: 'Đã tháo dỡ' },
+];
+
+const jobPriority: Record<string, number> = {
+  INSTALLING: 0,
+  SCHEDULED: 1,
+  AWAITING_HANDOVER: 2,
+  ACTIVE: 3,
+};
 
 interface TechnicianInstallationsProps {
   session: Session;
@@ -28,36 +49,21 @@ interface TechnicianInstallationsProps {
 
 export default function TechnicianInstallations({ session }: TechnicianInstallationsProps) {
   const [selectedJobId, setSelectedJobId] = useState<string | null>(null);
-  const [detailOpen, setDetailOpen] = useState(false);
+  const [detailBusy, setDetailBusy] = useState(false);
+  const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
   const [kioskFilter, setKioskFilter] = useState('');
   const [status, setStatus] = useState('');
-  const detailRef = useRef<HTMLDivElement>(null);
-  const scrollPending = useRef(false);
-  const listRef = useRef<HTMLDivElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
 
   // Query: Assigned installation jobs (scoped by signed-in technician)
   const jobsQuery = useQuery({
-    ...liveListOptions(!detailOpen),
+    ...liveListOptions(!selectedJobId),
     queryKey: ['technician-kiosk-installations', session.id],
     queryFn: () => request<TechnicianInstallationSummary[]>('/staff/kiosk-installations'),
   });
 
   const jobs = jobsQuery.data || [];
-  const queues = [
-    { value: '', label: 'Tất cả' },
-    { value: 'SCHEDULED', label: 'Cần bắt đầu' },
-    { value: 'INSTALLING', label: 'Đang lắp đặt' },
-    { value: 'AWAITING_HANDOVER', label: 'Chờ nghiệm thu' },
-    { value: 'ACTIVE', label: 'Đã bàn giao' },
-    { value: 'RETURNED', label: 'Đã tháo dỡ' },
-  ];
-  const jobPriority: Record<string, number> = {
-    INSTALLING: 0,
-    SCHEDULED: 1,
-    AWAITING_HANDOVER: 2,
-    ACTIVE: 3,
-  };
   const matchingJobs = jobs
     .filter(
       (job) =>
@@ -66,40 +72,26 @@ export default function TechnicianInstallations({ session }: TechnicianInstallat
         matchesTaskSearch([job.shopName, job.kioskCode, job.installationAddress, job.id], search),
     )
     .sort((a, b) => (jobPriority[a.status] ?? 4) - (jobPriority[b.status] ?? 4));
-  const effectiveJobId = matchingJobs.some((job) => job.id === selectedJobId)
-    ? selectedJobId
-    : (matchingJobs[0]?.id ?? null);
+  const currentPage = clampPage(page, matchingJobs.length, PAGE_SIZE);
+  const hasFilter = Boolean(search.trim() || kioskFilter || status);
 
   // Query: Specific Job Detail (fetch actual detail)
   const jobDetailQuery = useQuery({
-    queryKey: ['technician-installation-detail', session.id, effectiveJobId],
+    queryKey: ['technician-installation-detail', session.id, selectedJobId],
     queryFn: () =>
-      request<TechnicianInstallationDetail>(`/staff/kiosk-installations/${effectiveJobId}`),
-    enabled: !!effectiveJobId,
+      request<TechnicianInstallationDetail>(`/staff/kiosk-installations/${selectedJobId}`),
+    enabled: !!selectedJobId,
+    // Reopening the panel must show the current status before the next action.
+    staleTime: 0,
     refetchOnWindowFocus: false,
   });
 
   const selectedJob = jobDetailQuery.data ?? null;
 
-  useEffect(() => {
-    if (!detailOpen || jobDetailQuery.isPending || !scrollPending.current) return;
-    scrollPending.current = false;
-    detailRef.current?.focus({ preventScroll: true });
-    if (window.matchMedia('(min-width: 1050px)').matches) {
-      detailRef.current?.scrollTo(0, 0);
-      return;
-    }
-    detailRef.current?.scrollIntoView({
-      block: 'start',
-      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches
-        ? 'instant'
-        : 'smooth',
-    });
-  }, [detailOpen, effectiveJobId, jobDetailQuery.isPending]);
+  const selectedSummary = selectedJob ?? jobs.find((job) => job.id === selectedJobId);
 
   const invalidate = () => {
     void queryClient.invalidateQueries({
-      ...liveListOptions(!detailOpen),
       queryKey: ['technician-kiosk-installations', session.id],
     });
     if (selectedJob?.id) {
@@ -113,7 +105,11 @@ export default function TechnicianInstallations({ session }: TechnicianInstallat
   };
 
   return (
-    <div className="technician-installations-view" data-detail-open={detailOpen}>
+    <section
+      id="technician-installations"
+      className="technician-installations-view technician-task-panel"
+      aria-label="Lắp đặt kiosk"
+    >
       <div className="dashboard-page-heading">
         <div>
           <h1>Lắp đặt kiosk</h1>
@@ -158,107 +154,120 @@ export default function TechnicianInstallations({ session }: TechnicianInstallat
       )}
 
       {jobs.length > 0 && (
-        <div className="technician-workspace-layout">
-          <div
-            className="technician-list-pane"
-            ref={listRef}
-            tabIndex={-1}
-            aria-label="Danh sách phiếu lắp đặt"
-          >
-            <nav className="installation-queues" aria-label="Lọc công việc lắp đặt">
-              {queues.map((queue) => (
-                <button
-                  key={queue.value}
-                  type="button"
-                  aria-pressed={status === queue.value}
-                  onClick={() => setStatus(queue.value)}
-                >
-                  {queue.label}
-                  <span>
-                    {jobs.filter((job) => !queue.value || job.status === queue.value).length}
-                  </span>
-                </button>
-              ))}
-            </nav>
-            <div className="technician-list-filters">
-              <label htmlFor="installation-search">Tìm phiếu lắp đặt</label>
-              <input
-                id="installation-search"
-                type="search"
-                value={search}
-                placeholder="Tên shop, mã tủ, địa chỉ"
-                onChange={(event) => setSearch(event.target.value)}
-              />
-              <KioskFilter
-                items={jobs
-                  .filter((job) => job.kioskCode)
-                  .map((job) => ({ id: job.kioskCode!, code: job.kioskCode }))}
-                value={kioskFilter}
-                onChange={(value) => {
-                  setKioskFilter(value);
-                  setDetailOpen(false);
+        <>
+          <nav className="technician-status-nav" aria-label="Lọc công việc lắp đặt">
+            {queues.map((queue) => (
+              <button
+                key={queue.value}
+                type="button"
+                aria-pressed={status === queue.value}
+                onClick={() => {
+                  setStatus(queue.value);
+                  setPage(1);
                 }}
+              >
+                <span>{queue.label}</span>
+                <span className="technician-status-count">
+                  {jobs.filter((job) => !queue.value || job.status === queue.value).length}
+                </span>
+              </button>
+            ))}
+          </nav>
+          <div className="technician-sheet">
+            <div className="staff-task-toolbar technician-task-toolbar">
+              <div className="seller-task-search">
+                <label htmlFor="installation-search">Tìm phiếu lắp đặt</label>
+                <input
+                  id="installation-search"
+                  ref={searchRef}
+                  type="search"
+                  value={search}
+                  placeholder="Tên shop, mã tủ, địa chỉ"
+                  onChange={(event) => {
+                    setSearch(event.target.value);
+                    setPage(1);
+                  }}
+                />
+              </div>
+              <div className="technician-kiosk-filter">
+                <KioskFilter
+                  items={jobs
+                    .filter((job) => job.kioskCode)
+                    .map((job) => ({ id: job.kioskCode!, code: job.kioskCode }))}
+                  value={kioskFilter}
+                  onChange={(value) => {
+                    setKioskFilter(value);
+                    setPage(1);
+                  }}
+                />
+              </div>
+              <IconActionButton
+                variant="outline"
+                action="reload"
+                label="Làm mới"
+                aria-label="Tải lại phiếu lắp đặt"
+                disabled={jobsQuery.isFetching}
+                onClick={() => void jobsQuery.refetch()}
               />
-            </div>
-            <p className="technician-list-count" role="status">
-              {matchingJobs.length} / {jobs.length} phiếu
-            </p>
-            <TechnicianJobList
-              jobs={matchingJobs}
-              selectedJobId={effectiveJobId}
-              onSelectJobId={(id) => {
-                if (detailOpen && id === effectiveJobId) {
-                  detailRef.current?.focus({ preventScroll: true });
-                  if (window.matchMedia('(min-width: 1050px)').matches)
-                    detailRef.current?.scrollTo(0, 0);
-                  else detailRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' });
-                  return;
-                }
-                scrollPending.current = true;
-                setSelectedJobId(id);
-                setDetailOpen(true);
-              }}
-            />
-            {matchingJobs.length === 0 && (
-              <div className="technician-filter-empty">
-                <p>Không có phiếu khớp bộ lọc.</p>
-                <Button
-                  variant="outline"
+              {hasFilter && (
+                <IconActionButton
+                  action="clear"
+                  label="Xóa bộ lọc lắp đặt"
                   onClick={() => {
                     setSearch('');
                     setKioskFilter('');
                     setStatus('');
+                    setPage(1);
+                    searchRef.current?.focus({ preventScroll: true });
                   }}
-                >
-                  Bỏ bộ lọc
-                </Button>
+                />
+              )}
+            </div>
+            <p className="sr-only" role="status">
+              {matchingJobs.length} / {jobs.length} phiếu
+            </p>
+            {matchingJobs.length === 0 ? (
+              <div className="operations-empty">
+                <ClipboardList size={36} aria-hidden="true" />
+                <h3>Không có phiếu khớp bộ lọc</h3>
               </div>
+            ) : (
+              <TechnicianJobList
+                jobs={paginate(matchingJobs, currentPage, PAGE_SIZE)}
+                onOpen={setSelectedJobId}
+              />
+            )}
+            {matchingJobs.length > PAGE_SIZE && (
+              <SellerPagination
+                ariaLabel="Phân trang phiếu lắp đặt"
+                page={currentPage}
+                totalPages={totalPages(matchingJobs.length, PAGE_SIZE)}
+                onPageChange={setPage}
+              />
             )}
           </div>
-          <div
-            className="technician-detail-pane"
-            ref={detailRef}
-            tabIndex={-1}
-            aria-label="Chi tiết phiếu lắp đặt"
-          >
-            <Button
-              variant="outline"
-              className="technician-back"
-              onClick={() => {
-                setDetailOpen(false);
-                requestAnimationFrame(() => {
-                  listRef.current?.focus({ preventScroll: true });
-                  if (!window.matchMedia('(min-width: 1050px)').matches)
-                    listRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' });
-                });
-              }}
-            >
-              <ArrowLeft size={16} aria-hidden="true" /> Danh sách lắp đặt
-            </Button>
+        </>
+      )}
 
-            {jobDetailQuery.isPending && effectiveJobId && (
-              <p role="status">Đang tải chi tiết lắp đặt…</p>
-            )}
+      {selectedJobId && (
+        <Modal
+          open
+          placement="right"
+          size="lg"
+          className="technician-task-detail-modal"
+          title={`Lắp đặt kiosk · ${selectedSummary?.shopName ?? ''}`}
+          closeDisabled={detailBusy}
+          onClose={() => setSelectedJobId(null)}
+          headerActions={
+            selectedSummary && (
+              <span className="kiosk-status-pill" data-status={selectedSummary.status}>
+                {KIOSK_STATUS_LABELS[selectedSummary.status] || selectedSummary.status}
+              </span>
+            )
+          }
+        >
+          <article className="staff-task-card member-empty">
+            {jobDetailQuery.isPending && <p role="status">Đang tải chi tiết lắp đặt…</p>}
 
             {jobDetailQuery.isError && (
               <div role="alert">
@@ -283,11 +292,12 @@ export default function TechnicianInstallations({ session }: TechnicianInstallat
                 job={selectedJob}
                 session={session}
                 onInvalidate={invalidate}
+                onBusyChange={setDetailBusy}
               />
             )}
-          </div>
-        </div>
+          </article>
+        </Modal>
       )}
-    </div>
+    </section>
   );
 }

@@ -55,7 +55,7 @@ test('BE deploy: Technician reads assigned incidents and installation records th
     expect(Array.isArray(jobs)).toBe(true);
     await page.goto('/technician/installations');
     await expect(page.getByRole('heading', { name: 'Lắp đặt kiosk', exact: true })).toBeVisible();
-    await expect(page.locator('.tech-job-card')).toHaveCount(jobs.length);
+    await expect(page.locator('#technician-installations tbody tr')).toHaveCount(jobs.length);
     for (const job of jobs.slice(0, 10)) {
       const detailResponse = await page.request.get(`/api/staff/kiosk-installations/${job.id}`);
       expect(detailResponse.status()).toBe(200);
@@ -65,11 +65,11 @@ test('BE deploy: Technician reads assigned incidents and installation records th
           name: new RegExp(job.shopName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')),
         })
         .click();
-      await expect(page.locator('#job-detail-title')).toHaveText(detail.shopName);
-      await expect(page.locator('.job-address-primary')).toHaveText(detail.installationAddress);
+      await expect(page.locator('.technician-task-detail-modal h2')).toContainText(detail.shopName);
+      await expect(page.locator('.installation-facts')).toContainText(detail.installationAddress);
       await expect(page.getByRole('button', { name: /Nghiệm thu|Bàn giao kiosk/i })).toHaveCount(0);
       await screenshot(page, info.outputPath(`technician-real-${job.id}.png`));
-      await page.getByRole('button', { name: 'Danh sách lắp đặt', exact: true }).click();
+      await page.keyboard.press('Escape');
     }
     await info.attach('real-read-summary', {
       body: Buffer.from(
@@ -124,9 +124,9 @@ test('BE deploy: explicitly selected installation start, illustrative evidence, 
     expect(['SCHEDULED', 'INSTALLING', 'AWAITING_HANDOVER']).toContain(detail.status);
     await page.goto('/technician/installations');
     await page.getByLabel('Tìm phiếu lắp đặt', { exact: true }).fill(detail.kioskCode);
-    await expect(page.locator('.tech-job-card')).toHaveCount(1);
-    await page.locator('.tech-job-card').click();
-    await expect(page.locator('#job-detail-title')).toHaveText(detail.shopName);
+    await expect(page.locator('#technician-installations tbody tr')).toHaveCount(1);
+    await page.locator('#technician-installations tbody tr .seller-task-open').click();
+    await expect(page.locator('.technician-task-detail-modal h2')).toContainText(detail.shopName);
     if (detail.status === 'SCHEDULED') {
       const pending = page.waitForResponse(
         (response) =>

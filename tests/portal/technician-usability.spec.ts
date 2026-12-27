@@ -280,32 +280,35 @@ for (const width of [390, 1440]) {
     await page.goto('/technician/installations');
     await expect(page.getByRole('heading', { name: 'Lắp đặt kiosk', exact: true })).toBeVisible();
     await page.getByLabel('Tìm phiếu lắp đặt', { exact: true }).fill('binh thanh');
-    await expect(page.locator('.tech-job-card')).toHaveCount(1);
-    await page.getByRole('button', { name: /Shop Bình Thạnh/ }).click();
-    await expect(page.locator('#job-detail-title')).toHaveText('Shop Bình Thạnh');
-    const list = page.locator('.technician-list-pane');
-    const detail = page.locator('.technician-detail-pane');
-    if (width >= 1050) {
-      await expect(list).toBeVisible();
-      const left = await list.boundingBox();
-      const right = await detail.boundingBox();
-      expect(right!.x).toBeGreaterThanOrEqual(left!.x + left!.width);
-      expect(Math.abs(left!.y - right!.y)).toBeLessThan(5);
-    } else {
-      await expect(list).toBeHidden();
-    }
+    const rows = page.locator('#technician-installations tbody tr');
+    await expect(rows).toHaveCount(1);
+    const open = page.getByRole('button', { name: /Shop Bình Thạnh/ });
+    await open.click();
+    const panel = page.getByRole('dialog', { name: 'Lắp đặt kiosk · Shop Bình Thạnh' });
+    await expect(panel).toBeVisible();
+    await expect(panel.getByText('219 Nguyễn Văn Tăng, Thủ Đức', { exact: true })).toHaveCount(1);
+    // The panel slides in, so wait until it rests against the right edge.
+    await expect
+      .poll(async () => {
+        const box = await panel.boundingBox();
+        return box && [Math.round(box.x + box.width), Math.round(box.height)];
+      })
+      .toEqual([width, 900]);
     await expect(page.getByLabel('Nội dung báo cáo chi tiết:')).toBeVisible();
     await page
       .getByLabel('Nội dung báo cáo chi tiết:')
       .fill('Đã đến hiện trường, đang kiểm tra nguồn điện.');
-    {
-      await page.getByRole('button', { name: 'Danh sách lắp đặt', exact: true }).click();
-      await expect(page.locator('.technician-list-pane')).toBeFocused();
-      await page.getByRole('button', { name: /Shop Bình Thạnh/ }).click();
-      await expect(page.getByLabel('Nội dung báo cáo chi tiết:')).toHaveValue(
-        'Đã đến hiện trường, đang kiểm tra nguồn điện.',
-      );
-    }
+    await page.keyboard.press('Escape');
+    await expect(panel).toHaveCount(0);
+    await expect(open).toBeFocused();
+    await page.screenshot({
+      path: testInfo.outputPath(`technician-installations-table-${width}.png`),
+      fullPage: true,
+    });
+    await rows.first().press('Enter');
+    await expect(page.getByLabel('Nội dung báo cáo chi tiết:')).toHaveValue(
+      'Đã đến hiện trường, đang kiểm tra nguồn điện.',
+    );
     await expect(
       page.getByRole('button', { name: 'Nộp báo cáo hoàn thành', exact: true }),
     ).toBeDisabled();
@@ -363,12 +366,9 @@ for (const route of ['/technician', '/technician/installations']) {
             .filter({ hasText: /Đang tải/ })
             .first(),
         ).toBeVisible();
-        await expect(
-          page.getByText(
-            route.endsWith('installations') ? '3 / 3 phiếu được giao' : '1 công việc trong trang 1',
-            { exact: false },
-          ),
-        ).toBeVisible();
+        await expect(page.locator('main tbody tr')).toHaveCount(
+          route.endsWith('installations') ? 3 : 1,
+        );
       }
       expect(writes).toEqual([]);
     });

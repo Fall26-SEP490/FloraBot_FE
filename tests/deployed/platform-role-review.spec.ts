@@ -228,10 +228,12 @@ test('03 Technician — assigned work and receives the real Manager rework', asy
       expect(detail.status).toBe('INSTALLING');
       expect(detail.reworkReason).toBe(reason);
       await page.getByLabel('Tìm phiếu lắp đặt', { exact: true }).fill(detail.kioskCode);
-      await expect(page.locator('.tech-job-card')).toHaveCount(1);
-      await page.locator('.tech-job-card').click();
-      await expect(page.locator('#job-detail-title')).toHaveText(detail.shopName);
-      await expect(page.locator('.tech-job-detail-card [role="alert"]')).toContainText(reason);
+      await expect(page.locator('#technician-installations tbody tr')).toHaveCount(1);
+      await page.locator('#technician-installations tbody tr .seller-task-open').click();
+      await expect(page.locator('.technician-task-detail-modal h2')).toContainText(detail.shopName);
+      await expect(
+        page.locator('#technician-installations .technician-drawer-body [role="alert"]'),
+      ).toContainText(reason);
       await expect(page.getByLabel('Nội dung báo cáo chi tiết:')).toBeVisible();
       await expect(
         page.getByRole('button', { name: 'Nộp báo cáo hoàn thành', exact: true }),

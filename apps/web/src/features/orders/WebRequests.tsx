@@ -20,6 +20,7 @@ import { validatePayosCheckoutUrl } from '@/shared/lib/payos-checkout';
 import { useSearchParams } from 'next/navigation';
 import { skipToken, useQuery } from '@tanstack/react-query';
 import {
+  Banknote,
   Button,
   ClipboardList,
   ChevronDown,
@@ -859,6 +860,22 @@ function OrderActions({
                 >
                   <ClipboardList size={16} aria-hidden="true" />
                   Xem biên nhận
+                </ReceiptContextLink>
+              </Button>
+            )}
+          {mode === 'member' &&
+            row.orderStatus === 'DISPENSE_FAILED' &&
+            row.orderId &&
+            row.trackingToken && (
+              <Button asChild>
+                <ReceiptContextLink
+                  to="/hoan-tien"
+                  orderId={row.orderId}
+                  trackingToken={row.trackingToken}
+                  returnTo={orderReturnHref(row.id, page, filter)}
+                >
+                  <Banknote size={16} aria-hidden="true" />
+                  Tài khoản nhận hoàn
                 </ReceiptContextLink>
               </Button>
             )}

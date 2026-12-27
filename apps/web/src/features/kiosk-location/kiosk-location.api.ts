@@ -38,7 +38,7 @@ export async function fetchGoongAddressAtPoint(
 
 export async function fetchPublicKiosks(): Promise<CustomerKioskLocationItem[]> {
   const payload = await readDirectory<PublicKioskDto>('/api/kiosks', async (url) => {
-    const response = await fetch('/api' + url, {
+    const response = await fetch(url, {
       method: 'GET',
       credentials: 'omit',
       cache: 'no-store',

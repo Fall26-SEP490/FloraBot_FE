@@ -13,6 +13,14 @@ const Receipt = dynamic(() => import('../receipts/Receipt'), {
   ),
 });
 
+const RefundAccountPage = dynamic(() => import('../receipts/RefundAccountPage'), {
+  loading: () => (
+    <main id="main">
+      <p role="status">Đang tải khoản hoàn…</p>
+    </main>
+  ),
+});
+
 const GuestHistory = dynamic(() => import('../receipts/GuestHistory'), {
   loading: () => (
     <main id="main">
@@ -105,6 +113,8 @@ export function PortalScreenRouter({
       return <Receipt />;
     case 'complaint':
       return <Receipt complaintOnly />;
+    case 'refund-account':
+      return <RefundAccountPage />;
     case 'guest-history':
       return <GuestHistory />;
     case 'login':

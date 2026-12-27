@@ -90,8 +90,10 @@ export function rememberReceiptContext(context: ReceiptContext) {
   );
 }
 
+export type ReceiptPath = '/receipt' | '/phan-anh' | '/hoan-tien';
+
 export function transferReceiptContext(
-  path: '/receipt' | '/phan-anh',
+  path: ReceiptPath,
   orderId: string,
   token: string,
   returnTo: string | null,

@@ -92,7 +92,7 @@ export default function CustomerKioskLocator() {
     setGeoMessage(null);
   };
 
-  // Public kiosk directory. The deployed endpoint accepts no query parameters.
+  // Shared paginated directory for the map, catalog and pickup form.
   const kiosksQuery = useQuery({
     queryKey: ['public-kiosks'],
     queryFn: fetchPublicKiosks,
