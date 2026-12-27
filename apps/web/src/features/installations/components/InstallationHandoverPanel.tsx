@@ -119,7 +119,7 @@ export function InstallationHandoverPanel({
               />
             </div>
             <Button variant="outline" onClick={onRework} disabled={reworkPending}>
-              Gửi yêu cầu làm lại (Chuyển về INSTALLING)
+              Gửi yêu cầu làm lại
             </Button>
           </div>
         </>

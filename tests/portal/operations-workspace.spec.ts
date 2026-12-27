@@ -145,6 +145,39 @@ test('Overview uses backend data, recovers failed reads and opens the correct ap
   expect(writes).toEqual([]);
 });
 
+test('Installation queue refreshes when the detail shows a newer handover status', async ({
+  page,
+}) => {
+  const writes = await setup(page);
+  let detailRead = false;
+  const awaitingHandover = { ...application, status: 'AWAITING_HANDOVER' };
+  await page.route('**/api/operations/kiosk-applications?**', (route) =>
+    route.fulfill({
+      json: {
+        items: [detailRead ? awaitingHandover : { ...application, status: 'INSTALLING' }],
+        page: 1,
+        hasMore: false,
+      },
+    }),
+  );
+  await page.route(`**/api/operations/kiosk-applications/${application.id}`, (route) => {
+    detailRead = true;
+    return route.fulfill({ json: { application: awaitingHandover, evidencePhotos: [] } });
+  });
+  await page.goto('/operations/installations');
+  const row = page.getByRole('row').filter({ hasText: application.shopName });
+  await expect(row).toContainText('Đang lắp đặt tại điểm');
+  await row.getByRole('button', { name: 'Theo dõi lắp đặt' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Hồ sơ thuê kiosk' });
+  await expect(dialog.getByText('Chờ nghiệm thu bàn giao', { exact: true })).toBeVisible();
+  await expect(page.locator('tbody tr').filter({ hasText: application.shopName })).toContainText(
+    'Chờ nghiệm thu bàn giao',
+  );
+  await dialog.getByRole('button', { name: 'Đóng hộp thoại' }).click();
+  await expect(row).toContainText('Chờ nghiệm thu bàn giao');
+  expect(writes).toEqual([]);
+});
+
 test('Rental queue keeps the contact action inside its cell at supported widths', async ({
   page,
 }) => {

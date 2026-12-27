@@ -35,7 +35,7 @@ export default function OperationsInstallations({ session }: OperationsInstallat
   const [provisionedKeyInfo, setProvisionedKeyInfo] = useState<ProvisionedKeyInfo | null>(null);
 
   const { statusFilter, setStatusFilter, page, setPage, applicationsQuery, invalidateQueue } =
-    useInstallationList(session, !selectedAppId);
+    useInstallationList(session);
 
   const handleRefresh = () => {
     void applicationsQuery.refetch();

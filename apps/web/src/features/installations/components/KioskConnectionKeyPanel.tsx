@@ -103,7 +103,7 @@ function KeyActions({ scope, resourceId, kioskCode }: PanelProps) {
             </div>
           </dl>
           <div className="connection-key-field">
-            <label htmlFor={fieldId}>Khóa bí mật thiết bị (Device API Key)</label>
+            <label htmlFor={fieldId}>Khóa API kết nối tủ</label>
             <input id={fieldId} type="text" value={keyInfo.apiKey} readOnly spellCheck={false} />
           </div>
           <div className="connection-key-actions">

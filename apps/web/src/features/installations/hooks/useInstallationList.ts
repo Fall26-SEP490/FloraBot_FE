@@ -6,7 +6,7 @@ import { useQuery } from '@tanstack/react-query';
 import { queryClient, request, type Session } from '@/shared/lib/api';
 import type { KioskApplicationPage } from '../installations.types';
 
-export function useInstallationList(session: Session, autoRefresh = true) {
+export function useInstallationList(session: Session) {
   const params = useSearchParams();
   const includeRentalRequests = session.role === 'OPERATIONS_MANAGER';
   const [statusFilter, setStatusFilter] = useState(() => {
@@ -25,14 +25,13 @@ export function useInstallationList(session: Session, autoRefresh = true) {
   if (includeRentalRequests) queryParams.set('includeRentalRequests', 'true');
 
   const applicationsQuery = useQuery({
-    ...liveListOptions(autoRefresh),
+    ...liveListOptions(),
     queryKey: ['operations-kiosk-applications', session.id, statusFilter, page],
     queryFn: () => request<KioskApplicationPage>(`/operations/kiosk-applications?${queryParams}`),
   });
 
   const invalidateQueue = () => {
     void queryClient.invalidateQueries({
-      ...liveListOptions(autoRefresh),
       queryKey: ['operations-kiosk-applications', session.id],
     });
   };

@@ -121,7 +121,7 @@ test('01 Admin — login, approval queues and oversight with real BE data', asyn
       ).toHaveCount(0);
       await expect(
         page.getByRole('button', {
-          name: 'Gửi yêu cầu làm lại (Chuyển về INSTALLING)',
+          name: 'Gửi yêu cầu làm lại',
           exact: true,
         }),
       ).toHaveCount(0);
@@ -178,9 +178,7 @@ test('02 Manager — resources, real installation review and authorized rework',
             new URL(r.url()).pathname === `/api/operations/kiosk-applications/${reworkId}/rework` &&
             r.request().method() === 'POST',
         );
-        await page
-          .getByRole('button', { name: 'Gửi yêu cầu làm lại (Chuyển về INSTALLING)', exact: true })
-          .click();
+        await page.getByRole('button', { name: 'Gửi yêu cầu làm lại', exact: true }).click();
         expect((await result).status()).toBe(200);
         await expect(
           page.getByText('Đã yêu cầu kỹ thuật viên kiểm tra / sửa lại.', { exact: true }),
