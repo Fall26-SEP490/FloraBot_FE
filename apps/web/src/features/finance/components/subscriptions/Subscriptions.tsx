@@ -209,7 +209,7 @@ function KioskRenewalCard({
           </span>
         </td>
         <td data-label="Thao tác" onClick={(event) => event.stopPropagation()}>
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          <div className="subscription-row-actions">
             <button
               type="button"
               className="button button-outline"
@@ -658,7 +658,7 @@ export default function Subscriptions({
                         <th>Ngày hết hạn</th>
                         <th>Phí kỳ thuê</th>
                         <th>Trạng thái</th>
-                        <th>Thao tác</th>
+                        <th className="subscription-actions-heading">Thao tác</th>
                       </tr>
                     </thead>
                     <tbody>

@@ -305,3 +305,36 @@ test('cancel rental opens only the termination dialog', async ({ page }) => {
   await expect(page.getByRole('dialog')).toHaveCount(1);
   await expect(page.getByRole('dialog')).toContainText('Chấm dứt thuê');
 });
+
+for (const width of [390, 1366]) {
+  test(`Rental actions fit their labels at ${width}`, async ({ page }) => {
+    await fixture(page, false);
+    await page.route('**/api/sellers/shop/kiosks/hcm/termination-requests/current', (r) =>
+      r.fulfill({ json: { id: 'return-hcm', status: 'REQUESTED', kioskId: 'hcm' } }),
+    );
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/seller/subscriptions');
+    const row = page.locator('.rental-data-row').filter({ hasText: 'Kiosk HCM' });
+    await row.getByRole('button', { name: 'Hủy thuê', exact: true }).click();
+    const returnRequest = row.getByRole('button', { name: 'Xem yêu cầu trả tủ', exact: true });
+    await expect(returnRequest).toHaveCount(1);
+    await page.keyboard.press('Escape');
+    await expect(returnRequest).toBeVisible();
+    const labelFits = await returnRequest.evaluate((button) => {
+      const text = document.createRange();
+      text.selectNodeContents(button);
+      const label = text.getBoundingClientRect();
+      const frame = button.getBoundingClientRect();
+      return (
+        label.left >= frame.left &&
+        label.right <= frame.right &&
+        label.top >= frame.top &&
+        label.bottom <= frame.bottom
+      );
+    });
+    expect(labelFits).toBe(true);
+    expect((await returnRequest.boundingBox())?.width).toBe(
+      (await row.getByRole('button', { name: 'Gia hạn', exact: true }).boundingBox())?.width,
+    );
+  });
+}

@@ -956,8 +956,24 @@
   & .subscriptions th:nth-child(2) {
     width: 8%;
   }
-  & .subscriptions th:last-child {
-    width: 145px;
+  & .subscriptions .subscription-actions-heading {
+    width: 12rem;
+  }
+  & .subscription-row-actions {
+    display: grid;
+    gap: 8px;
+    width: 100%;
+    max-width: 11rem;
+    min-width: 0;
+    margin-inline-start: auto;
+  }
+  & .rental-data-row .subscription-row-actions > button {
+    width: 100%;
+    min-width: 0;
+    height: auto;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: center;
   }
   @container (max-width: 850px) {
     & .business-table-scroll {
