@@ -108,7 +108,7 @@ export default function SlotMaintenance({
       (await request<MaintenanceSession | undefined>(
         `${maintenancePath(kioskId, slot.id)}/active`,
       )) ?? null,
-    enabled: !!slot.sensorEnabled && !savedSessionId,
+    enabled: !savedSessionId && (!!slot.sensorEnabled || slot.status === 'LOCKED'),
     staleTime: Infinity,
     refetchInterval: (query) =>
       query.state.data?.id ? false : slot.status === 'LOCKED' ? 4_000 : false,
@@ -232,9 +232,8 @@ export default function SlotMaintenance({
     },
   });
 
-  if (!slot.sensorEnabled) return null;
-
   const hasStoredSession = !!sessionId;
+  if (!slot.sensorEnabled && !hasStoredSession && !activeSession.isError) return null;
   const active = current && !sessionClosed;
   const eligibleBouquet = !!slot.bouquetId && ['STOCKED', 'PENDING_REMOVAL'].includes(slot.status);
   const orderHold = Boolean(
@@ -275,7 +274,7 @@ export default function SlotMaintenance({
       {open.isSuccess && open.variables === 'RETRY' && (
         <p role="status">Đã gửi yêu cầu thử lại. Chờ tủ phản hồi.</p>
       )}
-      {!slot.sensorReady && (
+      {!slot.sensorReady && !hasStoredSession && (
         <p role="note" className="error">
           Ô chưa đủ cảm biến cửa và hoa. Liên hệ đội vận hành để kiểm tra.
         </p>

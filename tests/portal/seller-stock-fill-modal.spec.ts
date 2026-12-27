@@ -6,7 +6,7 @@ for (const [width, sensor, offline] of [
   [1440, true, false],
   [390, false, true],
 ] as const) {
-  test(`stock modal selects a product and preserves ${offline ? 'offline blocking' : sensor ? 'sensor' : 'legacy'} flow at ${width}px`, async ({
+  test(`stock modal selects a product and handles ${offline ? 'offline blocking' : sensor ? 'verified sensors' : 'first load'} at ${width}px`, async ({
     page,
   }, testInfo) => {
     test.setTimeout(90_000);
@@ -16,6 +16,7 @@ for (const [width, sensor, offline] of [
     const writes: { path: string; body: Record<string, unknown> }[] = [];
     const assignmentWrites: Record<string, unknown>[] = [];
     const cancellationWrites: Record<string, unknown>[] = [];
+    let maintenance: Record<string, unknown> | null = null;
     let inventoryTask: {
       id: unknown;
       action: string;
@@ -48,7 +49,7 @@ for (const [width, sensor, offline] of [
               kioskId: kiosk,
               slotCode: 'S01',
               zone: 'WALK_IN',
-              status: 'RENTED_EMPTY',
+              status: maintenance ? 'LOCKED' : 'RENTED_EMPTY',
               bouquetId: null,
               sensorEnabled: sensor,
               sensorReady: sensor,
@@ -77,7 +78,10 @@ for (const [width, sensor, offline] of [
             },
           ],
         });
-      if (path.endsWith('/active')) return route.fulfill({ status: 204 });
+      if (path.endsWith('/active'))
+        return maintenance ? route.fulfill({ json: maintenance }) : route.fulfill({ status: 204 });
+      if (maintenance && path.endsWith(`/maintenance-sessions/${maintenance.id}`))
+        return route.fulfill({ json: maintenance });
       if (path === '/api/sellers/fill-shop/staff')
         return route.fulfill({ json: [{ id: 'staff-1', name: 'Nhân viên A' }] });
       if (path.includes('/photos'))
@@ -104,18 +108,21 @@ for (const [width, sensor, offline] of [
       if (route.request().method() === 'POST') {
         const body = route.request().postDataJSON();
         writes.push({ path, body });
-        return route.fulfill({
-          json: sensor
-            ? {
-                id: body.sessionId,
-                stage: 'AwaitLoading',
-                action: 'LOAD',
-                slotId: slot,
-                kioskId: kiosk,
-                expiresAt: new Date(Date.now() + 600000).toISOString(),
-              }
-            : { id: 'stock-result' },
-        });
+        if (path === '/api/me/maintenance-open') {
+          maintenance = {
+            id: body.sessionId,
+            stage: 'AwaitLoading',
+            action: 'LOAD',
+            slotId: slot,
+            kioskId: kiosk,
+            substate: 'Initial',
+            currentCmdId: 'load-command',
+            availableActions: ['check', 'report-issue'],
+            expiresAt: new Date(Date.now() + 600000).toISOString(),
+          };
+          return route.fulfill({ json: maintenance });
+        }
+        return route.fulfill({ status: 404 });
       }
       return route.fulfill({ json: [] });
     });
@@ -123,7 +130,7 @@ for (const [width, sensor, offline] of [
     await page.getByRole('button', { name: 'Xem chi tiết ô S01', exact: true }).click();
     const modal = page.getByRole('dialog', { name: 'Nạp hoa vào ô S01', exact: true });
     const submit = modal.getByRole('button', {
-      name: sensor ? 'Mở ô và nạp hoa' : 'Nạp hoa',
+      name: 'Mở ô và nạp hoa',
       exact: true,
     });
     await expect(submit).toBeDisabled();
@@ -186,21 +193,18 @@ for (const [width, sensor, offline] of [
     );
     await submit.click();
     await expect.poll(() => writes.length).toBe(1);
-    if (sensor) {
-      expect(writes[0].path).toBe('/api/me/maintenance-open');
-      expect(writes[0].body).toMatchObject({
-        slotId: slot,
-        kioskId: kiosk,
-        productId: product,
-        action: 'LOAD',
-        operation: 'START',
-        expectedBouquetId: null,
-      });
-      expect(writes[0].body).not.toHaveProperty('reason');
-    } else
-      expect(writes[0]).toEqual({
-        path: '/api/me/flows/stock_bouquet',
-        body: { productId: product, slotId: slot },
-      });
+    expect(writes[0].path).toBe('/api/me/maintenance-open');
+    expect(writes[0].body).toMatchObject({
+      slotId: slot,
+      kioskId: kiosk,
+      productId: product,
+      action: 'LOAD',
+      operation: 'START',
+      expectedBouquetId: null,
+    });
+    expect(writes[0].body).not.toHaveProperty('reason');
+    await expect(
+      page.getByRole('dialog').getByRole('heading', { name: 'Tiến độ thực hiện' }),
+    ).toBeVisible();
   });
 }

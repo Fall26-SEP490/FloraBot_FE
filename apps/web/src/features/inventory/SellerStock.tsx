@@ -370,7 +370,9 @@ export default function SellerStock({ session }: { session: Session }) {
     refetchOnMount: 'always',
     refetchInterval: (query) =>
       query.state.data?.some(
-        (slot) => slot.inventoryTask || (slot.status === 'LOCKED' && slot.sensorEnabled),
+        (slot) =>
+          slot.inventoryTask ||
+          (slot.status === 'LOCKED' && (slot.sensorEnabled || slot.zone === 'WALK_IN')),
       )
         ? 4_000
         : 30_000,
@@ -379,7 +381,7 @@ export default function SellerStock({ session }: { session: Session }) {
   const legacySlots = allSlots.filter(
     (slot) =>
       slot.status === 'LOCKED' &&
-      slot.sensorEnabled &&
+      (slot.sensorEnabled || slot.zone === 'WALK_IN') &&
       (slot.doorState === undefined || slot.maintenanceStage === undefined),
   );
   const legacySessions = useQueries({
@@ -414,32 +416,20 @@ export default function SellerStock({ session }: { session: Session }) {
       if (!slot) throw new Error('Ô không còn trong danh sách. Tải lại dữ liệu ô.');
       if (slot.inventoryTask) throw new Error('Ô đã được giao cho nhân viên.');
       await checkSlot(selectedKioskId, values.slotId, 'WALK_IN');
-      if (slot.sensorEnabled) {
-        if (!slot.sensorReady)
-          throw new Error('Ô chưa được admin xác minh đủ cảm biến cửa và hoa.');
-        const maintenance = await startMaintenance({
-          kioskId: selectedKioskId,
-          slot,
-          action: 'LOAD',
-          productId: values.productId,
-        });
-        return { kind: 'maintenance' as const, sessionId: maintenance.id };
-      }
-      await request('/me/flows/stock_bouquet', {
+      return startMaintenance({
+        kioskId: selectedKioskId,
+        slot,
+        action: 'LOAD',
         productId: values.productId,
-        slotId: values.slotId,
-      } satisfies components['schemas']['StockBouquetRequest']);
-      return { kind: 'legacy' as const };
+      });
     },
     onSuccess: (result, values) => {
-      if (result.kind === 'maintenance') {
-        setLoadSession({
-          kioskId: selectedKioskId,
-          slotId: values.slotId,
-          sessionId: result.sessionId,
-        });
-        setDetailSlotId(values.slotId);
-      }
+      setLoadSession({
+        kioskId: selectedKioskId,
+        slotId: values.slotId,
+        sessionId: result.id,
+      });
+      setDetailSlotId(values.slotId);
       form.reset({ slotId: '', productId: values.productId });
     },
     onSettled: () =>
@@ -510,9 +500,6 @@ export default function SellerStock({ session }: { session: Session }) {
     products.isSuccess && !available.length && 'Chưa có mẫu hoa đang bán còn tồn tại shop.',
     available.length > 0 && !selectedProduct && 'Chọn mẫu hoa để tiếp tục.',
     selectedProduct && Number(selectedProduct.quantity) === 0 && 'Mẫu hoa đã hết tồn tại shop.',
-    selectedSlot?.sensorEnabled &&
-      !selectedSlot.sensorReady &&
-      'Ô chưa được xác minh đủ cảm biến cửa và hoa. Liên hệ đội vận hành.',
   ].filter((reason): reason is string => typeof reason === 'string');
   const blocked = stock.isPending || stockBlockReasons.length > 0;
 
@@ -826,11 +813,15 @@ export default function SellerStock({ session }: { session: Session }) {
                         <SlotStatus slot={detailSlot} progress={detailProgress} />
                         <span>{zoneLabels[slotZone(detailSlot)]}</span>
                       </div>
-                      {session.role === 'SELLER' && selectedKioskId && (
-                        <Button variant="outline" onClick={() => setSensorSettingsOpen(true)}>
-                          Cấu hình cảm biến
-                        </Button>
-                      )}
+                      {session.role === 'SELLER' &&
+                        selectedKioskId &&
+                        !(
+                          slotZone(detailSlot) === 'WALK_IN' && detailSlot.status === 'RENTED_EMPTY'
+                        ) && (
+                          <Button variant="outline" onClick={() => setSensorSettingsOpen(true)}>
+                            Cấu hình cảm biến
+                          </Button>
+                        )}
                       {detailSlot.status === 'HELD' && (
                         <p role="status">
                           Ô đang được giữ cho đơn hàng. Chờ đơn kết thúc trước khi thao tác.
@@ -1091,11 +1082,7 @@ export default function SellerStock({ session }: { session: Session }) {
                                         : undefined
                                     }
                                   >
-                                    {stock.isPending
-                                      ? 'Đang xử lý…'
-                                      : selectedSlot?.sensorEnabled
-                                        ? 'Mở ô và nạp hoa'
-                                        : 'Nạp hoa'}
+                                    {stock.isPending ? 'Đang xử lý…' : 'Mở ô và nạp hoa'}
                                   </Button>
                                 </div>
                               </>
@@ -1109,7 +1096,11 @@ export default function SellerStock({ session }: { session: Session }) {
                           </form>
                         )}
 
-                        {!detailSlot.inventoryTask && detailSlot.sensorEnabled ? (
+                        {!detailSlot.inventoryTask &&
+                        (detailSlot.sensorEnabled ||
+                          (detailSlot.zone === 'WALK_IN' && detailSlot.status === 'LOCKED') ||
+                          (loadSession?.kioskId === selectedKioskId &&
+                            loadSession.slotId === detailSlot.id)) ? (
                           <SlotMaintenance
                             key={`${selectedKioskId}:${detailSlot.id}`}
                             sellerId={sellerId}
