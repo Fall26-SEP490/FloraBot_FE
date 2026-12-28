@@ -178,6 +178,55 @@ test('Installation queue refreshes when the detail shows a newer handover status
   expect(writes).toEqual([]);
 });
 
+for (const [status, label, reasonLabel, width] of [
+  ['REJECTED', 'Đã từ chối', 'Lý do từ chối', 390],
+  ['REJECTED', 'Đã từ chối', 'Lý do từ chối', 1440],
+  ['CANCELLED', 'Đã hủy', 'Lý do hủy', 390],
+  ['CANCELLED', 'Đã hủy', 'Lý do hủy', 1440],
+] as const) {
+  test(`Closed rental request ${status} keeps the details compact at ${width}px`, async ({
+    page,
+  }) => {
+    await setup(page);
+    await page.setViewportSize({ width, height: 960 });
+    await page.route('**/api/operations/kiosk-applications?**', (route) =>
+      route.fulfill({
+        json: {
+          items: [],
+          page: 1,
+          hasMore: false,
+          rentalRequests: [
+            {
+              id: 'closed-request',
+              status,
+              createdAt: application.createdAt,
+              shopName: application.shopName,
+              phone: application.phone,
+              typeName: 'Tủ 6 ô',
+              address: '21 Nguyễn Huệ, TP. Hồ Chí Minh',
+              reason: 'Địa chỉ không phù hợp',
+            },
+          ],
+        },
+      }),
+    );
+    await page.goto('/operations/installations');
+    await page
+      .getByRole('row')
+      .filter({ hasText: application.shopName })
+      .getByRole('button', { name: 'Chi tiết', exact: true })
+      .click();
+    const dialog = page.getByRole('dialog', { name: 'Yêu cầu thuê kiosk', exact: true });
+    await expect(dialog.getByText(label, { exact: true })).toBeVisible();
+    await expect(dialog.getByText(reasonLabel, { exact: true })).toBeVisible();
+    const reason = dialog.getByText('Địa chỉ không phù hợp', { exact: true });
+    await expect(reason).toBeVisible();
+    const first = await dialog.getByText('Shop', { exact: true }).boundingBox();
+    const last = await reason.boundingBox();
+    expect(last!.y - first!.y).toBeLessThan(460);
+  });
+}
+
 test('Rental queue keeps the contact action inside its cell at supported widths', async ({
   page,
 }) => {

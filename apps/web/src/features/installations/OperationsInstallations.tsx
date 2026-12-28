@@ -128,8 +128,14 @@ export default function OperationsInstallations({ session }: OperationsInstallat
                 <dd>{selectedRequest.address}</dd>
               </div>
               {selectedRequest.reason && (
-                <div>
-                  <dt>Lý do</dt>
+                <div className="installation-request-reason">
+                  <dt>
+                    {selectedRequest.status === 'REJECTED'
+                      ? 'Lý do từ chối'
+                      : selectedRequest.status === 'CANCELLED'
+                        ? 'Lý do hủy'
+                        : 'Lý do'}
+                  </dt>
                   <dd>{selectedRequest.reason}</dd>
                 </div>
               )}

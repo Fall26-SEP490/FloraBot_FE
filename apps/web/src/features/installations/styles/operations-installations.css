@@ -659,6 +659,7 @@
 }
 .installation-request-summary {
   display: grid;
+  align-content: start;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
   gap: 16px;
   margin: 0;
@@ -670,6 +671,13 @@
 .installation-request-summary dd {
   margin: 4px 0 0;
   overflow-wrap: anywhere;
+}
+.installation-request-summary .installation-request-reason {
+  grid-column: 1 / -1;
+  padding: 12px 14px;
+  border: 1px solid #dbe5dc;
+  border-radius: 10px;
+  background: #f5f8f5;
 }
 @media (max-width: 640px) {
   .workspace-portal-root
