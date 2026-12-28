@@ -266,3 +266,37 @@
     }
   }
 }
+
+.inventory-page .inventory-table .inventory-action-group {
+  display: flex;
+  flex-wrap: nowrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 4px;
+}
+.inventory-page .inventory-table td.inventory-row-actions .inventory-action-group > button {
+  margin: 0;
+  width: auto;
+  flex: none;
+  white-space: nowrap;
+}
+.inventory-page .inventory-table .inventory-action-group > button.inventory-delete-button {
+  min-width: 34px;
+  color: #9b4238;
+  border-color: #e4c8c2;
+}
+.inventory-page
+  .inventory-table
+  .inventory-action-group
+  > button.inventory-delete-button:hover:not(:disabled) {
+  background: #fff1ed;
+  border-color: #b86d62;
+}
+@media (min-width: 701px) and (max-width: 1200px) {
+  .inventory-page .inventory-table :is(th, td):last-child {
+    padding-right: 8px;
+  }
+  .inventory-page .inventory-table th:last-child {
+    width: 158px;
+  }
+}

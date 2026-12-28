@@ -87,6 +87,7 @@ export {
   CheckCircle2,
   Crosshair,
   Archive,
+  Trash2,
   Wrench,
   UserRoundCog,
   Activity,
