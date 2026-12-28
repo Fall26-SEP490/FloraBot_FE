@@ -14,7 +14,16 @@ import { liveListOptions } from '@/shared/lib/live-list';
 import Select from '@/shared/components/Select';
 import { useCallback, useMemo, useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { Archive, ArrowUpRight, Boxes, Button, RotateCcw, Search, User } from '@florabot/ui';
+import {
+  Archive,
+  ArrowUpRight,
+  Boxes,
+  Button,
+  RotateCcw,
+  Search,
+  Trash2,
+  User,
+} from '@florabot/ui';
 import { queryClient, request, type Session } from '@/shared/lib/api';
 import { ConfirmDialog, Modal } from '../../../shared/components/Modal';
 import { rentalMoney } from '../../kiosk-pricing/kiosk-pricing';
@@ -84,6 +93,7 @@ export default function OperationsKioskInventory({ session }: { session: Session
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [stockId, setStockId] = useState<string | null>(null);
   const [editTarget, setEditTarget] = useState<ManagerKioskRentalInventory | null>(null);
+  const [hardDeleteId, setHardDeleteId] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<ManagerKioskRentalInventory | null>(null);
   const [inventoryNotice, setInventoryNotice] = useState('');
   const isManager = session.role === 'OPERATIONS_MANAGER';
@@ -113,7 +123,7 @@ export default function OperationsKioskInventory({ session }: { session: Session
   const [searchTerm, setSearchTerm] = useState('');
   const [page, setPage] = useState(1);
   const inventoryLive = liveListOptions(
-    !deleteTarget && !stockId && !editTarget && createTypeId === null,
+    !deleteTarget && !hardDeleteId && !stockId && !editTarget && createTypeId === null,
   );
   const kiosksQuery = useQuery({
     ...inventoryLive,
@@ -143,6 +153,7 @@ export default function OperationsKioskInventory({ session }: { session: Session
     [allKiosks],
   );
   const selectedKiosk = allKiosks.find((k) => k.id === selectedId);
+  const hardDeleteKiosk = allKiosks.find((k) => k.id === hardDeleteId);
   const stockKiosk = allKiosks.find((k) => k.id === stockId);
   const [groupKey, setGroupKey] = useState('');
   const changeScope = (next: typeof scope) => {
@@ -511,67 +522,95 @@ export default function OperationsKioskInventory({ session }: { session: Session
                         </span>
                       </td>
                       <td data-label="Thao tác" className="inventory-row-actions">
-                        <Button
-                          variant="outline"
-                          aria-label={`Xem tủ ${kiosk.code}`}
-                          onClick={() => setSelectedId(kiosk.id)}
-                        >
-                          Xem
-                        </Button>
-                        {kiosk.rentalTypeId &&
-                          ['STOCK', 'INSPECTION', 'REPAIR'].includes(kiosk.rentalStatus) && (
-                            <Button
-                              variant="outline"
-                              aria-label={`Đổi trạng thái tủ ${kiosk.code}`}
-                              aria-haspopup="dialog"
-                              title="Đổi trạng thái kho"
-                              onClick={() => setStockId(kiosk.id)}
-                            >
-                              Kho
-                            </Button>
+                        <div className="inventory-action-group">
+                          <Button
+                            variant="outline"
+                            aria-label={`Xem tủ ${kiosk.code}`}
+                            onClick={() => setSelectedId(kiosk.id)}
+                          >
+                            Xem
+                          </Button>
+                          {kiosk.rentalTypeId &&
+                            ['STOCK', 'INSPECTION', 'REPAIR'].includes(kiosk.rentalStatus) && (
+                              <Button
+                                variant="outline"
+                                aria-label={`Đổi trạng thái tủ ${kiosk.code}`}
+                                aria-haspopup="dialog"
+                                title="Đổi trạng thái kho"
+                                onClick={() => setStockId(kiosk.id)}
+                              >
+                                Kho
+                              </Button>
+                            )}
+                          {!kiosk.rentalTypeId && kiosk.rentalStatus !== 'ARCHIVED' && (
+                            <>
+                              <Button
+                                variant="outline"
+                                aria-label={`Sửa tủ ${kiosk.code}`}
+                                disabled={!kiosk.canEdit || !rentalQuery.isSuccess}
+                                title={
+                                  !kiosk.canEdit
+                                    ? 'Tủ phải trống, chưa được giữ chỗ hoặc gán cho shop.'
+                                    : undefined
+                                }
+                                onClick={() => {
+                                  setInventoryNotice('');
+                                  setEditTarget(kiosk);
+                                }}
+                              >
+                                Sửa
+                              </Button>
+                              <Button
+                                variant="outline"
+                                className="inventory-delete-button"
+                                aria-label={`Lưu trữ tủ ${kiosk.code}`}
+                                aria-describedby="inventory-delete-policy"
+                                disabled={
+                                  kiosk.status !== 'OFFLINE' ||
+                                  !rentalQuery.isSuccess ||
+                                  ['RENTED', 'RESERVED'].includes(kiosk.rentalStatus)
+                                }
+                                title={
+                                  kiosk.status !== 'OFFLINE'
+                                    ? 'Chỉ có thể lưu trữ tủ ngoại tuyến.'
+                                    : 'Lưu trữ tủ'
+                                }
+                                onClick={() => {
+                                  setInventoryNotice('');
+                                  setDeleteTarget(kiosk);
+                                }}
+                              >
+                                <Archive size={16} aria-hidden="true" />
+                              </Button>
+                            </>
                           )}
-                        {!kiosk.rentalTypeId && kiosk.rentalStatus !== 'ARCHIVED' && (
-                          <>
-                            <Button
-                              variant="outline"
-                              aria-label={`Sửa tủ ${kiosk.code}`}
-                              disabled={!kiosk.canEdit || !rentalQuery.isSuccess}
-                              title={
-                                !kiosk.canEdit
-                                  ? 'Tủ phải trống, chưa được giữ chỗ hoặc gán cho shop.'
-                                  : undefined
-                              }
-                              onClick={() => {
-                                setInventoryNotice('');
-                                setEditTarget(kiosk);
-                              }}
-                            >
-                              Sửa
-                            </Button>
-                            <Button
-                              variant="outline"
-                              className="inventory-delete-button"
-                              aria-label={`Lưu trữ tủ ${kiosk.code}`}
-                              aria-describedby="inventory-delete-policy"
-                              disabled={
-                                kiosk.status !== 'OFFLINE' ||
-                                !rentalQuery.isSuccess ||
-                                ['RENTED', 'RESERVED'].includes(kiosk.rentalStatus)
-                              }
-                              title={
-                                kiosk.status !== 'OFFLINE'
-                                  ? 'Chỉ có thể lưu trữ tủ ngoại tuyến.'
-                                  : 'Lưu trữ tủ'
-                              }
-                              onClick={() => {
-                                setInventoryNotice('');
-                                setDeleteTarget(kiosk);
-                              }}
-                            >
-                              <Archive size={16} aria-hidden="true" />
-                            </Button>
-                          </>
-                        )}
+                          {rentalQuery.isSuccess &&
+                            kiosk.managedByMe === true &&
+                            !kiosk.shopName &&
+                            ['OFFLINE', 'DISABLED'].includes(kiosk.status) &&
+                            [
+                              'UNRENTED',
+                              'STOCK',
+                              'INSPECTION',
+                              'REPAIR',
+                              'ARCHIVED',
+                              'RETIRED',
+                            ].includes(kiosk.rentalStatus) && (
+                              <Button
+                                variant="outline"
+                                className="inventory-delete-button"
+                                aria-label={`Xóa vĩnh viễn tủ ${kiosk.code}`}
+                                title="Xóa vĩnh viễn tủ"
+                                aria-haspopup="dialog"
+                                onClick={() => {
+                                  setInventoryNotice('');
+                                  setHardDeleteId(kiosk.id);
+                                }}
+                              >
+                                <Trash2 size={16} aria-hidden="true" />
+                              </Button>
+                            )}
+                        </div>
                       </td>
                     </tr>
                   ))}
@@ -701,24 +740,6 @@ export default function OperationsKioskInventory({ session }: { session: Session
                   )}
               </div>
             </dl>
-            {isManager &&
-              rentalQuery.isSuccess &&
-              selectedKiosk.rentalStatus === 'STOCK' &&
-              selectedKiosk.status === 'OFFLINE' &&
-              !selectedKiosk.shopName &&
-              selectedKiosk.canEdit &&
-              selectedKiosk.managedByMe === true && (
-                <RemoveStock
-                  key={selectedKiosk.id}
-                  id={selectedKiosk.id}
-                  code={selectedKiosk.code}
-                  onRemoved={async () => {
-                    setSelectedId(null);
-                    await removeFromInventory(selectedKiosk.id);
-                    setInventoryNotice('Đã xóa vĩnh viễn tủ ' + selectedKiosk.code);
-                  }}
-                />
-              )}
             {selectedKiosk.status !== 'DISABLED' && (
               <>
                 <FlowerPresencePanel kioskId={selectedKiosk.id} />
@@ -749,6 +770,19 @@ export default function OperationsKioskInventory({ session }: { session: Session
             )}
           </div>
         </Modal>
+      )}
+      {hardDeleteKiosk && (
+        <RemoveStock
+          key={hardDeleteKiosk.id}
+          id={hardDeleteKiosk.id}
+          code={hardDeleteKiosk.code}
+          onClose={() => setHardDeleteId(null)}
+          onRemoved={async () => {
+            setHardDeleteId(null);
+            await removeFromInventory(hardDeleteKiosk.id);
+            setInventoryNotice('Đã xóa vĩnh viễn tủ ' + hardDeleteKiosk.code);
+          }}
+        />
       )}
       {deleteTarget && (
         <DeleteKioskModal
