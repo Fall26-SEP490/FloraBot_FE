@@ -3,17 +3,11 @@
 import '../styles/operations-detail-polish.css';
 
 import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
 import { Button } from '@florabot/ui';
-import { queryClient, request, type Session } from '@/shared/lib/api';
+import type { Session } from '@/shared/lib/api';
 import DataTable from './DirectoryTable';
 import { Modal } from '../../../shared/components/Modal';
-import type { components } from '../../../../../../packages/contracts/src/generated/api';
-import type {
-  OperationsSellerSummary as Seller,
-  OperationsSellerDetail as Detail,
-  SellerAccountResponse as Owner,
-} from '../account-management.types';
+import type { OperationsSellerSummary as Seller } from '../account-management.types';
 import {
   DirectoryTools,
   DirectoryHeading,
@@ -22,210 +16,55 @@ import {
   PageControls,
   Status,
   dateText,
-  message,
   useDirectory,
 } from './management';
 
-import { shopPackageName } from '../shop-package';
-
 const shopStatuses = ['PENDING', 'APPROVED', 'ACTIVE', 'PAST_DUE', 'SUSPENDED', 'CLOSED'];
 
-function SellerDetail({ id, actorId, close }: { id: string; actorId: string; close: () => void }) {
-  const [reason, setReason] = useState('');
-  const [review, setReview] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-  const [notice, setNotice] = useState('');
-  const base = `/operations/sellers/${id}`;
-  const detail = useQuery({
-    queryKey: ['platform-seller', actorId, id, 'detail'],
-    queryFn: () => request<Detail>(base),
-    staleTime: 0,
-  });
-  const owners = useQuery({
-    queryKey: ['platform-seller', actorId, id, 'owners'],
-    queryFn: () => request<Owner[]>(`${base}/accounts`),
-  });
-  async function reload() {
-    await Promise.all([
-      queryClient.invalidateQueries({ queryKey: ['platform-seller', actorId, id] }),
-      queryClient.invalidateQueries({ queryKey: ['platform-directory'] }),
-    ]);
-  }
-  async function changeStatus() {
-    if (
-      !detail.data ||
-      busy ||
-      !review ||
-      reason.trim().length < 5 ||
-      !['ACTIVE', 'SUSPENDED'].includes(detail.data.status)
-    )
-      return;
-    setBusy(true);
-    setError('');
-    try {
-      await request(
-        `${base}/status`,
-        {
-          status: detail.data.status === 'ACTIVE' ? 'SUSPENDED' : 'ACTIVE',
-          reason: reason.trim(),
-        } satisfies components['schemas']['UpdateSellerStatusRequest'],
-        true,
-        'PATCH',
-      );
-      await reload();
-      setReason('');
-      setReview(false);
-      setNotice('Đã cập nhật trạng thái shop.');
-    } catch (cause) {
-      setError(message(cause));
-      setReview(false);
-      await reload();
-    } finally {
-      setBusy(false);
-    }
-  }
+function SellerDetail({ shop, close }: { shop: Seller; close: () => void }) {
+  const fields = [
+    ['Điện thoại', shop.phone],
+    ['Email liên hệ', shop.contactEmail],
+    ['Địa chỉ shop', shop.address],
+    ['Phong cách thương hiệu', shop.brandTone],
+    ['Ngày tạo', dateText(shop.createdAt)],
+    ['Cập nhật lần cuối', dateText(shop.updatedAt)],
+  ];
   return (
     <Modal
       open
       title="Chi tiết shop hoa"
       onClose={close}
-      closeDisabled={busy}
       size="md"
-      placement="right"
       className="operations-shop-dialog"
     >
       <div className="platform-management platform-shop-detail">
-        {notice && <p role="status">{notice}</p>}
-        <div className="platform-shop-layout">
-          <section className="platform-shop-main" aria-label="Thông tin shop">
-            <LoadState
-              pending={detail.isPending}
-              error={detail.error}
-              retry={() => void detail.refetch()}
-            >
-              {detail.data && (
-                <>
-                  <div className="platform-profile-hero">
-                    <DirectoryIdentity name={detail.data.shopName} secondary="" kind="shop" />
-                    <Status value={detail.data.status} />
-                  </div>
-                  <dl className="management-details">
-                    <div>
-                      <dt>Điện thoại</dt>
-                      <dd>{detail.data.phone}</dd>
-                    </div>
-                    <div>
-                      <dt>Địa chỉ shop</dt>
-                      <dd>{detail.data.address || 'Chưa cập nhật'}</dd>
-                    </div>
-                    <div>
-                      <dt>Email liên hệ</dt>
-                      <dd>{detail.data.contactEmail || 'Chưa cập nhật'}</dd>
-                    </div>
-                    <div>
-                      <dt>Gói thuê</dt>
-                      <dd>{shopPackageName(detail.data.packageName)}</dd>
-                    </div>
-                    <div>
-                      <dt>Hạn thuê</dt>
-                      <dd>
-                        {dateText(detail.data.packageExpiresAtTs ?? detail.data.packageExpiresAt)}
-                      </dd>
-                    </div>
-                  </dl>
-                  {['ACTIVE', 'SUSPENDED'].includes(detail.data.status) && (
-                    <details className="operations-shop-status">
-                      <summary>
-                        {detail.data.status === 'ACTIVE' ? 'Tạm ngừng shop' : 'Khôi phục hoạt động'}
-                      </summary>
-                      <section aria-label="Khóa hoặc mở shop">
-                        <label htmlFor="shop-status-reason">Lý do</label>
-                        <textarea
-                          id="shop-status-reason"
-                          placeholder="Nhập lý do (tối thiểu 5 ký tự)"
-                          value={reason}
-                          minLength={5}
-                          maxLength={1000}
-                          disabled={busy || review}
-                          onChange={(event) => setReason(event.target.value)}
-                        />
-                        {review ? (
-                          <div className="platform-card">
-                            <p>
-                              Xác nhận {detail.data.status === 'ACTIVE' ? 'tạm ngừng' : 'khôi phục'}{' '}
-                              shop {detail.data.shopName} với lý do: {reason.trim()}
-                            </p>
-                            <div className="platform-actions">
-                              <Button disabled={busy} onClick={() => void changeStatus()}>
-                                {busy ? 'Đang cập nhật…' : 'Xác nhận thay đổi shop'}
-                              </Button>
-                              <Button
-                                variant="outline"
-                                disabled={busy}
-                                onClick={() => setReview(false)}
-                              >
-                                Quay lại
-                              </Button>
-                            </div>
-                          </div>
-                        ) : (
-                          <Button
-                            disabled={busy || reason.trim().length < 5}
-                            onClick={() => {
-                              setReview(true);
-                              setError('');
-                            }}
-                          >
-                            Tiếp tục
-                          </Button>
-                        )}
-                        {error && (
-                          <p role="alert" className="error">
-                            {error}
-                          </p>
-                        )}
-                      </section>
-                    </details>
-                  )}
-                </>
-              )}
-            </LoadState>
-          </section>
-          <div className="platform-shop-side">
-            <details className="operations-shop-disclosure">
-              <summary>Chủ shop</summary>
-              <section aria-labelledby="seller-owner-title">
-                <h3 id="seller-owner-title" className="sr-only">
-                  Tài khoản chủ shop
-                </h3>
-                <LoadState
-                  pending={owners.isPending}
-                  error={owners.error}
-                  retry={() => void owners.refetch()}
-                >
-                  {!owners.data?.length && <p>Chưa có tài khoản chủ shop.</p>}
-                  {owners.data?.map((item) => (
-                    <div key={item.id} className="platform-card">
-                      <DirectoryIdentity name={item.fullName} secondary={item.email} />
-                      <Status value={item.status} />
-                      {item.phone && <p>{item.phone}</p>}
-                      {item.address && <p>{item.address}</p>}
-                    </div>
-                  ))}
-                </LoadState>
-              </section>
-            </details>
-          </div>
+        <div className="platform-profile-hero">
+          <DirectoryIdentity name={shop.shopName} secondary="" kind="shop" />
+          <Status value={shop.status} />
         </div>
+        <dl className="management-details">
+          {fields.map(([label, value]) => (
+            <div key={label}>
+              <dt>{label}</dt>
+              <dd>{value?.trim() || 'Chưa cập nhật'}</dd>
+            </div>
+          ))}
+        </dl>
       </div>
     </Modal>
   );
 }
 
 export default function OperationsSellers({ session }: { session: Session }) {
-  const [selected, setSelected] = useState<string | null>(null);
-  const d = useDirectory<Seller>(session, '/operations/sellers', 'OPERATIONS_MANAGER', !selected);
+  const [selected, setSelected] = useState<Seller | null>(null);
+  const d = useDirectory<Seller>(
+    session,
+    '/operations/sellers',
+    'OPERATIONS_MANAGER',
+    !selected,
+    25,
+  );
   if (session.role !== 'OPERATIONS_MANAGER')
     return <p role="alert">Khu vực này dành cho Quản lý vận hành.</p>;
   return (
@@ -233,11 +72,7 @@ export default function OperationsSellers({ session }: { session: Session }) {
       className="platform-management operations-directory-page operations-shops-page"
       aria-labelledby="operations-sellers-title"
     >
-      <DirectoryHeading
-        id="operations-sellers-title"
-        title="Danh sách shop hoa"
-        count={d.query.data?.items.length}
-      />
+      <DirectoryHeading id="operations-sellers-title" title="Danh sách shop hoa" />
       <DirectoryTools
         directory={d}
         statuses={shopStatuses}
@@ -263,15 +98,15 @@ export default function OperationsSellers({ session }: { session: Session }) {
             },
             { key: 'status', header: 'Trạng thái', render: (row) => <Status value={row.status} /> },
             {
-              key: 'package',
-              header: 'Gói thuê',
-              render: (row) => shopPackageName(row.packageName),
+              key: 'address',
+              header: 'Địa chỉ',
+              render: (row) => row.address?.trim() || 'Chưa cập nhật',
             },
             {
               key: 'actions',
               header: 'Thao tác',
               render: (row) => (
-                <Button variant="outline" onClick={() => setSelected(row.id)}>
+                <Button variant="outline" onClick={() => setSelected(row)}>
                   Xem<span className="sr-only"> {row.shopName}</span>
                 </Button>
               ),
@@ -280,21 +115,14 @@ export default function OperationsSellers({ session }: { session: Session }) {
         />
         {(d.page > 1 || d.query.data?.hasMore) && (
           <PageControls
-            page={d.page}
+            page={d.query.data?.page ?? d.page}
             hasMore={d.query.data?.hasMore ?? false}
             busy={d.query.isFetching}
             onPage={d.setPage}
           />
         )}
       </LoadState>
-      {selected && (
-        <SellerDetail
-          key={selected}
-          id={selected}
-          actorId={session.id}
-          close={() => setSelected(null)}
-        />
-      )}
+      {selected && <SellerDetail shop={selected} close={() => setSelected(null)} />}
     </section>
   );
 }

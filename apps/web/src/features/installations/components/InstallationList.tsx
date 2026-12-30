@@ -12,7 +12,7 @@ import type {
 import { managerApplicationAction } from '../operations-presentation';
 import WorkspaceTable from '../../portal/components/WorkspaceTable';
 import { KIOSK_STATUS_LABELS, WAITING_RENTAL_REQUEST_LABEL } from '../installations.constants';
-import { shopPackageName } from '../../account-management/shop-package';
+import { rentalMoney } from '../../kiosk-pricing/kiosk-pricing';
 
 interface InstallationListItemProps {
   item: KioskApplicationResponse;
@@ -39,9 +39,9 @@ function InstallationListItem({
           <span className="table-secondary">{item.assignedTechnicianName}</span>
         )}
       </td>
-      <td data-label="Gói thuê">
-        <span className="table-truncate" title={shopPackageName(item.packageName)}>
-          {shopPackageName(item.packageName)}
+      <td data-label="Thông tin thuê">
+        <span className="table-truncate">
+          {item.annualFee == null ? 'Chưa có giá thuê' : rentalMoney(item.annualFee) + ' / năm'}
         </span>
         <span className="table-secondary">
           {isManager && item.pricingMode !== 'KIOSK_FIXED' && item.pricingMode !== 'SLOT_PRICING'
@@ -189,7 +189,7 @@ export function InstallationList({
                 <tr>
                   <th scope="col">Shop</th>
                   <th scope="col">Kiosk / Kỹ thuật viên</th>
-                  <th scope="col">Gói thuê</th>
+                  <th scope="col">Thông tin thuê</th>
                   <th scope="col">Ngày tạo</th>
                   <th scope="col">Trạng thái</th>
                   <th scope="col">Thao tác</th>
@@ -273,7 +273,7 @@ function RentalRequestRow({
       <td data-label="Kiosk / Kỹ thuật viên">
         <span className="table-secondary">Chưa cấp tủ</span>
       </td>
-      <td data-label="Gói thuê">{item.typeName}</td>
+      <td data-label="Thông tin thuê">{item.typeName}</td>
       <td data-label="Ngày tiếp nhận">
         <time dateTime={item.createdAt}>
           {new Date(item.createdAt).toLocaleDateString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })}

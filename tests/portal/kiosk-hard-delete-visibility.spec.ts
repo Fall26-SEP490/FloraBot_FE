@@ -68,9 +68,12 @@ for (const scenario of [
     await expect(page.getByRole('button', { name: 'Xem tủ FB-TEST', exact: true })).toBeVisible();
     const remove = page.getByRole('button', { name: 'Xóa vĩnh viễn tủ FB-TEST', exact: true });
     if (!scenario.visible) {
+      await expect(page.getByRole('button', { name: 'Có thể xóa (0)' })).toBeDisabled();
       await expect(remove).toHaveCount(0);
       return;
     }
+    await page.getByRole('button', { name: 'Có thể xóa (1)' }).click();
+    await expect(page.getByRole('button', { name: 'Bỏ lọc tủ có thể xóa' })).toBeVisible();
     await remove.click();
     const detail = page.getByRole('dialog', { name: 'Xóa vĩnh viễn tủ?' });
     const submit = detail.getByRole('button', { name: 'Xóa vĩnh viễn', exact: true });

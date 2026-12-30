@@ -63,6 +63,17 @@ const deviceStatusLabels: Record<string, string> = {
 
 type InventoryItem = ReturnType<typeof rentalInventory>[number];
 
+function canRemoveStock(kiosk: InventoryItem) {
+  return (
+    kiosk.managedByMe === true &&
+    !kiosk.shopName &&
+    ['OFFLINE', 'DISABLED'].includes(kiosk.status) &&
+    ['UNRENTED', 'STOCK', 'INSPECTION', 'REPAIR', 'ARCHIVED', 'RETIRED'].includes(
+      kiosk.rentalStatus,
+    )
+  );
+}
+
 function annualFeeLabel(kiosk: InventoryItem) {
   const fee = kiosk.rentalTypeId ? kiosk.typeAnnualFee : kiosk.annualRentalPrice;
   return fee == null ? 'Chưa có giá' : rentalMoney(fee) + ' / năm';
@@ -184,9 +195,11 @@ export default function OperationsKioskInventory({ session }: { session: Session
     other: pool.filter((k) => inventorySection(k) === 'other'),
     new: pool.filter((k) => createdIds.includes(k.id)),
   };
-  const matches = sections[scope].filter(
-    (k) => rentalFilter === 'ALL' || k.rentalStatus === rentalFilter,
-  );
+  const removable = rentalQuery.isSuccess ? pool.filter(canRemoveStock) : [];
+  const matches =
+    rentalFilter === 'REMOVABLE'
+      ? removable
+      : sections[scope].filter((k) => rentalFilter === 'ALL' || k.rentalStatus === rentalFilter);
   const groups = groupInventory(matches);
   const selectedGroup = groups.get(groupKey);
   const filteredKiosks = groupKey ? (selectedGroup?.items ?? []) : matches;
@@ -296,6 +309,7 @@ export default function OperationsKioskInventory({ session }: { session: Session
                 }}
               >
                 <option value="ALL">Tất cả tình trạng</option>
+                <option value="REMOVABLE">Có thể xóa ({removable.length})</option>
                 {Object.entries(rentalStatusLabels).map(([status, label]) => (
                   <option key={status} value={status}>
                     {label}
@@ -414,11 +428,33 @@ export default function OperationsKioskInventory({ session }: { session: Session
           </section>
         ) : (
           <>
-            <p className="inventory-result-count" role="status">
-              {hasMultiplePages
-                ? `Hiển thị ${start + 1}–${end} / ${filteredKiosks.length} tủ`
-                : `Hiển thị ${filteredKiosks.length} / ${allKiosks.length} tủ`}
-            </p>
+            <div className="inventory-result-count inventory-summary">
+              <span role="status">
+                {hasMultiplePages
+                  ? `Hiển thị ${start + 1}–${end} / ${filteredKiosks.length} tủ`
+                  : `Hiển thị ${filteredKiosks.length} / ${allKiosks.length} tủ`}
+              </span>
+              {scope === 'all' && rentalQuery.isSuccess && (
+                <button
+                  type="button"
+                  aria-pressed={rentalFilter === 'REMOVABLE'}
+                  disabled={!removable.length}
+                  onClick={() => {
+                    setRentalFilter(rentalFilter === 'REMOVABLE' ? 'ALL' : 'REMOVABLE');
+                    setPage(1);
+                  }}
+                >
+                  {rentalFilter === 'REMOVABLE'
+                    ? 'Bỏ lọc tủ có thể xóa'
+                    : `Có thể xóa (${removable.length})`}
+                </button>
+              )}
+              {scope === 'all' && rentalQuery.isSuccess && !removable.length && (
+                <span>
+                  Chỉ quản lý phụ trách mới được xóa tủ trống đã ngoại tuyến hoặc ngừng sử dụng.
+                </span>
+              )}
+            </div>
             <WorkspaceTable label="Danh sách tủ">
               <table className="available-kiosk-table inventory-table" aria-label="Danh sách tủ">
                 <thead>
@@ -584,32 +620,21 @@ export default function OperationsKioskInventory({ session }: { session: Session
                               </Button>
                             </>
                           )}
-                          {rentalQuery.isSuccess &&
-                            kiosk.managedByMe === true &&
-                            !kiosk.shopName &&
-                            ['OFFLINE', 'DISABLED'].includes(kiosk.status) &&
-                            [
-                              'UNRENTED',
-                              'STOCK',
-                              'INSPECTION',
-                              'REPAIR',
-                              'ARCHIVED',
-                              'RETIRED',
-                            ].includes(kiosk.rentalStatus) && (
-                              <Button
-                                variant="outline"
-                                className="inventory-delete-button"
-                                aria-label={`Xóa vĩnh viễn tủ ${kiosk.code}`}
-                                title="Xóa vĩnh viễn tủ"
-                                aria-haspopup="dialog"
-                                onClick={() => {
-                                  setInventoryNotice('');
-                                  setHardDeleteId(kiosk.id);
-                                }}
-                              >
-                                <Trash2 size={16} aria-hidden="true" />
-                              </Button>
-                            )}
+                          {rentalQuery.isSuccess && canRemoveStock(kiosk) && (
+                            <Button
+                              variant="outline"
+                              className="inventory-delete-button"
+                              aria-label={`Xóa vĩnh viễn tủ ${kiosk.code}`}
+                              title="Xóa vĩnh viễn tủ"
+                              aria-haspopup="dialog"
+                              onClick={() => {
+                                setInventoryNotice('');
+                                setHardDeleteId(kiosk.id);
+                              }}
+                            >
+                              <Trash2 size={16} aria-hidden="true" />
+                            </Button>
+                          )}
                         </div>
                       </td>
                     </tr>

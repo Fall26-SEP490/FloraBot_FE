@@ -4,12 +4,12 @@ import { rentalMoney } from './kiosk-pricing';
 export function rentalAllocation(
   app: Pick<
     KioskApplicationResponse,
-    'walkInSlots' | 'preorderSlots' | 'totalSlots' | 'pricingMode' | 'packageName'
+    'walkInSlots' | 'preorderSlots' | 'totalSlots' | 'pricingMode'
   >,
 ) {
   return ['SLOT_PRICING', 'KIOSK_FIXED'].includes(String(app.pricingMode))
     ? `${app.totalSlots} ô tủ (${app.walkInSlots ?? 0} bán sẵn · ${app.preorderSlots ?? 0} đặt trước)`
-    : `${app.packageName} · ${app.totalSlots} ô`;
+    : `${app.totalSlots} ô tủ`;
 }
 
 type ApplicationWithUniformPrice = KioskApplicationResponse & {
@@ -47,18 +47,14 @@ export function ApplicationRentalSummary({
   const isInactiveLease = isRefundState || app.status === 'CANCELLED' || app.status === 'REJECTED';
 
   return (
-    <div className="ue-receipt-summary" aria-label="Tóm tắt gói thuê">
-      <h3 className="ue-receipt-heading">Tóm tắt gói thuê</h3>
+    <div className="ue-receipt-summary" aria-label="Tóm tắt thuê tủ">
+      <h3 className="ue-receipt-heading">Tóm tắt thuê tủ</h3>
 
       <dl className="ue-receipt-rows">
         <div className="ue-receipt-row">
           <dt>Quy mô tủ</dt>
           <dd className="ue-receipt-stack kiosk-summary-tabular">
-            <span className="ue-receipt-primary">
-              {isSlotBreakdown
-                ? `${app.totalSlots} ô tủ`
-                : `${app.packageName} · ${app.totalSlots} ô`}
-            </span>
+            <span className="ue-receipt-primary">{app.totalSlots} ô tủ</span>
             {isSlotBreakdown && (
               <span className="ue-receipt-sub">
                 {app.walkInSlots ?? 0} bán sẵn, {app.preorderSlots ?? 0} đặt trước
