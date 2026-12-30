@@ -27,19 +27,13 @@ async function setup(page: Page, role = 'OPERATIONS_MANAGER') {
     phone: '0901234567',
     address: '12 Nguyễn Huệ',
     status: 'ACTIVE',
-    packageName: 'Pro',
-    packageId: 'package',
-    packageExpiresAt: '2027-01-01',
-    packageExpiresAtTs: null,
     contactEmail: 'shop@example.test',
     brandTone: null,
     createdAt: '2026-10-20T00:00:00Z',
     updatedAt: '2026-10-20T00:00:00Z',
   };
   const state = {
-    failHistory: false,
     failCustomer: false,
-    conflict: false,
     failTechDetail: false,
     evidenceError: false,
     profileReads: 0,
@@ -111,45 +105,15 @@ async function setup(page: Page, role = 'OPERATIONS_MANAGER') {
       if (method === 'PUT' || method === 'PATCH') Object.assign(customer, body);
       return route.fulfill({ json: customer });
     }
-    if (path === '/api/operations/sellers')
-      return route.fulfill({ json: { items: [shop], page: 1, hasMore: false } });
-    if (path === '/api/operations/sellers/shop') {
-      if (method === 'PUT') Object.assign(shop, body);
-      return route.fulfill({ json: shop });
-    }
-    if (path === '/api/operations/sellers/shop/accounts') return route.fulfill({ json: [owner] });
-    if (path === '/api/operations/sellers/shop/accounts/owner') {
-      Object.assign(owner, body);
-      return route.fulfill({ json: owner });
-    }
-    if (path === '/api/operations/sellers/shop/status-history')
-      return state.failHistory
-        ? route.fulfill({ status: 500, json: { detail: 'Lỗi lịch sử shop' } })
-        : route.fulfill({
-            json: {
-              items: [
-                {
-                  id: 'history',
-                  actorId: 'manager',
-                  fromStatus: 'ACTIVE',
-                  toStatus: 'SUSPENDED',
-                  reason: 'Lý do kiểm tra',
-                  action: 'SELLER_STATUS_SUSPENDED',
-                  createdAt: '2026-10-26T00:00:00Z',
-                },
-              ],
-              page: 1,
-              hasMore: false,
-            },
-          });
-    if (path === '/api/operations/sellers/shop/status') {
-      if (state.conflict)
-        return route.fulfill({
-          status: 409,
-          json: { detail: 'Gói thuê hiện tại không còn hợp lệ' },
-        });
-      shop.status = String(body.status);
-      return route.fulfill({ json: shop });
+    if (path === '/api/operations/sellers') {
+      const current = Number(url.searchParams.get('page'));
+      return route.fulfill({
+        json: {
+          items: [{ ...shop, shopName: current === 1 ? shop.shopName : 'Hoa trang hai' }],
+          page: current,
+          hasMore: current === 1,
+        },
+      });
     }
     if (path === '/api/admin/accounts')
       return route.fulfill({
@@ -318,63 +282,36 @@ test('Customer server paging, filters, create, profile and status', async ({ pag
   await expect(page.getByRole('dialog')).toHaveCount(0);
 });
 
-test('Seller shop, owner, status review and history use scoped APIs', async ({ page }) => {
+test('Manager shop directory is read only and uses the selected row', async ({ page }) => {
   const { writes, calls } = await setup(page);
   await page.goto('/operations/sellers');
-  await page.getByRole('button', { name: /^Xem / }).click();
+  await page.getByRole('button', { name: 'Xem Hoa Bình An' }).click();
   const dialog = page.getByRole('dialog');
-  await dialog.getByRole('button', { name: 'Sửa thông tin shop' }).click();
-  await dialog.getByLabel('Tên shop', { exact: true }).fill('Shop được sửa');
-  await dialog.getByRole('button', { name: 'Lưu thay đổi' }).click();
-  await expect(dialog.getByRole('status')).toContainText('Đã lưu thông tin shop');
-  await dialog
-    .locator('summary')
-    .filter({ hasText: /^Chủ shop$/ })
-    .click();
-  await dialog.getByRole('button', { name: /^Sửa chủ shop/ }).click();
-  await dialog.getByLabel('Họ và tên', { exact: true }).fill('Chủ shop mới');
-  await dialog.getByRole('button', { name: 'Lưu thay đổi' }).click();
-  await expect(dialog.getByRole('status')).toContainText('Đã lưu thông tin chủ shop');
-  await dialog
-    .locator('summary')
-    .filter({ hasText: /^Tạm ngừng shop$/ })
-    .click();
-  await dialog.getByLabel('Lý do', { exact: true }).fill('Đã xác minh vi phạm đóng gói');
-  await dialog.getByRole('button', { name: 'Tiếp tục' }).click();
-  expect(writes.filter((write) => write.method === 'PATCH')).toHaveLength(0);
-  await dialog.getByRole('button', { name: 'Xác nhận thay đổi shop' }).click();
-  await expect(dialog.getByRole('status')).toContainText('Đã cập nhật trạng thái');
-  expect(writes.map((write) => write.path)).toContain(
-    '/api/operations/sellers/shop/accounts/owner',
-  );
-  expect(calls.some((call) => call.includes('/status-history?'))).toBe(true);
-  expect(calls.some((call) => call.includes('/bank'))).toBe(false);
+  await expect(dialog).toContainText('shop@example.test');
+  await expect(dialog).toContainText('12 Nguyễn Huệ');
+  await expect(dialog).toContainText('Chưa cập nhật');
+  await expect(page.locator('body')).not.toContainText(/Gói thuê|Chưa có gói|Hạn thuê/);
+  await expect(dialog).not.toContainText(/Tạm ngừng shop|Khôi phục hoạt động/);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(dialog).toBeVisible();
+  expect(await dialog.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+  await expect(dialog.locator('input, textarea, form')).toHaveCount(0);
+  expect(calls.some((call) => call.includes('/operations/sellers/shop'))).toBe(false);
+  expect(writes).toHaveLength(0);
 });
 
-test('Seller history failure is retryable and restore conflict stays visible', async ({ page }) => {
-  const { state, shop } = await setup(page);
-  state.failHistory = true;
-  state.conflict = true;
-  shop.status = 'SUSPENDED';
+test('Manager shop directory follows hasMore and resets search to the first page', async ({
+  page,
+}) => {
+  const { calls } = await setup(page);
   await page.goto('/operations/sellers');
-  await page.getByRole('button', { name: /^Xem / }).click();
-  const dialog = page.getByRole('dialog');
-  await dialog
-    .locator('summary')
-    .filter({ hasText: /^Lịch sử trạng thái$/ })
-    .click();
-  await expect(dialog.getByRole('alert')).toContainText('Lỗi lịch sử');
-  state.failHistory = false;
-  await dialog.getByRole('button', { name: 'Thử lại' }).click();
-  await expect(dialog.getByText('Lý do kiểm tra', { exact: true })).toBeVisible();
-  await dialog
-    .locator('summary')
-    .filter({ hasText: /^Khôi phục hoạt động$/ })
-    .click();
-  await dialog.getByLabel('Lý do', { exact: true }).fill('Đã khắc phục vấn đề');
-  await dialog.getByRole('button', { name: 'Tiếp tục' }).click();
-  await dialog.getByRole('button', { name: 'Xác nhận thay đổi shop' }).click();
-  await expect(dialog.getByRole('alert')).toContainText('Gói thuê hiện tại không còn hợp lệ');
+  await page.getByRole('button', { name: 'Trang sau' }).click();
+  await expect(page.getByRole('button', { name: 'Xem Hoa trang hai', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Trang sau' })).toBeDisabled();
+  await page.getByPlaceholder('Tên shop hoặc số điện thoại').fill('090');
+  await page.getByRole('button', { name: 'Tìm kiếm', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Xem Hoa Bình An', exact: true })).toBeVisible();
+  expect(calls).toContain('GET /api/operations/sellers?page=1&pageSize=25&search=090');
 });
 
 test('Admin directory filters and sensitive profile is fetched again after close', async ({

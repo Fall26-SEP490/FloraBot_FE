@@ -15,7 +15,7 @@ export const statusLabels: Record<string, string> = {
   DISABLED: 'Vô hiệu hóa',
   PENDING: 'Chờ duyệt',
   APPROVED: 'Đã duyệt',
-  PAST_DUE: 'Gói hết hạn',
+  PAST_DUE: 'Quá hạn',
   SUSPENDED: 'Tạm ngừng shop',
   CLOSED: 'Đã đóng shop',
 };

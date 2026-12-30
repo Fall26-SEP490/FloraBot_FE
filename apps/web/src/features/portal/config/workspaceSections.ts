@@ -91,7 +91,7 @@ export const workspaceSections = {
     ['refunds', 'Hoàn tiền đơn hàng', 'Duyệt khoản hoàn và xác nhận chứng từ chuyển khoản.'],
     ['kiosk-refunds', 'Hoàn phí thuê kiosk', 'Xử lý hoàn phí thuê tủ và chứng từ chi trả.'],
     ['kiosks', 'Danh sách tủ', 'Tra cứu tình trạng cho thuê và kết nối của từng kiosk.'],
-    ['sellers', 'Quản lý shop hoa', 'Thông tin shop, tài khoản chủ shop và lịch sử trạng thái.'],
+    ['sellers', 'Quản lý shop hoa', 'Tra cứu thông tin liên hệ và trạng thái của shop.'],
     [
       'customers',
       'Khách hàng',

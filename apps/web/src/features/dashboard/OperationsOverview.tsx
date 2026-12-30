@@ -25,7 +25,6 @@ import type {
   KioskApplicationPage,
 } from '../installations/installations.types';
 import { KIOSK_STATUS_LABELS } from '../installations/installations.constants';
-import { shopPackageName } from '../account-management/shop-package';
 import { managerApplicationAction } from '../installations/operations-presentation';
 import { rentalBoardQuery } from '../kiosk-rentals/rental-board.api';
 import type { AdminRefundPage, AdminKioskRefundSummary } from '../finance/finance.types';
@@ -309,10 +308,7 @@ export default function OperationsOverview({ session }: { session: Session }) {
                         </span>
                         <span>
                           <strong>{item.shopName}</strong>
-                          <small>
-                            {shopPackageName(item.packageName)} · Tiếp nhận{' '}
-                            {dateLabel(item.createdAt) ?? 'chưa rõ ngày'}
-                          </small>
+                          <small>Tiếp nhận {dateLabel(item.createdAt) ?? 'chưa rõ ngày'}</small>
                         </span>
                       </span>
                       <span className="kiosk-status-pill" data-status={item.status}>

@@ -182,6 +182,31 @@
     font-size: 13px;
     color: var(--manager-muted);
   }
+  & .inventory-page .inventory-summary {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 16px;
+    align-items: center;
+    & button {
+      padding: 5px 12px;
+      border-radius: 6px;
+      border: 1px solid #c5dccc;
+      background: #f4faf6;
+      color: #17553d;
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    & button:disabled {
+      color: var(--manager-muted);
+      cursor: default;
+    }
+    & button:enabled:hover,
+    & button[aria-pressed='true'] {
+      background: #17553d;
+      color: white;
+    }
+  }
   & .inventory-page .inventory-table {
     & .inventory-owner {
       display: inline-flex;
@@ -270,6 +295,29 @@
       }
       & td.inventory-row-actions button + button {
         margin-left: 5px;
+      }
+    }
+  }
+  @media (min-width: 1201px) {
+    & .inventory-page .inventory-table {
+      & th:first-child {
+        width: 23%;
+      }
+      & th:nth-child(2) {
+        width: 8%;
+      }
+      & th:nth-child(3) {
+        width: max(148px, 13%);
+      }
+      & :is(th, td):nth-child(5) {
+        width: 12%;
+        text-align: left;
+      }
+      & th:nth-child(6) {
+        width: max(138px, 13%);
+      }
+      & th:last-child {
+        width: max(210px, 14%);
       }
     }
   }

@@ -99,19 +99,20 @@ export function useDirectory<T>(
   endpoint: string,
   allowedRole: string,
   autoRefresh = true,
+  pageSize = 12,
 ) {
   const [draft, setDraft] = useState('');
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('');
   const [role, setRole] = useState('');
   const [page, setPage] = useState(1);
-  const params = new URLSearchParams({ page: String(page), pageSize: '12' });
+  const params = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
   if (search) params.set('search', search);
   if (status) params.set('status', status);
   if (role) params.set('role', role);
   const query = useQuery({
     ...liveListOptions(autoRefresh),
-    queryKey: ['platform-directory', session.id, endpoint, search, status, role, page],
+    queryKey: ['platform-directory', session.id, endpoint, search, status, role, page, pageSize],
     queryFn: () => request<{ items: T[]; page: number; hasMore: boolean }>(`${endpoint}?${params}`),
     enabled: session.role === allowedRole,
   });

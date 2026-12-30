@@ -253,7 +253,7 @@ export function InstallationDetails({
               <h3 className="installation-section-title">Thông tin thuê tủ</h3>
               <dl className="detail-info-grid admin-rental-info">
                 <div>
-                  <dt className="sr-only">Gói thuê và thanh toán</dt>
+                  <dt className="sr-only">Thông tin thuê và thanh toán</dt>
                   <dd>
                     <ApplicationRentalSummary application={appDetail} />
                   </dd>
