@@ -15,9 +15,26 @@ it.each([
   );
   await expect(checkSlot('k', 's', 'PREORDER')).rejects.toMatchObject({ status: 409 });
 });
-it('allows an available walk-in slot', async () => {
-  vi.stubGlobal('fetch', async () => Response.json([{ ...slot, zone: 'WALK_IN' }]));
+it.each([true, false])('allows first WALK_IN load with sensorEnabled=%s', async (sensorEnabled) => {
+  vi.stubGlobal('fetch', async () =>
+    Response.json([{ ...slot, zone: 'WALK_IN', sensorEnabled, sensorReady: false }]),
+  );
   await expect(checkSlot('k', 's', 'WALK_IN')).resolves.toBeUndefined();
+});
+it('requires ready sensors when changing an existing bouquet', async () => {
+  vi.stubGlobal('fetch', async () =>
+    Response.json([
+      {
+        ...slot,
+        zone: 'WALK_IN',
+        status: 'STOCKED',
+        bouquetId: 'b',
+        sensorEnabled: true,
+        sensorReady: false,
+      },
+    ]),
+  );
+  await expect(checkSlot('k', 's', 'WALK_IN', 'b')).rejects.toMatchObject({ status: 409 });
 });
 it('follows admin shop pagination headers with the same filter', async () => {
   const fetchPage = vi.fn(async (path: string) => {

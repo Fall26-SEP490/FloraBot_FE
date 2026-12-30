@@ -67,6 +67,19 @@ const stageLabels: Record<string, string> = {
   Recovered: 'Đã kết thúc sau kiểm tra',
 };
 
+const inspectionReasons: Record<string, string> = {
+  DoorOpenedNotRecorded: 'Tủ chưa ghi nhận cửa mở.',
+  DoorNotClosed: 'Tủ chưa ghi nhận cửa đóng.',
+  SlotExpectedFlowerButEmpty: 'Cảm biến chưa phát hiện hoa trong ô.',
+  SlotExpectedEmptyButDetected: 'Cảm biến vẫn phát hiện hoa trong ô.',
+  SensorReadingUnsettledOrDoorOpen: 'Cửa còn mở hoặc tín hiệu cảm biến chưa ổn định.',
+  TelemetryReceivedStale: 'Dữ liệu cảm biến đã cũ.',
+  TelemetryObservedStale: 'Dữ liệu cảm biến đã cũ.',
+  KioskOffline: 'Tủ đang ngoại tuyến.',
+  SensorCapabilityRevoked: 'Cấu hình cảm biến của ô đã thay đổi. Liên hệ đội vận hành.',
+  ActorOrSellerRevoked: 'Quyền thao tác ô đã thay đổi. Liên hệ đội vận hành.',
+};
+
 export default function SlotMaintenance({
   sellerId,
   kioskId,
@@ -101,6 +114,7 @@ export default function SlotMaintenance({
   const [reason, setReason] = useState('');
   const [issueReason, setIssueReason] = useState('');
   const [issueReported, setIssueReported] = useState(false);
+  const [refreshedSessionId, setRefreshedSessionId] = useState<string>();
   const activeQueryKey = ['slot-maintenance-active', kioskId, slot.id];
   const activeSession = useQuery({
     queryKey: activeQueryKey,
@@ -108,15 +122,48 @@ export default function SlotMaintenance({
       (await request<MaintenanceSession | undefined>(
         `${maintenancePath(kioskId, slot.id)}/active`,
       )) ?? null,
-    enabled: !savedSessionId && (!!slot.sensorEnabled || slot.status === 'LOCKED'),
-    staleTime: Infinity,
+    enabled:
+      !loadSessionId && (slot.status === 'LOCKED' || (!savedSessionId && !!slot.sensorEnabled)),
+    refetchOnMount: 'always',
     refetchInterval: (query) =>
       query.state.data?.id ? false : slot.status === 'LOCKED' ? 4_000 : false,
   });
-  const sessionId = savedSessionId || activeSession.data?.id || null;
+  const sessionId = loadSessionId || activeSession.data?.id || savedSessionId;
   const session = useQuery({
     queryKey: ['slot-maintenance', kioskId, slot.id, sessionId],
-    queryFn: () => request<MaintenanceSession>(maintenancePath(kioskId, slot.id, sessionId!)),
+    queryFn: ({ queryKey, signal }) => {
+      const path = maintenancePath(kioskId, slot.id, sessionId!);
+      const previous = queryClient.getQueryData<MaintenanceSession>(queryKey);
+      // GET reads the saved stage. Reconcile new sensor events on subsequent first-load polls.
+      if (
+        !slot.sensorReady &&
+        slot.zone === 'WALK_IN' &&
+        previous?.action === 'LOAD' &&
+        previous.stage === 'AwaitLoading' &&
+        previous.availableActions.includes('check')
+      ) {
+        return request<MaintenanceSession>(
+          `${path}/check`,
+          {},
+          true,
+          'POST',
+          undefined,
+          'json',
+          15_000,
+          signal,
+        );
+      }
+      return request<MaintenanceSession>(
+        path,
+        undefined,
+        true,
+        'GET',
+        undefined,
+        'json',
+        15_000,
+        signal,
+      );
+    },
     enabled: !!sessionId,
     refetchInterval: (query) =>
       ['Completed', 'Recovered'].includes(query.state.data?.stage ?? '') ? false : 4_000,
@@ -129,10 +176,10 @@ export default function SlotMaintenance({
       (current.stage === 'Completed' && slot.status === 'LOCKED')),
   );
   useEffect(() => {
-    if (!syncing) return;
+    if (!syncing || sessionClosed) return;
     void queryClient.invalidateQueries({ queryKey: ['slot-maintenance', kioskId, slot.id] });
     void queryClient.invalidateQueries({ queryKey: ['seller-kiosk-slots', sellerId, kioskId] });
-  }, [syncing, sellerId, kioskId, slot.id]);
+  }, [syncing, sessionClosed, sellerId, kioskId, slot.id]);
   const sessionExpired =
     current?.stage === 'NeedsInspection' && current.inspectionReason === 'SessionExpired';
   const waitingForDoor =
@@ -150,15 +197,25 @@ export default function SlotMaintenance({
   }, [current, sessionClosed, sellerId, kioskId, slot.id]);
 
   useEffect(() => {
-    if (!sessionClosed) return;
+    if (!sessionClosed || !sessionId) return;
     try {
       window.localStorage.removeItem(maintenanceKey(sellerId, kioskId, slot.id));
     } catch {
       // The closed session is still visible in query state.
     }
-    void queryClient.invalidateQueries({ queryKey: ['seller-kiosk-slots', sellerId, kioskId] });
+    let cancelled = false;
+    const slotsKey = ['seller-kiosk-slots', sellerId, kioskId];
+    void queryClient.invalidateQueries({ queryKey: slotsKey }).then(() => {
+      if (!cancelled && queryClient.getQueryState(slotsKey)?.status === 'success') {
+        setRefreshedSessionId(sessionId);
+      }
+    });
+    void queryClient.invalidateQueries({ queryKey: ['slot-layout', kioskId] });
     void queryClient.invalidateQueries({ queryKey: ['products', sellerId] });
-  }, [sessionClosed, sellerId, kioskId, slot.id]);
+    return () => {
+      cancelled = true;
+    };
+  }, [sessionClosed, sessionId, sellerId, kioskId, slot.id]);
 
   const start = useMutation({
     mutationFn: async () => {
@@ -198,9 +255,6 @@ export default function SlotMaintenance({
         activeQueryKey,
         result.stage === 'Completed' || result.stage === 'Recovered' ? null : result,
       );
-      if (result.stage === 'Completed' || result.stage === 'Recovered') {
-        void queryClient.invalidateQueries({ queryKey: ['seller-kiosk-slots', sellerId, kioskId] });
-      }
       setIssueReason('');
       if (variables.step === 'report-issue') setIssueReported(true);
     },
@@ -233,7 +287,12 @@ export default function SlotMaintenance({
   });
 
   const hasStoredSession = !!sessionId;
-  if (!slot.sensorEnabled && !hasStoredSession && !activeSession.isError) return null;
+  if (
+    !hasStoredSession &&
+    !activeSession.isError &&
+    (!slot.sensorEnabled || slot.status === 'RENTED_EMPTY')
+  )
+    return null;
   const active = current && !sessionClosed;
   const eligibleBouquet = !!slot.bouquetId && ['STOCKED', 'PENDING_REMOVAL'].includes(slot.status);
   const orderHold = Boolean(
@@ -247,7 +306,8 @@ export default function SlotMaintenance({
     !hasStoredSession &&
     !activeSession.isPending &&
     !activeSession.isError;
-  const busy = syncing || start.isPending || advance.isPending || open.isPending;
+  const busy =
+    syncing || session.isFetching || start.isPending || advance.isPending || open.isPending;
   const maintenanceError = start.error || advance.error || open.error;
   if (
     !hasStoredSession &&
@@ -327,6 +387,10 @@ export default function SlotMaintenance({
                       : stageLabels[current.stage] || current.stage))}
             </span>
           </strong>
+          {current.action === 'LOAD' &&
+            slot.zone === 'WALK_IN' &&
+            !slot.sensorReady &&
+            current.stage === 'AwaitLoading' && <p>Đang xác minh cảm biến trong lần nạp đầu.</p>}
           <p>
             {syncing
               ? 'Đang đối chiếu tiến độ và trạng thái ô. Chờ cập nhật trước khi thao tác tiếp.'
@@ -335,9 +399,12 @@ export default function SlotMaintenance({
                 : sessionExpired
                   ? 'Phiên đã hết hạn, ô vẫn khóa. Liên hệ đội vận hành để kiểm tra cửa và hoa trong ô.'
                   : current.stage === 'Completed'
-                    ? 'Đã xác nhận cảm biến và cập nhật ô tủ.'
+                    ? current.action === 'LOAD' &&
+                      (refreshedSessionId !== current.id || !slot.sensorReady)
+                      ? 'Đã nạp hoa. Đang chờ tủ cập nhật trạng thái cảm biến.'
+                      : 'Đã xác nhận cảm biến và cập nhật ô tủ.'
                     : current.stage === 'NeedsInspection'
-                      ? 'Chưa thể xác nhận kết quả. Kiểm tra cửa và hoa trong ô; liên hệ đội vận hành nếu cần hỗ trợ.'
+                      ? `Chưa thể xác nhận kết quả. ${inspectionReasons[current.inspectionReason ?? ''] ?? 'Kiểm tra cửa và hoa trong ô.'}`
                       : current.action === 'REPLACE' &&
                           current.substate === 'RemovalClosedEmptyConfirmed'
                         ? 'Hoa cũ đã được lấy ra. Mở cửa lần nữa để đặt hoa mới vào.'
@@ -377,14 +444,16 @@ export default function SlotMaintenance({
         )}
       {active && (
         <div className="stock-maintenance-controls">
-          <Button
-            type="button"
-            variant="outline"
-            disabled={busy}
-            onClick={() => advance.mutate({ step: 'check' })}
-          >
-            Kiểm tra tiến độ
-          </Button>
+          {current.availableActions.includes('check') && (
+            <Button
+              type="button"
+              variant="outline"
+              disabled={busy}
+              onClick={() => advance.mutate({ step: 'check' })}
+            >
+              Kiểm tra tiến độ
+            </Button>
+          )}
           {current.availableActions.includes('open-next') && (
             <Button
               type="button"
@@ -405,8 +474,9 @@ export default function SlotMaintenance({
             </Button>
           )}
           {slot.manualRetryEnabled &&
-            current.currentCmdId &&
-            (current.stage === 'AwaitRemoval' || current.stage === 'AwaitLoading') && (
+            waitingForDoor &&
+            slot.doorState !== 'OPEN' &&
+            !(open.isSuccess && open.variables === 'RETRY') && (
               <Button
                 type="button"
                 variant="outline"

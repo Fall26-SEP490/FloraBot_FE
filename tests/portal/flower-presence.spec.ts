@@ -4,7 +4,7 @@ import { setupAdminSurfaces } from '../fixtures/admin-surfaces';
 
 test('Admin can verify and enable sensors on Walk-in and Pre-order slots', async ({ page }) => {
   await setupAdminSurfaces(page);
-  await page.route('**/api/admin/slots', (route) =>
+  await page.route('**/api/admin/slots*', (route) =>
     route.fulfill({
       json: [
         { id: 'walk-in', kioskId: 'ui-kiosk', slotCode: 'S01', zone: 'WALK_IN', status: 'STOCKED' },
@@ -48,7 +48,7 @@ test('Admin can verify and enable sensors on Walk-in and Pre-order slots', async
   });
 
   await page.goto('/admin/slots');
-  await page.locator('.admin-shop-list > li > details > summary').first().click();
+  await page.getByRole('button', { name: 'Xem phân bổ K-UI-01' }).click();
   await page.getByRole('button', { name: 'Xem các ô tủ', exact: true }).click();
   await page.getByRole('button', { name: 'Cấu hình cảm biến ô S03' }).click();
   const preorderDialog = page.getByRole('dialog', { name: 'Cấu hình cảm biến ô S03' });
@@ -107,7 +107,7 @@ for (const width of [390, 1440]) {
         ],
       }),
     );
-    await page.route('**/api/admin/slots', (route) =>
+    await page.route('**/api/admin/slots*', (route) =>
       route.fulfill({
         json: [0, 1, 2, 3].map((index) => ({
           id: `slot-${index}`,
@@ -142,7 +142,7 @@ for (const width of [390, 1440]) {
     });
     await page.setViewportSize({ width, height: 960 });
     await page.goto('/admin/slots');
-    await page.locator('.admin-shop-list > li > details > summary').first().click();
+    await page.getByRole('button', { name: 'Xem phân bổ K-UI-01' }).click();
     await page.getByRole('button', { name: 'Xem các ô tủ', exact: true }).first().click();
     const panel = page.locator('.flower-presence').first();
     await expect(panel).toBeVisible();
@@ -151,7 +151,7 @@ for (const width of [390, 1440]) {
     await expect(panel.locator('dd', { hasText: /^Có hoa$/ })).toHaveCount(2);
     await expect(panel.locator('dd', { hasText: /^Không có hoa$/ })).toHaveCount(1);
     await expect(panel.locator('dd', { hasText: /^Chưa xác định$/ })).toHaveCount(1);
-    await expect(panel).toContainText('chưa cắm cảm biến');
+    await expect(panel.locator('dd[data-state="unknown"]')).toHaveText('Chưa xác định');
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true,
     );

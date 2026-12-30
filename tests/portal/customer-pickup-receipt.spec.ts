@@ -115,7 +115,8 @@ for (const width of [390, 1440]) {
     await expect(
       page.getByRole('button', { name: 'Cập nhật trạng thái', exact: true }),
     ).toBeVisible();
-    await expect(page.getByLabel('Mã tra cứu', { exact: true })).toBeVisible();
+    await expect(page.getByLabel('Mã tra cứu', { exact: true })).toBeHidden();
+    await expect(page.getByRole('button', { name: 'Tra cứu biên nhận khác' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Xóa thông tin', exact: true })).toHaveCount(0);
     expect(
       (
@@ -276,7 +277,12 @@ test('Receipt of a paid order does not claim stock readiness or expose its looku
   await expect(page.getByRole('heading', { name: 'Đơn FB-PICKUP', exact: true })).toBeFocused();
   await expect(page.locator('.receipt-recovery code')).toBeHidden();
   await page.locator('.receipt-recovery summary').click();
-  await expect(page.locator('.receipt-recovery')).toContainText('không xác nhận hoa đã sẵn sàng');
+  await expect(page.locator('.receipt-recovery code')).toHaveText(orderId);
+  await expect(page.locator('.receipt-recovery strong')).toHaveText(token);
+  await expect(page.locator('.receipt-recovery')).toContainText('Giữ kín mã');
+  await expect(page.locator('.receipt-result')).not.toContainText(
+    /hoa đã sẵn sàng|sẵn sàng nhận hoa/i,
+  );
   expect(state.writes).toEqual([]);
 });
 test('An expired complaint link explains the deadline without offering a form', async ({

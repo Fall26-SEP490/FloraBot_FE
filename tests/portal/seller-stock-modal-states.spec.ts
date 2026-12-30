@@ -16,6 +16,8 @@ const cases = [
   'unready',
   'loading',
   'inspection',
+  'first-load-inspection',
+  'retry',
   'completed',
   'conflict',
   'sync-slot-first',
@@ -29,10 +31,14 @@ for (const state of cases) {
       height: 960,
     });
     let writes = 0;
+    const operations: Record<string, unknown>[] = [];
+    const inspectingLoad = state === 'first-load-inspection';
     let synced = false;
     const session = [
       'loading',
       'inspection',
+      'first-load-inspection',
+      'retry',
       'completed',
       'sync-slot-first',
       'sync-session-first',
@@ -41,19 +47,29 @@ for (const state of cases) {
           id: 'session-1',
           kioskId,
           slotId: 'slot-state',
-          action: 'REPLACE',
+          action: inspectingLoad || state === 'retry' ? 'LOAD' : 'REPLACE',
           stage:
-            state === 'inspection'
+            state === 'inspection' || inspectingLoad
               ? 'NeedsInspection'
               : state === 'completed' || state === 'sync-session-first'
                 ? 'Completed'
                 : 'AwaitLoading',
-          substate: state === 'loading' ? 'RemovalClosedEmptyConfirmed' : null,
-          currentCmdId: null,
+          substate:
+            state === 'loading'
+              ? 'RemovalClosedEmptyConfirmed'
+              : state === 'retry'
+                ? 'Initial'
+                : null,
+          currentCmdId: inspectingLoad || state === 'retry' ? 'load-command' : null,
           expiresAt: new Date(Date.now() + 600000).toISOString(),
-          inspectionReason: 'SensorMismatch',
-          availableActions:
-            state === 'loading' ? ['open-next'] : state === 'inspection' ? ['report-issue'] : [],
+          inspectionReason: inspectingLoad ? 'SlotExpectedFlowerButEmpty' : 'SensorMismatch',
+          availableActions: inspectingLoad
+            ? ['check', 'open-for-check', 'report-issue']
+            : state === 'loading'
+              ? ['open-next']
+              : state === 'inspection'
+                ? ['report-issue']
+                : [],
           retryAfterSeconds: 0,
         }
       : null;
@@ -74,13 +90,14 @@ for (const state of cases) {
                 : state === 'preorder'
                   ? 'RENTED_EMPTY'
                   : 'STOCKED',
-      bouquetId: state === 'preorder' ? null : 'bouquet-1',
+      bouquetId: state === 'preorder' || inspectingLoad || state === 'retry' ? null : 'bouquet-1',
       productId,
       qrCode: 'FB-01a1fc6dd9df7033983603129c66e199',
       priceSnapshot: 10000,
       sellableUntil: '9999-01-01',
-      sensorEnabled: true,
-      sensorReady: state !== 'unready',
+      sensorEnabled: !inspectingLoad,
+      sensorReady: !inspectingLoad && state !== 'unready',
+      manualRetryEnabled: state === 'retry',
       orderId: state === 'sold' || state === 'held' ? 'order-1' : null,
       orderStatus: state === 'sold' ? 'PAID' : state === 'held' ? 'AWAITING_PAYMENT' : null,
       bouquetStatus: state === 'sold' ? 'SOLD' : 'STOCKED',
@@ -91,6 +108,10 @@ for (const state of cases) {
       const path = new URL(route.request().url()).pathname;
       if (route.request().method() !== 'GET') {
         writes++;
+        if (session && path === '/api/me/maintenance-open') {
+          operations.push(route.request().postDataJSON());
+          return route.fulfill({ json: session });
+        }
         return route.fulfill({
           status: 409,
           json: { detail: 'Kiosk hiện đang ngoại tuyến.' },
@@ -146,9 +167,28 @@ for (const state of cases) {
         await expect(dialog.getByRole('alert')).toContainText('Kiosk hiện đang ngoại tuyến.');
         await expect(dialog).not.toContainText('HTTP 409');
       }
-    } else if (state === 'loading')
-      await expect(dialog.getByRole('button', { name: 'Mở cửa nạp hoa mới' })).toBeVisible();
-    else if (state === 'inspection') {
+    } else if (state === 'loading' || inspectingLoad || state === 'retry') {
+      const retry = dialog.getByRole('button', { name: 'Thử lại lệnh mở cửa' });
+      const reason = 'Kiểm tra cửa và cảm biến hoa';
+      if (inspectingLoad) {
+        await expect(dialog).toContainText('Cảm biến chưa phát hiện hoa trong ô.');
+        await expect(retry).toHaveCount(0);
+        await expect(dialog.getByRole('button', { name: 'Mở cửa kiểm tra' })).toBeDisabled();
+        await dialog.getByLabel('Mô tả sự cố').fill(reason);
+        await expect(dialog.getByRole('button', { name: 'Báo sự cố', exact: true })).toBeEnabled();
+        await dialog.getByRole('button', { name: 'Mở cửa kiểm tra' }).click();
+      } else if (state === 'retry') await retry.click();
+      else await dialog.getByRole('button', { name: 'Mở cửa nạp hoa mới' }).click();
+      await expect.poll(() => operations.length).toBe(1);
+      expect(operations[0]).toMatchObject({
+        sessionId: 'session-1',
+        kioskId,
+        slotId: slot.id,
+        operation: inspectingLoad ? 'OPEN_FOR_CHECK' : state === 'retry' ? 'RETRY' : 'OPEN_NEXT',
+        reason: inspectingLoad ? reason : null,
+      });
+      if (state === 'retry') expect(operations[0].requestId).toBeTruthy();
+    } else if (state === 'inspection') {
       await expect(dialog).toContainText('Chưa thể xác nhận kết quả');
       await expect(dialog.locator('.stock-maintenance-progress')).toHaveCSS(
         'color',
@@ -157,6 +197,6 @@ for (const state of cases) {
     } else if (state === 'completed')
       await expect(dialog.getByRole('button', { name: 'Đóng tiến độ' })).toBeVisible();
     else await expect(dialog.getByRole('button', { name: 'Bắt đầu thu hồi hoa' })).toHaveCount(0);
-    expect(writes).toBe(state === 'conflict' ? 1 : 0);
+    expect(writes).toBe(state === 'conflict' ? 1 : operations.length);
   });
 }

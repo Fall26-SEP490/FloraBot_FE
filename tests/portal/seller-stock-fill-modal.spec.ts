@@ -17,6 +17,10 @@ for (const [width, sensor, offline] of [
     const assignmentWrites: Record<string, unknown>[] = [];
     const cancellationWrites: Record<string, unknown>[] = [];
     let maintenance: Record<string, unknown> | null = null;
+    let checks = 0;
+    let activeReads = 0;
+    let capabilityWrites = 0;
+    const partial = !sensor && width === 390;
     let inventoryTask: {
       id: unknown;
       action: string;
@@ -27,6 +31,10 @@ for (const [width, sensor, offline] of [
     await page.setViewportSize({ width, height: 960 });
     await page.route('**/api/**', (route) => {
       const path = new URL(route.request().url()).pathname;
+      if (path.endsWith('/sensor-capabilities')) {
+        capabilityWrites++;
+        return route.fulfill({ status: 400 });
+      }
       if (path === '/api/auth/me')
         return route.fulfill({
           json: {
@@ -49,10 +57,17 @@ for (const [width, sensor, offline] of [
               kioskId: kiosk,
               slotCode: 'S01',
               zone: 'WALK_IN',
-              status: maintenance ? 'LOCKED' : 'RENTED_EMPTY',
-              bouquetId: null,
-              sensorEnabled: sensor,
-              sensorReady: sensor,
+              status:
+                maintenance?.stage === 'Completed'
+                  ? 'STOCKED'
+                  : maintenance
+                    ? 'LOCKED'
+                    : 'RENTED_EMPTY',
+              bouquetId: maintenance?.stage === 'Completed' ? 'loaded' : null,
+              sensorEnabled: sensor || partial || maintenance?.stage === 'Completed',
+              sensorReady: sensor || (!partial && maintenance?.stage === 'Completed'),
+              maintenanceStage: maintenance?.stage ?? null,
+              doorState: 'CLOSED',
               inventoryTask,
             },
           ],
@@ -78,8 +93,16 @@ for (const [width, sensor, offline] of [
             },
           ],
         });
-      if (path.endsWith('/active'))
+      if (path.endsWith('/active')) {
+        activeReads++;
         return maintenance ? route.fulfill({ json: maintenance }) : route.fulfill({ status: 204 });
+      }
+      if (maintenance && path.endsWith(`/maintenance-sessions/${maintenance.id}/check`)) {
+        expect(route.request().method()).toBe('POST');
+        checks++;
+        if (checks === 2) maintenance.stage = 'Completed';
+        return route.fulfill({ json: maintenance });
+      }
       if (maintenance && path.endsWith(`/maintenance-sessions/${maintenance.id}`))
         return route.fulfill({ json: maintenance });
       if (path === '/api/sellers/fill-shop/staff')
@@ -109,6 +132,12 @@ for (const [width, sensor, offline] of [
         const body = route.request().postDataJSON();
         writes.push({ path, body });
         if (path === '/api/me/maintenance-open') {
+          if (partial && writes.length === 1) {
+            return route.fulfill({
+              status: 409,
+              json: { detail: 'Chưa có dữ liệu cửa đóng và ô trống.' },
+            });
+          }
           maintenance = {
             id: body.sessionId,
             stage: 'AwaitLoading',
@@ -184,6 +213,10 @@ for (const [width, sensor, offline] of [
       await expect(modal.getByText('Ghi chú nạp hoa', { exact: true })).toHaveCount(0);
     }
     await expect(submit).toBeEnabled();
+    await expect(modal.getByText(/Cấu hình cảm biến|Bật giám sát|Ô chưa đủ cảm biến/)).toHaveCount(
+      0,
+    );
+    await expect(modal.getByRole('tab', { name: 'Giao nhân viên' })).toBeVisible();
     await expect(modal.getByText('Hạn bán 24 giờ từ lúc nạp', { exact: true })).toBeVisible();
     await expect(modal.locator('.stock-slot-support')).not.toHaveAttribute('open', '');
     expect(await modal.locator('select[size]').count()).toBe(0);
@@ -192,6 +225,14 @@ for (const [width, sensor, offline] of [
       true,
     );
     await submit.click();
+    if (partial) {
+      await expect(modal.getByRole('alert')).toContainText('Chưa có dữ liệu cửa đóng và ô trống.');
+      await expect(submit).toBeEnabled();
+      await submit.click();
+      await expect.poll(() => writes.length).toBe(2);
+      expect(writes[1].body.sessionId).not.toBe(writes[0].body.sessionId);
+      writes.shift();
+    }
     await expect.poll(() => writes.length).toBe(1);
     expect(writes[0].path).toBe('/api/me/maintenance-open');
     expect(writes[0].body).toMatchObject({
@@ -206,5 +247,32 @@ for (const [width, sensor, offline] of [
     await expect(
       page.getByRole('dialog').getByRole('heading', { name: 'Tiến độ thực hiện' }),
     ).toBeVisible();
+    const dialog = page.getByRole('dialog');
+    const verifying = dialog.getByText('Đang xác minh cảm biến trong lần nạp đầu.');
+    if (sensor) {
+      await expect(verifying).toHaveCount(0);
+      return;
+    }
+    await expect(verifying).toBeVisible();
+    if (!partial) {
+      await page.evaluate(() => localStorage.clear());
+      await page.reload();
+      await page.getByRole('button', { name: 'Xem chi tiết ô S01', exact: true }).click();
+      await expect(verifying).toBeVisible();
+      expect(activeReads).toBeGreaterThan(0);
+    }
+    await expect(dialog.getByRole('button', { name: 'Mở ô và nạp hoa' })).toHaveCount(0);
+    await expect.poll(() => checks, { timeout: 12_000 }).toBeGreaterThanOrEqual(1);
+    await expect(dialog.getByText('Đã xác nhận cảm biến và cập nhật ô tủ.')).toHaveCount(0);
+    await expect(dialog).toContainText('Đã hoàn tất', { timeout: 12_000 });
+    if (partial) {
+      await expect(dialog).toContainText('Đang chờ tủ cập nhật trạng thái cảm biến');
+      await expect(dialog).not.toContainText('Đã xác nhận cảm biến');
+    } else {
+      await expect(dialog).toContainText('Đã xác nhận cảm biến và cập nhật ô tủ.');
+    }
+    expect(checks).toBe(2);
+    expect(writes).toHaveLength(1);
+    expect(capabilityWrites).toBe(0);
   });
 }

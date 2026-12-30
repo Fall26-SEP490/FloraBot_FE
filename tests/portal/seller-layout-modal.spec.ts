@@ -60,7 +60,12 @@ for (const [width, slotCount] of [
               id: 'slot-' + i,
               code,
               zone: i === 2 && !writes.length ? 'PREORDER' : 'WALK_IN',
-              reason: i === 3 ? 'Đang giữ cho khách' : null,
+              reason:
+                i === 3
+                  ? 'Đang giữ cho khách'
+                  : i === 1
+                    ? 'Cần kỹ thuật viên xác nhận cảm biến hoa'
+                    : null,
             })),
           },
         });
@@ -93,6 +98,8 @@ for (const [width, slotCount] of [
       }
       if (row > 0) expect(left.y).toBeGreaterThan(positions[row - 1].y);
     }
+    await expect(doors.nth(1)).toBeDisabled();
+    await expect(doors.nth(1)).toContainText('Cần kỹ thuật viên xác nhận cảm biến hoa');
     await expect(doors.nth(3)).toBeDisabled();
     await expect(doors.nth(3)).toContainText('Đang giữ cho khách');
     await doors.nth(0).click();

@@ -25,7 +25,6 @@ import SlotMaintenance, {
 import AssignInventoryTask from './AssignInventoryTask';
 import ActiveInventoryTask from './ActiveInventoryTask';
 import StockProductPicker from './StockProductPicker';
-import SellerSlotSensors from './SellerSlotSensors';
 import { getKioskStatusLabel, isKioskActive } from '../kiosk-location/kiosk-location.utils';
 import { stockKioskOptions, selectedStockKiosk } from './seller-stock-kiosks';
 import { useStockKioskChoice } from './use-stock-kiosk-choice';
@@ -305,7 +304,6 @@ export default function SellerStock({ session }: { session: Session }) {
   const [slotSearch, setSlotSearch] = useState('');
   const [mapOpen, setMapOpen] = useState(false);
   const [detailSlotId, setDetailSlotId] = useState<string | null>(null);
-  const [sensorSettingsOpen, setSensorSettingsOpen] = useState(false);
   const [assignmentBusy, setAssignmentBusy] = useState(false);
   const [operationChoice, setOperationChoice] = useState<{
     slotId: string;
@@ -317,7 +315,7 @@ export default function SellerStock({ session }: { session: Session }) {
     sessionId: string;
   }>();
   const closeSlotDetails = useCallback(() => {
-    setSensorSettingsOpen(false);
+    setLoadSession(undefined);
     setDetailSlotId(null);
   }, []);
   const form = useForm<z.infer<typeof schema>>({
@@ -452,19 +450,27 @@ export default function SellerStock({ session }: { session: Session }) {
 
   const selectedSlot = matchingEmpty.find((slot) => slot.id === selectedSlotId);
   const detailSlot = allSlots.find((slot) => slot.id === detailSlotId);
+  const detailLoadSessionId =
+    loadSession?.kioskId === selectedKioskId && loadSession.slotId === detailSlotId
+      ? loadSession.sessionId
+      : undefined;
+  const showLoadForm =
+    canStock && !detailLoadSessionId && selectedSlot && detailSlot?.id === selectedSlot.id;
   const operationMode = operationChoice?.slotId === detailSlotId ? operationChoice.mode : 'SELF';
   const canAssignInventory =
     !!detailSlot &&
+    !detailLoadSessionId &&
     canStock &&
     !detailSlot.inventoryTask &&
-    detailSlot.sensorReady &&
     !(
       detailSlot.orderId &&
       ['AWAITING_PAYMENT', 'PAID', 'DISPENSING'].includes(detailSlot.orderStatus || '')
     ) &&
     slotZone(detailSlot) === 'WALK_IN' &&
     ((!detailSlot.bouquetId && detailSlot.status === 'RENTED_EMPTY') ||
-      (!!detailSlot.bouquetId && ['STOCKED', 'PENDING_REMOVAL'].includes(detailSlot.status)));
+      (detailSlot.sensorReady &&
+        !!detailSlot.bouquetId &&
+        ['STOCKED', 'PENDING_REMOVAL'].includes(detailSlot.status)));
   const detailProgress = detailSlot
     ? slotMaintenanceProgress(detailSlot, legacyProgress.get(detailSlot.id))
     : null;
@@ -799,7 +805,7 @@ export default function SellerStock({ session }: { session: Session }) {
                   </table>
                 </div>
                 <Modal
-                  open={!!detailSlot && !sensorSettingsOpen}
+                  open={!!detailSlot}
                   title={`${detailSlot && detailSlot.status === 'RENTED_EMPTY' && slotZone(detailSlot) === 'WALK_IN' ? 'Nạp hoa vào ô' : 'Chi tiết ô'} ${detailSlot?.slotCode || ''}`}
                   description={selectedKiosk?.name}
                   onClose={closeSlotDetails}
@@ -813,15 +819,6 @@ export default function SellerStock({ session }: { session: Session }) {
                         <SlotStatus slot={detailSlot} progress={detailProgress} />
                         <span>{zoneLabels[slotZone(detailSlot)]}</span>
                       </div>
-                      {session.role === 'SELLER' &&
-                        selectedKioskId &&
-                        !(
-                          slotZone(detailSlot) === 'WALK_IN' && detailSlot.status === 'RENTED_EMPTY'
-                        ) && (
-                          <Button variant="outline" onClick={() => setSensorSettingsOpen(true)}>
-                            Cấu hình cảm biến
-                          </Button>
-                        )}
                       {detailSlot.status === 'HELD' && (
                         <p role="status">
                           Ô đang được giữ cho đơn hàng. Chờ đơn kết thúc trước khi thao tác.
@@ -944,7 +941,7 @@ export default function SellerStock({ session }: { session: Session }) {
                           (canAssignInventory && operationMode === 'STAFF')
                         }
                       >
-                        {canStock && selectedSlot && detailSlot?.id === selectedSlot.id && (
+                        {showLoadForm && (
                           <form
                             id="stock-fill"
                             tabIndex={-1}
@@ -1099,22 +1096,16 @@ export default function SellerStock({ session }: { session: Session }) {
                         {!detailSlot.inventoryTask &&
                         (detailSlot.sensorEnabled ||
                           (detailSlot.zone === 'WALK_IN' && detailSlot.status === 'LOCKED') ||
-                          (loadSession?.kioskId === selectedKioskId &&
-                            loadSession.slotId === detailSlot.id)) ? (
+                          detailLoadSessionId) ? (
                           <SlotMaintenance
-                            key={`${selectedKioskId}:${detailSlot.id}`}
+                            key={`${selectedKioskId}:${detailSlot.id}:${detailLoadSessionId ?? ''}`}
                             sellerId={sellerId}
                             kioskId={selectedKioskId}
                             slot={detailSlot}
                             products={available}
                             canStock={canStock}
                             kioskOnline={kioskOnline}
-                            loadSessionId={
-                              loadSession?.kioskId === selectedKioskId &&
-                              loadSession.slotId === detailSlot.id
-                                ? loadSession.sessionId
-                                : undefined
-                            }
+                            loadSessionId={detailLoadSessionId}
                             onLoadFinished={() => setLoadSession(undefined)}
                           />
                         ) : !detailSlot.inventoryTask ? (
@@ -1164,14 +1155,6 @@ export default function SellerStock({ session }: { session: Session }) {
                     </div>
                   )}
                 </Modal>
-                {sensorSettingsOpen && detailSlot && selectedKioskId && (
-                  <SellerSlotSensors
-                    key={`${selectedKioskId}:${detailSlot.id}`}
-                    kioskId={selectedKioskId}
-                    slot={detailSlot}
-                    onClose={() => setSensorSettingsOpen(false)}
-                  />
-                )}
               </section>
             )}
           </div>

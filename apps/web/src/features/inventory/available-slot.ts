@@ -15,7 +15,7 @@ export async function checkSlot(
     slot.inventoryTask ||
     (slot.bouquetId ?? null) !== bouquetId ||
     (!bouquetId && slot.status !== 'RENTED_EMPTY') ||
-    (zone === 'PREORDER' && !slot.sensorReady)
+    ((zone === 'PREORDER' || !!bouquetId) && !slot.sensorReady)
   ) {
     throw new ApiError(409, 'Ô đã có việc hoặc không còn sẵn sàng. Hãy tải lại và chọn ô khác.');
   }

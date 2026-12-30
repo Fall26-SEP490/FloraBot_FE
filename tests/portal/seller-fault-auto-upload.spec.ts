@@ -159,19 +159,11 @@ test('fault evidence uploads on selection, retries explicitly, and uses the repl
       exact: true,
     }),
   ).toBeVisible();
-  await expect(
-    page.getByText('Ô đang có sự cố hoặc đang khóa. Liên hệ đội ngũ để theo dõi xử lý.', {
-      exact: true,
-    }),
-  ).toHaveCount(0);
+  await expect(page.getByText(/Ô đang có sự cố. Sau khi kỹ thuật viên nhận việc/)).toHaveCount(0);
   await modal.screenshot({ path: test.info().outputPath('fault-complete.png') });
   await modal.getByRole('button', { name: 'Đóng', exact: true }).click();
   await expect(modal).not.toBeVisible();
   await page.getByRole('button', { name: 'Xem chi tiết ô S01', exact: true }).click();
   await expect(page.locator('.stock-slot-support')).toHaveAttribute('open', '');
-  await expect(
-    page.getByText('Ô đang có sự cố hoặc đang khóa. Liên hệ đội ngũ để theo dõi xử lý.', {
-      exact: true,
-    }),
-  ).toBeVisible();
+  await expect(page.getByText(/Ô đang có sự cố. Sau khi kỹ thuật viên nhận việc/)).toBeVisible();
 });

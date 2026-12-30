@@ -31,7 +31,7 @@ export default function SlotSwitcher({
   });
   const [notice, setNotice] = useState('');
   if (layout.isPending) return <p role="status">Đang kiểm tra các ô…</p>;
-  if (!layout.data || layout.isError)
+  if (!Array.isArray(layout.data?.slots) || !layout.data.revision || layout.isError)
     return (
       <p role="alert">
         Chưa tải được sơ đồ ô.{' '}

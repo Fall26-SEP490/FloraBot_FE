@@ -188,7 +188,12 @@ for (const { lostResponse, invalidScope } of [
       await expect(
         page.getByText('Đã cập nhật đơn và ô. Kiểm tra lại trước khi nạp tiếp.'),
       ).toBeVisible();
-    } else await expect(page.getByText('Đã ghi nhận hoa của đơn vào ô PREORDER.')).toBeVisible();
+    } else
+      await expect(
+        page.getByRole('status').filter({
+          hasText: 'Đã nạp hoa vào ô đặt trước. Chủ shop có thể gửi mã nhận hoa cho khách.',
+        }),
+      ).toBeVisible();
     await expect(page.getByText('Chưa có đơn đã thanh toán đến giờ nạp tại tủ này.')).toBeVisible();
     await expect(page.getByLabel('Đơn đặt trước', { exact: true })).toHaveCount(0);
     expect(writes).toBe(1);
