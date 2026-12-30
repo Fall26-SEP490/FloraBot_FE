@@ -6,6 +6,7 @@ import { ConfirmDialog } from '@/shared/components/Modal';
 import { request, queryClient } from '@/shared/lib/api';
 import { RefreshCw, Plus, ChevronDown } from '@florabot/ui';
 import './rental-board.css';
+import { AreaPanel } from './kiosk-rentals/AreaPanel';
 import { RentalApprovalLocation } from './kiosk-onboarding/components/RentalApprovalLocation';
 
 const labels = rentalStateLabels;
@@ -18,7 +19,7 @@ export default function RentalBoard({
   view = 'all',
   requestId,
 }: {
-  view?: 'all' | 'types' | 'request';
+  view?: 'all' | 'types' | 'request' | 'areas';
   requestId?: string;
   role: string;
   actor: string;
@@ -184,6 +185,15 @@ export default function RentalBoard({
       </div>
     );
   const { types, units, requests, configured } = data.data;
+  if (view === 'areas')
+    return (
+      <div className="rent-board">
+        {notice && <p role="status">{notice}</p>}
+        <fieldset disabled={save.isPending}>
+          <AreaPanel board={data.data} save={(body) => save.mutate(body)} />
+        </fieldset>
+      </div>
+    );
   const waiting = requests.filter((r) => r.state === 'WAITING');
   const matching =
     view === 'types'
@@ -266,14 +276,17 @@ export default function RentalBoard({
         </p>
       )}
       <fieldset disabled={save.isPending || data.isFetching}>
-        {office && view !== 'request' && !onCreate && (
+        {role === 'ADMIN' && data.data.areas && (
+          <AreaPanel board={data.data} save={(body) => save.mutate(body)} />
+        )}
+        {role === 'ADMIN' && view !== 'request' && !onCreate && (
           <details>
             <summary>＋ Thêm loại tủ</summary>
             <form onSubmit={submit('type')}>{planFields()}</form>
           </details>
         )}
         {manage && view !== 'request' && types.length === 0 && (
-          <p>Chưa có loại tủ. Bấm Tạo kiosk mới để khai báo loại và nhập kho.</p>
+          <p>Chưa có loại tủ. Vui lòng liên hệ Admin để tạo loại tủ.</p>
         )}
         {!office && requests[0]?.state === 'REJECTED' && (
           <p>Hồ sơ trước bị từ chối. {requests[0].reason}</p>
@@ -289,7 +302,12 @@ export default function RentalBoard({
             r.lng != null &&
             Number.isFinite(Number(r.lat)) &&
             Number.isFinite(Number(r.lng));
-          const stock = units.filter((k) => k.typeId === r.typeId && k.state === 'STOCK');
+          const stock = units.filter(
+            (k) =>
+              k.typeId === r.typeId &&
+              k.state === 'STOCK' &&
+              (k.areaId ?? null) === (r.areaId ?? null),
+          );
           const unitForApproval =
             approval?.id === r.id && approval.fee === t?.fee
               ? stock.find((k) => k.id === approval.unit)
@@ -299,6 +317,7 @@ export default function RentalBoard({
             <article className="rent-request" key={r.id}>
               <div className="rent-request-head">
                 <strong>{r.shop}</strong>
+                <span>{data.data?.areas?.find((a) => a.id === r.areaId)?.name}</span>
                 <span>{r.typeName}</span>
               </div>
               <dl>
@@ -515,6 +534,28 @@ export default function RentalBoard({
                     {!manage && (
                       <div className="admin-unit-list">
                         <strong>Danh sách tủ ({stock.length})</strong>
+                        {p.enabled && (
+                          <form onSubmit={submit('add', p.id)}>
+                            <label>
+                              Kho nhận tủ
+                              <select name="areaId" required defaultValue="">
+                                <option value="">Chọn kho có quản lý</option>
+                                {data.data?.areas
+                                  ?.filter((a) => a.managerId)
+                                  .map((a) => (
+                                    <option key={a.id} value={a.id}>
+                                      {a.name}
+                                    </option>
+                                  ))}
+                              </select>
+                            </label>
+                            <label>
+                              Số tủ
+                              <input type="number" min={1} max={50} required name="count" />
+                            </label>
+                            <button>Nhập kho</button>
+                          </form>
+                        )}
                         {Object.entries(labels).map(([state, title]) => {
                           const group = stock.filter((k) => k.state === state);
                           return (
@@ -540,9 +581,13 @@ export default function RentalBoard({
                         style={{ backgroundImage: 'url(' + JSON.stringify(p.image) + ')' }}
                       />
                     )}
-                    <form key={p.fee} onSubmit={submit('type', p.id)}>
-                      {planFields(p)}
-                    </form>
+                    {!manage ? (
+                      <form key={p.fee} onSubmit={submit('type', p.id)}>
+                        {planFields(p)}
+                      </form>
+                    ) : (
+                      <p>Giá chung do Admin quản lý · {price(p.fee)} / năm</p>
+                    )}
                   </div>
                 </article>
               );
@@ -575,12 +620,14 @@ export default function RentalBoard({
                   </p>
                   {office ? (
                     <>
-                      <details>
-                        <summary>Giá và thông tin</summary>
-                        <form key={p.fee} onSubmit={submit('type', p.id)}>
-                          {planFields(p)}
-                        </form>
-                      </details>
+                      {!manage && (
+                        <details>
+                          <summary>Giá và thông tin</summary>
+                          <form key={p.fee} onSubmit={submit('type', p.id)}>
+                            {planFields(p)}
+                          </form>
+                        </details>
+                      )}
                       {manage &&
                         (view === 'all' || onCreate) &&
                         (onCreate ? (
@@ -591,6 +638,16 @@ export default function RentalBoard({
                           <details>
                             <summary>＋ Nhập kho</summary>
                             <form onSubmit={submit('add', p.id)}>
+                              <label>
+                                Kho khu vực
+                                <select required name="areaId">
+                                  {data.data?.areas?.map((a) => (
+                                    <option key={a.id} value={a.id}>
+                                      {a.name}
+                                    </option>
+                                  ))}
+                                </select>
+                              </label>
                               <label>
                                 Số tủ mới
                                 <input type="number" min="1" max="50" name="count" required />

@@ -10,6 +10,7 @@ export type Plan = {
   description?: string;
 };
 export type Unit = {
+  areaId?: string | null;
   id: string;
   name: string;
   code: string;
@@ -21,6 +22,7 @@ export type Unit = {
 };
 export type CreatedStock = { id: string; ids?: string[] };
 export type Booking = {
+  areaId?: string | null;
   id: string;
   shop: string;
   typeId: string;
@@ -52,7 +54,18 @@ export type LeaseAcceptance = {
   walk: number;
   fee: number;
 };
+export type Area = {
+  id: string;
+  name: string;
+  managerId?: string | null;
+  technicians?: string[];
+  stock: Record<string, number>;
+};
 export type Board = {
+  areas?: Area[];
+  staff?: { id: string; name: string; role: string }[];
+  regional?: boolean;
+  unrouted?: { id: string; shop: string; address: string }[];
   acceptances?: LeaseAcceptance[];
   types: Plan[];
   units: Unit[];

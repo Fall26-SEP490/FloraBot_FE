@@ -3,6 +3,7 @@
 import { RefundProfilePreview } from './components/RefundProfilePreview';
 import { LeaseBody } from './components/LeaseReview';
 import { rentalContract as contract } from '../kiosk-rentals/lease-v1';
+import '../rental-board.css';
 import { rentalBoardQuery } from '../kiosk-rentals/rental-board.api';
 import Link from 'next/link';
 import PayosCheckout from '@/shared/components/PayosCheckout';
@@ -62,12 +63,17 @@ function CustomerKioskContent({
   const [confirmCancelWaiting, setConfirmCancelWaiting] = useState(false);
   const [desiredName, setDesiredName] = useState('');
   const [rentalPhone, setRentalPhone] = useState('');
+  const [areaId, setAreaId] = useState('');
+  const areas = board.data?.areas ?? [];
+  const area = areas.find((a) => a.id === areaId);
+  const regional = board.data?.regional;
   const offers = {
     ...board,
     data: board.data?.types
-      ?.filter((t) => t.enabled)
+      ?.filter((t) => t.enabled && (!regional || !!area))
       .map((t) => ({
         ...t,
+        available: regional ? (area?.stock[t.id] ?? 0) : t.available,
         totalSlots: t.slots,
         annualRentalPrice: t.fee,
         code: t.id,
@@ -97,6 +103,7 @@ function CustomerKioskContent({
     ? JSON.stringify([
         sessionData?.id,
         contract,
+        area?.id,
         selected.id,
         selected.name,
         selected.fee,
@@ -146,6 +153,7 @@ function CustomerKioskContent({
     const phone = (additional ? rentalPhone : payload.phone).trim().replace(/^\+84/, '0');
     rentalRequest.mutate({
       action: 'request',
+      areaId: area?.id,
       contractAccepted: agreed,
       contractVersion: contract.version,
       typeName: selected.name,
@@ -503,6 +511,32 @@ function CustomerKioskContent({
                         <p>Giá thuê cả tủ trong 12 tháng. Hệ thống tự chia ô khi đăng ký.</p>
                       </div>
                     </div>
+                    {regional && (
+                      <div className="area-picker">
+                        <label>
+                          Khu vực lắp đặt
+                          <select
+                            required
+                            value={area?.id ?? ''}
+                            onChange={(e) => {
+                              setAreaId(e.target.value);
+                              setSelectedKioskId('');
+                              setAcceptedOffer(null);
+                              setAddress('');
+                              setPin(null);
+                            }}
+                          >
+                            <option value="">Chọn khu vực</option>
+                            {areas.map((a) => (
+                              <option key={a.id} value={a.id}>
+                                {a.name}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                        {!areas.length && <p>Chưa có khu vực nhận hồ sơ.</p>}
+                      </div>
+                    )}
                     {offers.isPending && <p role="status">Đang tải kho tủ…</p>}
                     {offers.isError && (
                       <div role="alert">
@@ -516,7 +550,7 @@ function CustomerKioskContent({
                         </Button>
                       </div>
                     )}
-                    {offers.isSuccess && !(offers.data?.length ?? 0) && (
+                    {offers.isSuccess && (!regional || area) && !(offers.data?.length ?? 0) && (
                       <p role="status">Hiện chưa có tủ mở cho thuê.</p>
                     )}
                     {offers.isSuccess && (offers.data?.length ?? 0) > 0 && (

@@ -406,3 +406,40 @@
   flex-wrap: wrap;
   white-space: normal;
 }
+
+.area-panel {
+  display: grid;
+  gap: 12px;
+  margin-block: 16px;
+}
+.area-panel details,
+.area-panel article {
+  border: 1px solid #d8e6dd;
+  border-radius: 12px;
+  padding: 14px;
+}
+.area-panel summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.area-panel form,
+.area-picker {
+  display: grid;
+  gap: 12px;
+  margin-block: 12px;
+}
+.area-panel select,
+.area-picker select {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px;
+  border: 1px solid #91ae9e;
+  border-radius: 9px;
+  background: white;
+  color: #173f30;
+}
+.area-panel input[type='checkbox'] {
+  width: auto;
+  min-height: 0;
+}

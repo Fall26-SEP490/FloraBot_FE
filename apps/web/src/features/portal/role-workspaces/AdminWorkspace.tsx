@@ -159,21 +159,24 @@ export default function AdminWorkspace({ section = 'overview' }: { section?: str
           {section === 'approvals' && <AdminApprovalCenter actorId={session.data.id} />}
           {section === 'orders' && <WebRequests mode="admin" />}
           {section === 'managers' && (
-            <AccountManagement
-              actorRole="ADMIN"
-              targetRole="OPERATIONS_MANAGER"
-              title="Đội ngũ quản lý vận hành"
-              eyebrow="Quản trị hệ thống"
-              description="Tạo tài khoản và quản lý trạng thái hoạt động của Quản lý vận hành."
-              createLabel="Thêm Quản lý vận hành"
-              itemName="Quản lý vận hành"
-              apiBase="/admin/managers"
-            />
+            <>
+              <AccountManagement
+                actorRole="ADMIN"
+                targetRole="OPERATIONS_MANAGER"
+                title="Đội ngũ quản lý vận hành"
+                eyebrow="Quản trị hệ thống"
+                description="Tạo tài khoản và quản lý trạng thái hoạt động của Quản lý vận hành."
+                createLabel="Thêm Quản lý vận hành"
+                itemName="Quản lý vận hành"
+                apiBase="/admin/managers"
+              />
+              <RentalBoard view="areas" actor={session.data.id} role={session.data.role} />
+            </>
           )}
           {section === 'accounts' && <AdminAccounts key={session.data.id} session={session.data} />}
           {section === 'installations' && (
             <details className="admin-rental-stock">
-              <summary>Kho và giá thuê</summary>
+              <summary>Khu vực, kho và giá thuê</summary>
               <RentalBoard actor={session.data.id} role={session.data.role} />
             </details>
           )}

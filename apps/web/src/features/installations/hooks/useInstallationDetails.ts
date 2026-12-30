@@ -53,8 +53,9 @@ export function useInstallationDetails({
     appDetail?.status === 'CONFIRMED' && !appDetail.assignedTechnicianId;
 
   const techniciansQuery = useQuery({
-    queryKey: ['account-directory', 'TECHNICIAN', 'platform', '/operations/technicians'],
-    queryFn: () => request<AccountDirectoryItem[]>('/operations/technicians'),
+    queryKey: ['account-directory', 'TECHNICIAN', session.id, '/operations/technicians', appId],
+    queryFn: () =>
+      request<AccountDirectoryItem[]>(`/operations/technicians?applicationId=${appId}`),
     enabled: isManager && canAssignInstallation,
   });
 

@@ -45,7 +45,8 @@ export function CreateKioskStockModal({
         <CreateStockForm
           onBusyChange={setBusy}
           actor={actor}
-          types={query.data.types}
+          types={query.data.types.filter((t) => t.enabled)}
+          areas={query.data.areas ?? []}
           initialTypeId={initialTypeId}
           onClose={onClose}
           onCreated={onCreated}
@@ -57,6 +58,7 @@ export function CreateKioskStockModal({
 function CreateStockForm({
   onBusyChange,
   actor,
+  areas,
   types,
   initialTypeId,
   onClose,
@@ -64,35 +66,23 @@ function CreateStockForm({
 }: {
   onBusyChange: (busy: boolean) => void;
   actor: string;
+  areas: { id: string; name: string }[];
   types: Plan[];
   initialTypeId: string;
   onClose: () => void;
   onCreated: (ids: string[]) => void;
 }) {
-  const [addingType, setAddingType] = useState(!types.length);
+  const [areaId, setAreaId] = useState(areas.length === 1 ? areas[0].id : '');
   const [typeId, setTypeId] = useState(initialTypeId || types[0]?.id || '');
-  const [name, setName] = useState(''),
-    [slots, setSlots] = useState('4'),
-    [fee, setFee] = useState(''),
-    [count, setCount] = useState('1');
-  const [createdTypeId, setCreatedTypeId] = useState<string | null>(null);
+  const [count, setCount] = useState('1');
   const [uncertain, setUncertain] = useState(false);
   const selected = types.find((t) => t.id === typeId);
   const save = useMutation({
     mutationFn: async () => {
-      let id = createdTypeId || typeId;
-      if (addingType && !createdTypeId) {
-        const created = await request<{ id: string }>('/kiosk-rentals', {
-          action: 'type',
-          name: name.trim(),
-          slots: Number(slots),
-          fee: Number(fee),
-        });
-        id = created.id;
-        setCreatedTypeId(id);
-      }
+      const id = typeId;
       const created = await request<CreatedStock>('/kiosk-rentals', {
         action: 'add',
+        areaId,
         id,
         count: Number(count),
       });
@@ -132,96 +122,45 @@ function CreateStockForm({
       <div className="enroll-scroll">
         <fieldset className="kiosk-form-group" disabled={save.isPending || uncertain}>
           <legend>Loại tủ</legend>
-          {!createdTypeId && types.length > 0 && (
-            <div className="stock-mode-options">
-              <label>
-                <input
-                  type="radio"
-                  name="stock-mode"
-                  checked={!addingType}
-                  onChange={() => setAddingType(false)}
-                />
-                Loại tủ có sẵn
-              </label>
-              <label>
-                <input
-                  type="radio"
-                  name="stock-mode"
-                  checked={addingType}
-                  onChange={() => setAddingType(true)}
-                />
-                Thêm loại tủ mới
-              </label>
-            </div>
-          )}
-          {addingType ? (
-            <fieldset className="kiosk-form-group" disabled={!!createdTypeId}>
-              <div className="kiosk-form-field">
-                <label htmlFor="stock-type-name">Tên loại tủ</label>
-                <input
-                  id="stock-type-name"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  required
-                  minLength={2}
-                  maxLength={100}
-                  placeholder="Ví dụ: Tủ 4 ô"
-                />
-              </div>
-              <div className="form-fields-grid-2">
-                <div className="kiosk-form-field">
-                  <label htmlFor="stock-type-slots">Số ô mỗi tủ</label>
-                  <input
-                    id="stock-type-slots"
-                    type="number"
-                    min={1}
-                    max={50}
-                    step={1}
-                    required
-                    value={slots}
-                    onChange={(e) => setSlots(e.target.value)}
-                  />
-                </div>
-                <div className="kiosk-form-field">
-                  <label htmlFor="stock-type-fee">Giá thuê cả tủ trong 12 tháng (đ)</label>
-                  <input
-                    id="stock-type-fee"
-                    type="number"
-                    min={1}
-                    max={Number.MAX_SAFE_INTEGER}
-                    step={1}
-                    required
-                    value={fee}
-                    onChange={(e) => setFee(e.target.value)}
-                  />
-                </div>
-              </div>
-            </fieldset>
-          ) : (
-            <>
-              <div className="kiosk-form-field">
-                <label htmlFor="stock-type">Chọn loại tủ</label>
-                <Select
-                  id="stock-type"
-                  required
-                  value={typeId}
-                  onChange={(e) => setTypeId(e.target.value)}
-                >
-                  <option value="">Chọn loại tủ</option>
-                  {types.map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {t.name} · {t.slots} ô
-                    </option>
-                  ))}
-                </Select>
-              </div>
-              {selected && (
-                <p className="quiet">
-                  Giá thuê {selected.fee.toLocaleString('vi-VN')} đ / tủ / năm
-                  {!selected.enabled ? ' · Tạm ngừng nhận đăng ký thuê' : ''}
-                </p>
-              )}
-            </>
+          <div className="kiosk-form-field">
+            <label htmlFor="warehouse-area">Kho khu vực</label>
+            <Select
+              id="warehouse-area"
+              required
+              value={areaId}
+              onChange={(e) => setAreaId(e.target.value)}
+            >
+              <option value="">Chọn kho</option>
+              {areas.map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.name}
+                </option>
+              ))}
+            </Select>
+            {!areas.length && <p>Liên hệ Admin để được phân công khu vực.</p>}
+            {!types.length && <p>Admin chưa mở loại tủ nào.</p>}
+          </div>
+          <div className="kiosk-form-field">
+            <label htmlFor="stock-type">Chọn loại tủ</label>
+            <Select
+              id="stock-type"
+              required
+              value={typeId}
+              onChange={(e) => setTypeId(e.target.value)}
+            >
+              <option value="">Chọn loại tủ</option>
+              {types.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.name} · {t.slots} ô
+                </option>
+              ))}
+            </Select>
+          </div>
+          {selected && (
+            <p className="quiet">
+              Giá thuê {selected.fee.toLocaleString('vi-VN')} đ / tủ / năm
+              {!selected.enabled ? ' · Tạm ngừng nhận đăng ký thuê' : ''}
+            </p>
           )}
         </fieldset>
         <fieldset className="kiosk-form-group" disabled={save.isPending || uncertain}>
@@ -245,7 +184,6 @@ function CreateStockForm({
       <footer className="enroll-footer">
         {save.isError && (
           <p role="alert" className="kiosk-field-error">
-            {createdTypeId ? 'Loại tủ đã được tạo. ' : ''}
             {save.error.message}
           </p>
         )}
@@ -258,7 +196,7 @@ function CreateStockForm({
           <Button type="button" variant="outline" disabled={save.isPending} onClick={onClose}>
             Hủy
           </Button>
-          <Button type="submit" disabled={save.isPending || uncertain || (!addingType && !typeId)}>
+          <Button type="submit" disabled={save.isPending || uncertain || !areaId || !selected}>
             {save.isPending ? 'Đang nhập kho…' : 'Nhập tủ vào kho'}
           </Button>
         </div>

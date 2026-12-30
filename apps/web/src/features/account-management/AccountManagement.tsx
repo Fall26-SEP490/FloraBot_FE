@@ -358,6 +358,7 @@ export default function AccountManagement({
       setCreateOpen(false);
       setActionSuccess(`Đã tạo thành công tài khoản cho ${newAccount.fullName}.`);
       setActionError(null);
+      void queryClient.invalidateQueries({ queryKey: ['rental-board'] });
       void queryClient.invalidateQueries({ queryKey });
       void queryClient.invalidateQueries({ queryKey: ['staff-directory'] });
       createButtonRef.current?.focus();
