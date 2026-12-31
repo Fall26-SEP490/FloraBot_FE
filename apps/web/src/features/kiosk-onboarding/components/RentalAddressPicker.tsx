@@ -37,7 +37,9 @@ export function isRentalAddressInArea(address: string, areaName: string) {
   // Do not match a street or venue name against the configured area.
   const administrativeParts = parts.length > 1 ? parts.slice(1) : parts;
   if (area === 'ho chi minh') {
-    return parts.at(-1) === area;
+    // Goong can still return province names from before the 2025 merger.
+    const province = parts.at(-1);
+    return province === area || province === 'binh duong' || province === 'ba ria vung tau';
   }
   return Boolean(area) && administrativeParts.includes(area);
 }

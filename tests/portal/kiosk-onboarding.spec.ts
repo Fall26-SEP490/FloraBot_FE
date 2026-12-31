@@ -81,6 +81,7 @@ test.describe('Annual Kiosk Onboarding Workflow Tests', () => {
     let paymentLinkAttempts = 0;
     let submittedPayload: Record<string, unknown> | null = null;
     const outsideAddress = '123 Nguyễn Văn Linh, Đà Nẵng';
+    const legacyAddress = 'Thành phố Dĩ An, Bình Dương, Việt Nam';
     const offer = {
       id: 'kiosk-rental-1',
       name: 'Kiosk Nguyễn Huệ',
@@ -251,8 +252,8 @@ test.describe('Annual Kiosk Onboarding Workflow Tests', () => {
             formatted_address:
               new URL(route.request().url()).searchParams.get('place_id') === 'outside'
                 ? outsideAddress
-                : '123 Nguyễn Huệ, Hồ Chí Minh, Việt Nam',
-            geometry: { location: { lat: 10.78, lng: 106.69 } },
+                : legacyAddress,
+            geometry: { location: { lat: 10.91, lng: 106.77 } },
           },
         },
       }),
@@ -296,7 +297,7 @@ test.describe('Annual Kiosk Onboarding Workflow Tests', () => {
         action: 'request',
         areaId: 'hcm',
         id: 'type2',
-        address: '123 Nguyễn Huệ, Hồ Chí Minh, Việt Nam',
+        address: legacyAddress,
         walk: 1,
       });
     await expect(page.getByRole('region', { name: 'Yêu cầu thuê đang chờ duyệt' })).toBeVisible();
