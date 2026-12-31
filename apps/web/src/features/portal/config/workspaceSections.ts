@@ -22,17 +22,15 @@ export const workspaceSections = {
       'Giám sát công việc',
       'Theo dõi trạng thái sự cố và giao hoa trên toàn hệ thống ở chế độ chỉ đọc.',
     ],
+    ['areas', 'Quản lý khu vực', 'Tạo khu vực và phân công quản lý, kỹ thuật viên.'],
+    ['rental-types', 'Loại tủ và giá thuê', 'Quản lý giá thuê chung toàn hệ thống.'],
     ['installations', 'Hồ sơ thuê kiosk', 'Tra cứu hồ sơ thuê theo từng giai đoạn lắp đặt.'],
     [
       'shops',
       'Shop hoa',
       'Tra cứu danh sách shop hoa, trạng thái hoạt động và lịch sử thuê kiosk.',
     ],
-    [
-      'slots',
-      'Phân bổ kiosk',
-      'Theo dõi từng kiosk, gán shop và phân công người phụ trách vận hành.',
-    ],
+    ['slots', 'Kho kiosk', 'Nhập kho, phân vùng, điều chuyển và cấu hình thiết bị.'],
     ['complaints', 'Phản ánh', 'Xem bằng chứng và xử lý phản ánh của khách.'],
     ['reconciliation', 'Đối soát', 'Kiểm tra giao dịch và kết quả đối soát.'],
     [

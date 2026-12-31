@@ -7,7 +7,7 @@ const sections = [
   ['accounts', 'Tài khoản hệ thống'],
   ['managers', 'Quản lý vận hành'],
   ['shops', 'Shop hoa'],
-  ['slots', 'Phân bổ kiosk'],
+  ['slots', 'Kho kiosk'],
   ['installations', 'Hồ sơ thuê kiosk'],
   ['tasks', 'Giám sát công việc'],
   ['orders', 'Giám sát đơn đặt trước'],

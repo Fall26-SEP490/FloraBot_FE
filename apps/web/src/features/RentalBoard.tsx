@@ -2,16 +2,17 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { rentalBoardQuery, rentalStateLabels, type Plan } from './kiosk-rentals/rental-board.api';
-import { ConfirmDialog } from '@/shared/components/Modal';
+import { ConfirmDialog, Modal } from '@/shared/components/Modal';
 import { request, queryClient } from '@/shared/lib/api';
-import { RefreshCw, Plus, ChevronDown } from '@florabot/ui';
+import { Button, RefreshCw, Plus, ChevronDown } from '@florabot/ui';
 import './rental-board.css';
-import { AreaPanel } from './kiosk-rentals/AreaPanel';
+import { AreaPanel, AreaRouting, StockMove } from './kiosk-rentals/AreaPanel';
 import { RentalApprovalLocation } from './kiosk-onboarding/components/RentalApprovalLocation';
 
 const labels = rentalStateLabels;
 const price = (n: number) => n.toLocaleString('vi-VN') + ' đ';
 const path = '/kiosk-rentals';
+
 export default function RentalBoard({
   role,
   actor,
@@ -19,7 +20,7 @@ export default function RentalBoard({
   view = 'all',
   requestId,
 }: {
-  view?: 'all' | 'types' | 'request' | 'areas';
+  view?: 'all' | 'types' | 'request' | 'areas' | 'routing' | 'stock' | 'unassigned' | 'transfer';
   requestId?: string;
   role: string;
   actor: string;
@@ -33,6 +34,7 @@ export default function RentalBoard({
     ...rentalBoardQuery(actor),
   });
   const catalog = office && (view === 'types' || (role === 'ADMIN' && view === 'all'));
+  const [creating, setCreating] = useState(false);
   const [expanded, setExpanded] = useState<string | null>(null);
   const [notice, setNotice] = useState('');
   const [approval, setApproval] = useState<{ id: string; unit: string; fee: number } | null>(null);
@@ -49,16 +51,40 @@ export default function RentalBoard({
     resetForm?: HTMLFormElement;
   } | null>(null);
   const save = useMutation({
-    mutationFn: (body: Record<string, unknown>) => request(path, body, true, 'POST'),
+    mutationFn: async (body: Record<string, unknown>) => {
+      if (body.action === 'assignUnits' && Array.isArray(body.units)) {
+        let done = 0;
+        for (const unit of body.units) {
+          try {
+            await request(
+              path,
+              { action: 'transfer', id: unit.id, areaId: body.areaId },
+              true,
+              'POST',
+            );
+          } catch (error) {
+            throw new Error(
+              `Đã phân vùng ${done}/${body.units.length} tủ. Dừng tại ${unit.code}. ${error instanceof Error ? error.message : 'Kiểm tra lại danh sách.'}`,
+            );
+          }
+          done++;
+          setNotice(`Đã phân vùng ${done}/${body.units.length} tủ.`);
+        }
+        return;
+      }
+      await request(path, body, true, 'POST');
+    },
     onSuccess: async (_, body) => {
       setNotice(
-        body.action === 'request'
-          ? 'Đã gửi hồ sơ. Chỉ thanh toán khi được duyệt.'
-          : body.action === 'approve'
-            ? 'Đã duyệt và giữ tủ trong 24 giờ để khách thanh toán.'
-            : body.action === 'reject'
-              ? 'Đã từ chối yêu cầu và lưu lý do.'
-              : 'Đã cập nhật.',
+        body.action === 'assignUnits' && Array.isArray(body.units)
+          ? 'Đã phân vùng ' + body.units.length + ' tủ.'
+          : body.action === 'request'
+            ? 'Đã gửi hồ sơ. Chỉ thanh toán khi được duyệt.'
+            : body.action === 'approve'
+              ? 'Đã duyệt và giữ tủ trong 24 giờ để khách thanh toán.'
+              : body.action === 'reject'
+                ? 'Đã từ chối yêu cầu và lưu lý do.'
+                : 'Đã cập nhật.',
       );
       await Promise.all(
         [
@@ -83,6 +109,7 @@ export default function RentalBoard({
       e.preventDefault();
       if (save.isPending) return;
       const fields = Object.fromEntries(new FormData(e.currentTarget));
+      if (action === 'add') delete fields.typeId;
       const selectedAction = action || String(fields.action || '');
       if (selectedAction === 'reject' && !String(fields.reason ?? '').trim()) {
         setNotice('Hãy nhập lý do từ chối.');
@@ -114,7 +141,16 @@ export default function RentalBoard({
           },
           add: {
             title: 'Nhập tủ vào kho?',
-            description: `Nhập ${String(fields.count ?? '')} tủ vào kho?`,
+            description:
+              view === 'stock'
+                ? 'Nhập ' +
+                  fields.count +
+                  ' tủ loại ' +
+                  types.find((t) => t.id === id)?.name +
+                  ' vào kho ' +
+                  receivingAreas.find((a) => a.id === fields.areaId)?.name +
+                  '?'
+                : 'Nhập ' + fields.count + ' tủ vào kho?',
             confirmLabel: 'Nhập kho',
             variant: 'primary',
           },
@@ -185,12 +221,31 @@ export default function RentalBoard({
       </div>
     );
   const { types, units, requests, configured } = data.data;
-  if (view === 'areas')
+  if (
+    view === 'routing' &&
+    !notice &&
+    !data.data.unrouted?.length &&
+    !requests.some((r) => !r.areaId && r.state === 'WAITING')
+  )
+    return null;
+  if (view === 'areas' || view === 'routing' || view === 'transfer' || view === 'unassigned')
     return (
-      <div className="rent-board">
-        {notice && <p role="status">{notice}</p>}
-        <fieldset disabled={save.isPending}>
-          <AreaPanel board={data.data} save={(body) => save.mutate(body)} />
+      <div className="rent-board region-board">
+        {notice && <p role={save.isError ? 'alert' : 'status'}>{notice}</p>}
+        <fieldset disabled={save.isPending || data.isFetching}>
+          {view === 'unassigned' || view === 'transfer' ? (
+            <section className="area-panel">
+              <StockMove
+                transfer={view === 'transfer'}
+                board={data.data}
+                save={(body) => save.mutate(body)}
+              />
+            </section>
+          ) : view === 'areas' ? (
+            <AreaPanel board={data.data} save={(body) => save.mutate(body)} />
+          ) : (
+            <AreaRouting board={data.data} save={(body) => save.mutate(body)} />
+          )}
         </fieldset>
       </div>
     );
@@ -209,7 +264,14 @@ export default function RentalBoard({
     <>
       <label>
         Tên loại tủ
-        <input name="name" defaultValue={p?.name} minLength={2} maxLength={100} required />
+        <input
+          data-autofocus
+          name="name"
+          defaultValue={p?.name}
+          minLength={2}
+          maxLength={100}
+          required
+        />
       </label>
       {!p && (
         <label>
@@ -225,10 +287,6 @@ export default function RentalBoard({
         Mô tả
         <input name="description" maxLength={500} defaultValue={p?.description ?? ''} />
       </label>
-      <label>
-        Đường dẫn ảnh
-        <input name="image" type="url" pattern="https://.*" defaultValue={p?.image ?? ''} />
-      </label>
       {p && (
         <label>
           Nhận đăng ký
@@ -238,10 +296,64 @@ export default function RentalBoard({
           </select>
         </label>
       )}
-      <button>{p ? 'Lưu thay đổi' : 'Tạo loại tủ'}</button>
+      {p && <button>Lưu thay đổi</button>}
     </>
   );
-  const board = (
+  const receivingAreas = data.data.areas?.filter((a) => a.managerId) ?? [];
+  const activeTypes = types.filter((t) => t.enabled);
+  const renderStock = () => (
+    <section className="rent-board" aria-label="Nhập tủ vào kho">
+      <h3>Thông tin nhập kho</h3>
+      {!activeTypes.length ? (
+        <p>Hãy tạo loại tủ đang mở cho thuê trong mục Loại tủ và giá thuê.</p>
+      ) : !receivingAreas.length ? (
+        <p>Hãy phân công quản lý cho khu vực nhận tủ trong mục Quản lý khu vực.</p>
+      ) : (
+        <>
+          <p>Tủ mới sẽ thuộc khu vực bạn chọn và dùng giá thuê chung của loại tủ.</p>
+          <form
+            className="admin-stock-entry"
+            onSubmit={(e) => {
+              const id = String(new FormData(e.currentTarget).get('typeId'));
+              submit('add', id)(e);
+            }}
+          >
+            <fieldset disabled={save.isPending || data.isFetching}>
+              <label>
+                Loại tủ
+                <select required name="typeId" defaultValue="">
+                  <option value="">Chọn loại tủ</option>
+                  {activeTypes.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.name} · {t.slots} ô · {price(t.fee)}/năm
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Kho nhận tủ
+                <select required name="areaId" defaultValue="">
+                  <option value="">Chọn khu vực</option>
+                  {receivingAreas.map((a) => (
+                    <option key={a.id} value={a.id}>
+                      {a.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Số lượng (1–50 tủ)
+                <input type="number" name="count" required min={1} max={50} defaultValue={1} />
+              </label>
+              <button>Nhập kho</button>
+            </fieldset>
+          </form>
+        </>
+      )}
+      {notice && <p role={save.isError ? 'alert' : 'status'}>{notice}</p>}
+    </section>
+  );
+  const renderBoard = () => (
     <section
       className={catalog ? 'rent-board type-catalog' : 'rent-board'}
       data-view={view}
@@ -255,15 +367,30 @@ export default function RentalBoard({
         ) : view !== 'request' ? (
           <h2>{office ? 'Kho và giá thuê' : 'Thuê theo loại tủ'}</h2>
         ) : null}
-        <button
-          type="button"
-          onClick={() => {
-            void data.refetch();
-            void queryClient.invalidateQueries({ queryKey: ['current-kiosk-application'] });
-          }}
-        >
-          {catalog && <RefreshCw size={15} aria-hidden="true" />} Làm mới
-        </button>
+        <div className="type-tools">
+          {role === 'ADMIN' && catalog && !onCreate && (
+            <button
+              type="button"
+              className="new-type-trigger"
+              onClick={() => {
+                setNotice('');
+                setCreating(true);
+              }}
+            >
+              <Plus size={16} aria-hidden="true" />
+              Thêm loại tủ
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => {
+              void data.refetch();
+              void queryClient.invalidateQueries({ queryKey: ['current-kiosk-application'] });
+            }}
+          >
+            {catalog && <RefreshCw size={15} aria-hidden="true" />} Làm mới
+          </button>
+        </div>
       </header>
       {view === 'request' && data.isError && (
         <p role="alert">Chưa cập nhật được yêu cầu thuê. Vui lòng làm mới.</p>
@@ -276,15 +403,6 @@ export default function RentalBoard({
         </p>
       )}
       <fieldset disabled={save.isPending || data.isFetching}>
-        {role === 'ADMIN' && data.data.areas && (
-          <AreaPanel board={data.data} save={(body) => save.mutate(body)} />
-        )}
-        {role === 'ADMIN' && view !== 'request' && !onCreate && (
-          <details>
-            <summary>＋ Thêm loại tủ</summary>
-            <form onSubmit={submit('type')}>{planFields()}</form>
-          </details>
-        )}
         {manage && view !== 'request' && types.length === 0 && (
           <p>Chưa có loại tủ. Vui lòng liên hệ Admin để tạo loại tủ.</p>
         )}
@@ -534,28 +652,6 @@ export default function RentalBoard({
                     {!manage && (
                       <div className="admin-unit-list">
                         <strong>Danh sách tủ ({stock.length})</strong>
-                        {p.enabled && (
-                          <form onSubmit={submit('add', p.id)}>
-                            <label>
-                              Kho nhận tủ
-                              <select name="areaId" required defaultValue="">
-                                <option value="">Chọn kho có quản lý</option>
-                                {data.data?.areas
-                                  ?.filter((a) => a.managerId)
-                                  .map((a) => (
-                                    <option key={a.id} value={a.id}>
-                                      {a.name}
-                                    </option>
-                                  ))}
-                              </select>
-                            </label>
-                            <label>
-                              Số tủ
-                              <input type="number" min={1} max={50} required name="count" />
-                            </label>
-                            <button>Nhập kho</button>
-                          </form>
-                        )}
                         {Object.entries(labels).map(([state, title]) => {
                           const group = stock.filter((k) => k.state === state);
                           return (
@@ -761,7 +857,40 @@ export default function RentalBoard({
   // Keep the full-screen dismiss button outside the rental form's button styles.
   return (
     <>
-      {board}
+      {view === 'stock' && role === 'ADMIN' ? renderStock() : renderBoard()}
+      {creating && (
+        <Modal
+          open
+          title="Thêm loại tủ mới"
+          className="new-type-modal"
+          onClose={() => {
+            setCreating(false);
+            setNotice('');
+          }}
+          closeDisabled={save.isPending}
+        >
+          <form className="new-type-form" onSubmit={submit('type')}>
+            <fieldset disabled={save.isPending}>{planFields()}</fieldset>
+            {notice && save.isError && <p role="alert">{notice}</p>}
+            <footer>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={save.isPending}
+                onClick={() => {
+                  setCreating(false);
+                  setNotice('');
+                }}
+              >
+                Hủy
+              </Button>
+              <Button type="submit" disabled={save.isPending}>
+                {save.isPending ? 'Đang tạo…' : 'Tạo loại tủ'}
+              </Button>
+            </footer>
+          </form>
+        </Modal>
+      )}
       <ConfirmDialog
         open={!!pendingConfirm}
         title={pendingConfirm?.title ?? ''}
@@ -776,6 +905,7 @@ export default function RentalBoard({
           setNotice('');
           save.mutate(payload, {
             onSuccess: () => {
+              if (payload.action === 'type' && !payload.id) setCreating(false);
               if (resetForm) {
                 resetForm.reset();
                 const details = resetForm.closest('details');

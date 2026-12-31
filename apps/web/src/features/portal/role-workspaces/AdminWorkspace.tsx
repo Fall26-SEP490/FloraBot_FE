@@ -94,6 +94,9 @@ function PortalUpdates() {
 
 export default function AdminWorkspace({ section = 'overview' }: { section?: string }) {
   const { t } = useTranslation();
+  const [stockTab, setStockTab] = React.useState<'list' | 'stock' | 'unassigned' | 'transfer'>(
+    'list',
+  );
   const session = useQuery(sessionQuery);
   const logout = useMutation({
     mutationFn: logoutSession,
@@ -159,28 +162,32 @@ export default function AdminWorkspace({ section = 'overview' }: { section?: str
           {section === 'approvals' && <AdminApprovalCenter actorId={session.data.id} />}
           {section === 'orders' && <WebRequests mode="admin" />}
           {section === 'managers' && (
-            <>
-              <AccountManagement
-                actorRole="ADMIN"
-                targetRole="OPERATIONS_MANAGER"
-                title="Đội ngũ quản lý vận hành"
-                eyebrow="Quản trị hệ thống"
-                description="Tạo tài khoản và quản lý trạng thái hoạt động của Quản lý vận hành."
-                createLabel="Thêm Quản lý vận hành"
-                itemName="Quản lý vận hành"
-                apiBase="/admin/managers"
-              />
-              <RentalBoard view="areas" actor={session.data.id} role={session.data.role} />
-            </>
+            <AccountManagement
+              actorRole="ADMIN"
+              targetRole="OPERATIONS_MANAGER"
+              title="Đội ngũ quản lý vận hành"
+              eyebrow="Quản trị hệ thống"
+              description="Tạo tài khoản và quản lý trạng thái hoạt động của Quản lý vận hành."
+              createLabel="Thêm Quản lý vận hành"
+              itemName="Quản lý vận hành"
+              apiBase="/admin/managers"
+            />
+          )}
+          {section === 'areas' && (
+            <RentalBoard view="areas" actor={session.data.id} role={session.data.role} />
+          )}
+          {section === 'rental-types' && (
+            <div className="admin-rental-stock">
+              <RentalBoard view="types" actor={session.data.id} role={session.data.role} />
+            </div>
           )}
           {section === 'accounts' && <AdminAccounts key={session.data.id} session={session.data} />}
           {section === 'installations' && (
-            <details className="admin-rental-stock">
-              <summary>Khu vực, kho và giá thuê</summary>
-              <RentalBoard actor={session.data.id} role={session.data.role} />
-            </details>
+            <>
+              <RentalBoard view="routing" actor={session.data.id} role={session.data.role} />
+              <OperationsInstallations session={session.data} />
+            </>
           )}
-          {section === 'installations' && <OperationsInstallations session={session.data} />}
           {section === 'shops' && <AdminSellers actorId={session.data.id} />}
           {section === 'tasks' && (
             <StaffTasks
@@ -193,7 +200,41 @@ export default function AdminWorkspace({ section = 'overview' }: { section?: str
               canReassign={false}
             />
           )}
-          {section === 'slots' && <AdminSlots actorId={session.data.id} />}
+          {section === 'slots' && (
+            <>
+              <div className="region-tabs" role="group" aria-label="Kho kiosk">
+                {(
+                  [
+                    ['list', 'Danh sách tủ'],
+                    ['stock', 'Nhập kho'],
+                    ['unassigned', 'Tủ chưa phân vùng'],
+                    ['transfer', 'Điều chuyển kho'],
+                  ] as const
+                ).map(([key, label]) => (
+                  <button
+                    type="button"
+                    key={key}
+                    aria-pressed={stockTab === key}
+                    onClick={() => setStockTab(key)}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              {stockTab === 'list' ? (
+                <AdminSlots actorId={session.data.id} />
+              ) : (
+                <div className="admin-rental-stock">
+                  <RentalBoard
+                    key={stockTab}
+                    view={stockTab}
+                    actor={session.data.id}
+                    role={session.data.role}
+                  />
+                </div>
+              )}
+            </>
+          )}
           {section === 'incidents' && <AdminIncidents />}
           {section === 'complaints' && <AdminComplaints />}
           {section === 'payment-channels' && <AdminPaymentChannels />}

@@ -19,7 +19,9 @@ for (const width of [390, 1440]) {
       }),
     );
     let channels: unknown[] = [];
-    await page.route('**/api/admin/payment-channels', (route) => route.fulfill({ json: channels }));
+    await page.route('**/api/admin/payment-channels*', (route) =>
+      route.fulfill({ json: { items: channels, page: 1, hasMore: false } }),
+    );
     let bound = 0;
     await page.route(`**/api/sellers/${sellerId}/payment-channel`, (route) => {
       expect(route.request().method()).toBe('PUT');
@@ -79,7 +81,7 @@ test('Admin sees the backend channel rebind reason and can retry verification', 
   await page.route('**/api/auth/me', (route) =>
     route.fulfill({ json: { id: 'admin-user', name: 'Admin', role: 'ADMIN' } }),
   );
-  await page.route('**/api/admin/payment-channels', (route) =>
+  await page.route('**/api/admin/payment-channels*', (route) =>
     route.fulfill({
       json: [
         {
