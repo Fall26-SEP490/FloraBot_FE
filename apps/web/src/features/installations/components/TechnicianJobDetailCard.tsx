@@ -1,3 +1,4 @@
+import { InstallationSensors } from './InstallationSensors';
 import { useEffect, useId, useRef } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Button, Check, CircleAlert, ListChecks, MapPin } from '@florabot/ui';
@@ -220,6 +221,13 @@ export function TechnicianJobDetailCard({
               scope="technician"
               resourceId={selectedJob.id}
               kioskCode={selectedJob.kioskCode}
+            />
+          )}
+          {selectedJob.kioskId && selectedJob.status !== 'SCHEDULED' && (
+            <InstallationSensors
+              key={selectedJob.id}
+              id={selectedJob.id}
+              readOnly={selectedJob.status === 'AWAITING_HANDOVER'}
             />
           )}
           <Esp32ConfigurationPanel

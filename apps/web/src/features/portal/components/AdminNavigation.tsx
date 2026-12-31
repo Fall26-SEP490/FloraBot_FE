@@ -29,19 +29,27 @@ const groups = [
     ],
   },
   {
+    title: 'Quản lý kiosk',
+    items: [
+      ['areas', LayoutDashboard],
+      ['rental-types', ClipboardList],
+      ['slots', LayoutGrid],
+      ['installations', FileText],
+    ],
+  },
+  {
     title: 'Theo dõi vận hành',
     items: [
       ['incidents', CircleAlert],
       ['tasks', ListChecks],
       ['orders', ClipboardList],
-      ['installations', FileText],
     ],
   },
   {
     title: 'Mạng lưới & tài khoản',
     items: [
       ['shops', Store],
-      ['slots', LayoutGrid],
+      ['payment-channels', CreditCard],
       ['accounts', Users],
       ['managers', UserRoundCog],
     ],
@@ -51,7 +59,6 @@ const groups = [
     items: [
       ['reconciliation', ScanLine],
       ['reports', ChartColumn],
-      ['payment-channels', CreditCard],
     ],
   },
 ] as const;
@@ -150,7 +157,7 @@ export default function AdminNavigation({
       ))}
       {filtered.length === 0 && (
         <p className="admin-nav-empty" role="status">
-          Không tìm thấy chức năng. Thử từ khóa “hoàn tiền” hoặc “kiosk”.
+          Không tìm thấy chức năng. Thử từ khóa “payOS” hoặc “kiosk”.
         </p>
       )}
     </>

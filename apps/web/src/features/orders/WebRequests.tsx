@@ -1472,7 +1472,7 @@ function OrderActions({
                   ) : fulfillSlots.length < emptyPreorderSlots.length ? (
                     <p className="quiet">
                       Ô có cảm biến chưa sẵn sàng cần Admin xác minh cảm biến cửa, cảm biến hoa và
-                      bật giám sát trong mục Phân bổ kiosk.
+                      bật giám sát trong mục Kho kiosk.
                     </p>
                   ) : null}
                   {(slots.isError || (!slots.isPending && fulfillSlots.length === 0)) && (

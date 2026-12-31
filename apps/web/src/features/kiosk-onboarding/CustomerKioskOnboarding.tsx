@@ -534,7 +534,15 @@ function CustomerKioskContent({
                             ))}
                           </select>
                         </label>
-                        {!areas.length && <p>Chưa có khu vực nhận hồ sơ.</p>}
+                        <p role="status">
+                          {!areas.length
+                            ? 'Chưa có khu vực nhận hồ sơ.'
+                            : !area
+                              ? 'Chọn khu vực lắp đặt để xem các loại tủ còn trống.'
+                              : offers.data?.some((t) => t.available > 0)
+                                ? `${area.name} còn ${offers.data.reduce((n, t) => n + t.available, 0)} tủ. Quản lý sẽ chọn tủ cụ thể khi duyệt hồ sơ.`
+                                : 'Khu vực này đã hết tủ. Vui lòng chọn khu vực khác.'}
+                        </p>
                       </div>
                     )}
                     {offers.isPending && <p role="status">Đang tải kho tủ…</p>}
@@ -550,7 +558,7 @@ function CustomerKioskContent({
                         </Button>
                       </div>
                     )}
-                    {offers.isSuccess && (!regional || area) && !(offers.data?.length ?? 0) && (
+                    {offers.isSuccess && !regional && !(offers.data?.length ?? 0) && (
                       <p role="status">Hiện chưa có tủ mở cho thuê.</p>
                     )}
                     {offers.isSuccess && (offers.data?.length ?? 0) > 0 && (

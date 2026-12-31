@@ -48,7 +48,7 @@ test('Admin can verify and enable sensors on Walk-in and Pre-order slots', async
   });
 
   await page.goto('/admin/slots');
-  await page.getByRole('button', { name: 'Xem phân bổ K-UI-01' }).click();
+  await page.getByRole('button', { name: 'Xem thiết bị K-UI-01' }).click();
   await page.getByRole('button', { name: 'Xem các ô tủ', exact: true }).click();
   await page.getByRole('button', { name: 'Cấu hình cảm biến ô S03' }).click();
   const preorderDialog = page.getByRole('dialog', { name: 'Cấu hình cảm biến ô S03' });
@@ -142,7 +142,7 @@ for (const width of [390, 1440]) {
     });
     await page.setViewportSize({ width, height: 960 });
     await page.goto('/admin/slots');
-    await page.getByRole('button', { name: 'Xem phân bổ K-UI-01' }).click();
+    await page.getByRole('button', { name: 'Xem thiết bị K-UI-01' }).click();
     await page.getByRole('button', { name: 'Xem các ô tủ', exact: true }).first().click();
     const panel = page.locator('.flower-presence').first();
     await expect(panel).toBeVisible();

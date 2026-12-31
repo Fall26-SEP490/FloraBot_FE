@@ -7,7 +7,7 @@ const directories = new RegExp(
       'sellers/[^/]+/(?:kiosks|staff(?:/accounts)?|staff-delivery-scopes|accessories|preorder-retrievals|kiosks/[^/]+/location-requests)',
       'operations/(?:kiosks/rental-inventory|eligible-kiosks|technicians|staff|sellers/[^/]+/(?:accounts|kiosks)|kiosk-applications/refunds|kiosk-location-requests)',
       'admin/sellers/[^/]+/report-kiosks',
-      'admin/(?:kiosks|slots|managers|staff|staff-delivery-scopes)',
+      'admin/(?:payment-channels|kiosks|slots|managers|staff|staff-delivery-scopes)',
       '(?:member/)?kiosks/[^/]+/catalog/accessories',
       'member/sellers/[^/]+/catalog/accessories',
       'staff/(?:kiosk-health|kiosk-installations(?:/[^/]+/evidence)?)',

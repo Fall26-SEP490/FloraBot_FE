@@ -30,9 +30,10 @@ for (const width of [390, 1440]) {
       await expect(page.locator('main table').first()).toBeVisible();
       await check(path);
     }
-    await page.route('**/api/kiosk-rentals', (r) =>
+    await page.route('**/api/kiosk-rentals*', (r) =>
       r.fulfill({
         json: {
+          areas: [{ id: 'q1', managerId: 'm', name: 'Quận 1', stock: {} }],
           types: [
             {
               id: 'type',
@@ -50,10 +51,18 @@ for (const width of [390, 1440]) {
       }),
     );
     await page.goto('/admin/installations');
-    await page.locator('.admin-rental-stock>summary').click();
+    await page.goto('/admin/rental-types');
     await page.getByRole('button', { name: 'Giá và thông tin Tủ tiêu chuẩn' }).click();
     await expect(page.getByText('Danh sách tủ (1)')).toBeVisible();
     await check('stock');
+    await page.goto('/admin/slots');
+    await page.getByRole('button', { name: 'Nhập kho', exact: true }).click();
+    const entry = page.locator('.admin-stock-entry');
+    await entry.getByLabel('Loại tủ').selectOption('type');
+    await entry.getByLabel('Kho nhận tủ').selectOption('q1');
+    await entry.getByRole('button', { name: 'Nhập kho' }).click();
+    await expect(page.getByText('Nhập 1 tủ loại Tủ tiêu chuẩn vào kho Quận 1?')).toBeVisible();
+    await check('stock-entry');
   });
 }
 for (const width of [390, 1440]) {
@@ -174,3 +183,72 @@ for (const width of [390, 1440]) {
     }
   });
 }
+
+for (const width of [390, 1440])
+  test('Admin creates a rental type from a modal ' + width, async ({ page }) => {
+    await setupAdminSurfaces(page);
+    await page.setViewportSize({ width, height: 800 });
+    const writes: unknown[] = [];
+    await page.route('**/api/kiosk-rentals*', (r) => {
+      if (r.request().method() === 'POST') writes.push(r.request().postDataJSON());
+      return r.fulfill({ json: { types: [], units: [], requests: [], configured: true } });
+    });
+    await page.goto('/admin/rental-types');
+    const trigger = page.getByRole('button', { name: 'Thêm loại tủ' });
+    await trigger.click();
+    const dialog = page.getByRole('dialog', { name: 'Thêm loại tủ mới' });
+    await expect(dialog.getByLabel('Tên loại tủ')).toBeFocused();
+    await expect(dialog.locator('input[type=file], input[type=url], [name=image]')).toHaveCount(0);
+    await expect.poll(() => dialog.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+    await dialog.getByRole('button', { name: 'Hủy', exact: true }).click();
+    await expect(trigger).toBeFocused();
+    await trigger.click();
+    await dialog.getByLabel('Tên loại tủ').fill('Tủ mẫu');
+    await dialog.getByLabel('Số ô mỗi tủ').fill('6');
+    await dialog.getByLabel(/Giá thuê 12/).fill('20000');
+    await dialog.getByRole('button', { name: 'Tạo loại tủ' }).click();
+    expect(writes).toEqual([]);
+    await page.getByRole('button', { name: 'Tạo loại tủ', exact: true }).last().click();
+    await expect(dialog).toHaveCount(0);
+    expect(writes).toEqual([
+      expect.objectContaining({ action: 'type', name: 'Tủ mẫu', slots: '6', fee: '20000' }),
+    ]);
+  });
+
+test('Admin edits a rental type without overwriting the stored image', async ({ page }) => {
+  await setupAdminSurfaces(page);
+  const writes: unknown[] = [];
+  await page.route('https://res.cloudinary.com/**', (r) => r.abort());
+  await page.route('**/api/kiosk-rentals**', (r) => {
+    if (r.request().method() === 'POST') writes.push(r.request().postDataJSON());
+    return r.fulfill({
+      json: {
+        types: [
+          {
+            name: 'Tủ mẫu',
+            slots: 6,
+            id: 't1',
+            fee: 20000,
+            enabled: true,
+            available: 0,
+            image: 'https://res.cloudinary.com/test/old.png',
+          },
+        ],
+        units: [],
+        requests: [],
+        configured: true,
+      },
+    });
+  });
+  await page.goto('/admin/rental-types');
+  await page.getByRole('button', { name: 'Giá và thông tin Tủ mẫu' }).click();
+  const form = page.locator('#edit-type-t1 form');
+  await expect(form.locator('input[type=file], input[type=url], [name=image]')).toHaveCount(0);
+  await form.getByLabel('Tên loại tủ').fill('Tủ mới');
+  const submit = page.getByRole('button', { name: 'Lưu thay đổi', exact: true });
+  await submit.first().click();
+  await submit.last().click();
+  await expect.poll(() => writes.length).toBe(1);
+  expect(writes[0]).toMatchObject({ action: 'type', id: 't1', name: 'Tủ mới' });
+  expect(writes[0]).not.toHaveProperty('image');
+});
