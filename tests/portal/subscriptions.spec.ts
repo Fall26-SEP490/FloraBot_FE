@@ -42,7 +42,7 @@ for (const width of [390, 1440]) {
     await page.goto('/seller/subscriptions');
     await expect(page.locator('#subscriptions')).toBeVisible();
     await expect(page.locator('.subscription-application-card')).toHaveCount(0);
-    await expect(page.getByRole('link', { name: 'Thuê thêm kiosk mới' })).toHaveAttribute(
+    await expect(page.getByRole('link', { name: 'Thuê thêm kiosk' })).toHaveAttribute(
       'href',
       '/thue-kiosk',
     );

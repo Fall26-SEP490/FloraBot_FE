@@ -158,15 +158,16 @@ function PortalUpdates() {
 export default function SellerWorkspace({ section = 'overview' }: { section?: string }) {
   const { t } = useTranslation();
   const params = useSearchParams();
-  const view = params.get('view');
+  const requestedView = params.get('view');
+  const view = requestedView === 'contracts' ? 'history' : requestedView;
   const rentalView =
-    !params.get('renewalId') && (view === 'history' || view === 'contracts' || view === 'refunds')
-      ? view
-      : 'current';
+    !params.get('renewalId') && (view === 'history' || view === 'refunds') ? view : 'current';
   const activeTab =
     section === 'subscriptions' && rentalView !== 'current'
       ? `subscriptions?view=${rentalView}`
-      : section;
+      : section === 'terminations'
+        ? 'subscriptions'
+        : section;
   const session = useQuery(sessionQuery);
   const shop = useQuery(sellerShopProfileQuery(session.data));
   const logout = useMutation({
@@ -301,7 +302,11 @@ export default function SellerWorkspace({ section = 'overview' }: { section?: st
           {section === 'products' && <Products session={session.data} />}
           {section === 'kiosks' && <SellerKiosks session={session.data} />}
           {section === 'subscriptions' && (
-            <Subscriptions session={session.data} view={rentalView} />
+            <Subscriptions
+              key={params.get('renewalId') ?? rentalView}
+              session={session.data}
+              view={rentalView}
+            />
           )}
           {section === 'stock' && <SellerStock session={session.data} />}
           {section === 'accessories' && <SellerAccessories session={session.data} />}

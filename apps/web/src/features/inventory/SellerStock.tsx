@@ -784,7 +784,13 @@ export default function SellerStock({ session }: { session: Session }) {
                             </td>
                             <td>
                               {slot.bouquetId || slot.productId ? (
-                                product?.name || 'Bó hoa trong tủ'
+                                <span className="stock-table-product">
+                                  <StockProductThumb
+                                    sellerId={sellerId}
+                                    productId={slot.productId}
+                                  />
+                                  <span>{product?.name || 'Bó hoa trong tủ'}</span>
+                                </span>
                               ) : (
                                 <span className="quiet">Ô trống</span>
                               )}

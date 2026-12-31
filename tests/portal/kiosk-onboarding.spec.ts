@@ -3,6 +3,75 @@ import { expect, test } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { mockPayos } from './payos.fixture';
 
+test.describe('Rental type picker', () => {
+  test.use({ hasTouch: true });
+
+  test('shows capacity and availability separately and disables sold-out rental types', async ({
+    page,
+  }) => {
+    await page.route('**/api/**', (route) => {
+      switch (new URL(route.request().url()).pathname) {
+        case '/api/auth/me':
+          return route.fulfill({ json: { id: 'customer-1', name: 'Lan Vy', role: 'CUSTOMER' } });
+        case '/api/kiosk-rentals':
+          return route.fulfill({
+            json: {
+              types: [
+                {
+                  id: 'type2',
+                  name: 'Tủ hai ô',
+                  slots: 2,
+                  fee: 10000,
+                  enabled: true,
+                  available: 1,
+                },
+                {
+                  id: 'type4',
+                  name: 'Tủ bốn ô',
+                  slots: 4,
+                  fee: 20000,
+                  enabled: true,
+                  available: 0,
+                },
+              ],
+              configured: true,
+              units: [],
+              requests: [],
+            },
+          });
+        case '/api/member/kiosk-applications/current':
+          return route.fulfill({ status: 404, json: { detail: 'Không tìm thấy hồ sơ' } });
+        default:
+          return route.fulfill({ json: [] });
+      }
+    });
+
+    for (const width of [390, 1280]) {
+      await page.setViewportSize({ width, height: 844 });
+      await page.goto('/thue-kiosk');
+      const available = page.locator('.rental-offer').filter({ hasText: 'Tủ hai ô' });
+      const soldOut = page.locator('.rental-offer').filter({ hasText: 'Tủ bốn ô' });
+      await expect(available.locator('.rental-offer-details')).toContainText('Sức chứa 2 ô');
+      await expect(available.locator('.rental-offer-price')).toContainText('Còn 1 tủ');
+      await expect(soldOut.locator('.rental-offer-price')).toContainText('Hết tủ');
+      await expect(soldOut.getByRole('radio')).toBeDisabled();
+      const help = available.getByRole('button', { name: 'Giải thích cách chia ô' });
+      if (width === 390) await help.tap();
+      else await help.hover();
+      const tip = available.getByRole('tooltip');
+      await expect(tip).toContainText('1 ô bán tại chỗ');
+      await expect(tip).toContainText('1 ô đặt trước');
+      await expect(tip).toBeInViewport({ ratio: 1 });
+      await expect(available.getByRole('radio')).not.toBeChecked();
+      if (width === 390) await page.locator('#slot-demand-heading').tap();
+      else await page.keyboard.press('Escape');
+      await expect(tip).toBeHidden();
+      await available.getByRole('radio').check();
+      await expect(available.getByRole('radio')).toBeChecked();
+    }
+  });
+});
+
 test.describe('Annual Kiosk Onboarding Workflow Tests', () => {
   test('Customer application: request a type, wait for approval, verify payment and request a refund', async ({
     page,
@@ -11,6 +80,7 @@ test.describe('Annual Kiosk Onboarding Workflow Tests', () => {
     let approved = false;
     let paymentLinkAttempts = 0;
     let submittedPayload: Record<string, unknown> | null = null;
+    const outsideAddress = '123 Nguyễn Văn Linh, Đà Nẵng';
     const offer = {
       id: 'kiosk-rental-1',
       name: 'Kiosk Nguyễn Huệ',
@@ -46,6 +116,8 @@ test.describe('Annual Kiosk Onboarding Workflow Tests', () => {
             types: [
               { id: 'type2', name: 'Tủ hai ô', slots: 2, fee: 10000, enabled: true, available: 1 },
             ],
+            regional: true,
+            areas: [{ id: 'hcm', name: 'TP.HCM', stock: { type2: 1 } }],
             configured: true,
             units: [],
             requests: submittedPayload
@@ -68,7 +140,7 @@ test.describe('Annual Kiosk Onboarding Workflow Tests', () => {
         if (!currentApp || !approved) {
           return route.fulfill({ status: 404, json: { detail: 'Không tìm thấy hồ sơ' } });
         }
-        return route.fulfill({ json: currentApp });
+        return route.fulfill({ json: { items: [currentApp], hasMore: false } });
       }
 
       if (path === '/api/kiosk-rentals' && route.request().method() === 'POST') {
@@ -156,10 +228,19 @@ test.describe('Annual Kiosk Onboarding Workflow Tests', () => {
       .analyze();
     expect(a11yResult.violations).toEqual([]);
 
+    await page.getByLabel('Khu vực kho tủ').selectOption('hcm');
+    await expect(page.getByLabel('Địa chỉ muốn lắp')).toBeDisabled();
     await page.getByRole('radio', { name: /Chọn loại tủ Tủ hai ô/ }).check();
+    await expect(page.getByLabel('Địa chỉ muốn lắp')).toBeEnabled();
     await page.route(/rsapi\.goong\.io\/Place\/AutoComplete/, (route) =>
       route.fulfill({
-        json: { status: 'OK', predictions: [{ place_id: 'p', description: offer.address }] },
+        json: {
+          status: 'OK',
+          predictions: [
+            { place_id: 'outside', description: outsideAddress },
+            { place_id: 'inside', description: offer.address },
+          ],
+        },
       }),
     );
     await page.route(/rsapi\.goong\.io\/Place\/Detail/, (route) =>
@@ -167,14 +248,22 @@ test.describe('Annual Kiosk Onboarding Workflow Tests', () => {
         json: {
           status: 'OK',
           result: {
-            formatted_address: offer.address,
+            formatted_address:
+              new URL(route.request().url()).searchParams.get('place_id') === 'outside'
+                ? outsideAddress
+                : '123 Nguyễn Huệ, Hồ Chí Minh, Việt Nam',
             geometry: { location: { lat: 10.78, lng: 106.69 } },
           },
         },
       }),
     );
+    await page.getByLabel('Địa chỉ muốn lắp').fill(outsideAddress);
+    await page.getByRole('option', { name: outsideAddress }).click();
+    await expect(page.getByRole('alert').filter({ hasText: 'thuộc khu vực TP.HCM' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Nộp hồ sơ thuê kiosk' })).toBeDisabled();
     await page.getByLabel('Địa chỉ muốn lắp').fill(offer.address);
     await page.getByRole('option', { name: offer.address }).click();
+    await expect(page.getByText('Đã xác định vị trí kiosk.')).toBeVisible();
     await expect(page.getByLabel('Phân chia ô')).toHaveCount(0);
 
     // Verify manual Latitude & Longitude inputs are removed from UI
@@ -203,7 +292,13 @@ test.describe('Annual Kiosk Onboarding Workflow Tests', () => {
     await page.getByRole('button', { name: 'Nộp hồ sơ thuê kiosk' }).click();
     await expect
       .poll(() => submittedPayload)
-      .toMatchObject({ action: 'request', id: 'type2', address: offer.address, walk: 1 });
+      .toMatchObject({
+        action: 'request',
+        areaId: 'hcm',
+        id: 'type2',
+        address: '123 Nguyễn Huệ, Hồ Chí Minh, Việt Nam',
+        walk: 1,
+      });
     await expect(page.getByRole('region', { name: 'Yêu cầu thuê đang chờ duyệt' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Thanh toán phí thuê' })).toHaveCount(0);
     approved = true;

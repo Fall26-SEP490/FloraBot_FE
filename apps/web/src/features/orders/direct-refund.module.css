@@ -1,0 +1,75 @@
+.dialog {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.dialog :global(.management-modal-header) {
+  align-items: center;
+}
+.summary,
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.summary {
+  background: #f2f7f1;
+  border-radius: 8px;
+  padding: 12px;
+  margin-bottom: 12px;
+}
+.summary span strong {
+  margin-left: 4px;
+  color: #205937;
+}
+.fields,
+.fields label {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+.fields p {
+  margin: 0;
+  color: #53695c;
+}
+.fields label {
+  gap: 6px;
+  font-weight: 600;
+}
+.fields input:not([type='checkbox']),
+.fields textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid #c9d9c8;
+  border-radius: 8px;
+  font: inherit;
+  font-weight: 400;
+  color: inherit;
+  resize: vertical;
+}
+.fields label.confirm {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-weight: 400;
+}
+.confirm input {
+  width: 16px;
+  height: 16px;
+  margin: 3px 0 0;
+  flex-shrink: 0;
+  accent-color: #174b35;
+}
+.fields [role='alert'] {
+  color: #a42c2c;
+}
+.actions {
+  justify-content: flex-end;
+  border-top: 1px solid #dfe9df;
+  padding-top: 14px;
+}

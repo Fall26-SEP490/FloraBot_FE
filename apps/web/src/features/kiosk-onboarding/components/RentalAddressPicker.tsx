@@ -13,16 +13,48 @@ const KioskPickerMap = dynamic(() => import('../../kiosk-location/components/Kio
   ),
 });
 
+function normalizeArea(value: string) {
+  const name = value
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .replace(/đ/g, 'd')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim()
+    .replace(/^(?:tp|thanh pho|tinh) /, '')
+    .replace(/ city$/, '');
+
+  if (['hcm', 'h c m', 'ho chi minh', 'sai gon', 'saigon'].includes(name)) {
+    return 'ho chi minh';
+  }
+  return name;
+}
+
+export function isRentalAddressInArea(address: string, areaName: string) {
+  const area = normalizeArea(areaName);
+  const parts = address.split(',').map(normalizeArea).filter(Boolean);
+  if (['viet nam', 'vietnam'].includes(parts.at(-1) ?? '')) parts.pop();
+  // Do not match a street or venue name against the configured area.
+  const administrativeParts = parts.length > 1 ? parts.slice(1) : parts;
+  if (area === 'ho chi minh') {
+    return parts.at(-1) === area;
+  }
+  return Boolean(area) && administrativeParts.includes(area);
+}
+
 export function RentalAddressPicker({
   address,
+  areaName,
   onChange,
 }: {
   address: string;
+  areaName?: string;
   onChange: (value: string, pin?: { latitude: number; longitude: number } | null) => void;
 }) {
   const [mapOpen, setMapOpen] = useState(false);
   const [pin, setPin] = useState<{ latitude: number; longitude: number } | null>(null);
   const [lookup, setLookup] = useState<'idle' | 'loading' | 'error'>('idle');
+  const [outsideArea, setOutsideArea] = useState(false);
   const [searchVersion, setSearchVersion] = useState(0);
   const request = useRef<AbortController | null>(null);
 
@@ -31,8 +63,11 @@ export function RentalAddressPicker({
   function updateAddress(value: string, point: typeof pin = null) {
     request.current?.abort();
     setLookup('idle');
-    setPin(point);
-    onChange(value, point);
+    const rejected = Boolean(point && areaName && !isRentalAddressInArea(value, areaName));
+    const acceptedPin = rejected ? null : point;
+    setOutsideArea(rejected);
+    setPin(acceptedPin);
+    onChange(value, acceptedPin);
   }
 
   async function selectPin(latitude: number, longitude: number) {
@@ -41,14 +76,14 @@ export function RentalAddressPicker({
     request.current = controller;
     setSearchVersion((version) => version + 1);
     setPin({ latitude, longitude });
+    setOutsideArea(false);
     setLookup('loading');
     onChange('');
     try {
       const value = await fetchGoongAddressAtPoint(latitude, longitude, controller.signal);
       if (controller.signal.aborted) return;
       if (value.length > 200) throw new Error('Địa chỉ vượt quá 200 ký tự.');
-      onChange(value, { latitude, longitude });
-      setLookup('idle');
+      updateAddress(value, { latitude, longitude });
     } catch {
       if (!controller.signal.aborted) setLookup('error');
     }
@@ -63,7 +98,9 @@ export function RentalAddressPicker({
         hint={
           mapOpen || lookup !== 'idle'
             ? ''
-            : 'Chọn gợi ý hoặc ghim vị trí. Quản lý sẽ dùng địa chỉ này để duyệt.'
+            : areaName
+              ? `Chọn gợi ý hoặc ghim vị trí trong khu vực ${areaName}.`
+              : 'Chọn gợi ý hoặc ghim vị trí. Quản lý sẽ dùng địa chỉ này để duyệt.'
         }
         labelAction={
           <button
@@ -92,6 +129,12 @@ export function RentalAddressPicker({
         />
       )}
       {lookup === 'loading' && <p role="status">Đang tìm địa chỉ…</p>}
+      {outsideArea && (
+        <p role="alert" className="kiosk-field-error">
+          Địa chỉ này chưa được xác nhận thuộc khu vực {areaName}. Hãy chọn địa chỉ khác hoặc đổi
+          khu vực kho tủ.
+        </p>
+      )}
       {lookup === 'error' && (
         <p role="alert" className="kiosk-field-error">
           Chưa lấy được địa chỉ tại ghim. Hãy đổi vị trí hoặc chọn gợi ý.

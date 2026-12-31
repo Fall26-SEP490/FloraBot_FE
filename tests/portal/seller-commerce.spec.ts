@@ -108,6 +108,63 @@ test('Seller sees own active channel and shop receipts', async ({ page }) => {
   await expect(page.getByRole('link', { name: 'Ví giao dịch cũ' })).toHaveCount(0);
 });
 
+for (const width of [1440, 390]) {
+  test(`Direct refund dialog fits the screen at ${width}px`, async ({ page }) => {
+    test.setTimeout(90000);
+    await page.setViewportSize({ width, height: 800 });
+    const base = `**/api/sellers/${sellerId}`;
+    await page.route(base + '/payment-channel', (r) => r.fulfill({ status: 404, json: {} }));
+    await page.route(base + '/payments?*', (r) =>
+      r.fulfill({
+        json: {
+          payments: [
+            {
+              id: 'paid',
+              orderCode: '275',
+              amount: 62000,
+              status: 'SUCCEEDED',
+              paidAt: '2026-12-27T06:36:01Z',
+              receiverAccountMasked: '****2288',
+            },
+          ],
+          totalCount: 1,
+        },
+      }),
+    );
+    await page.route(base + '/payments/paid', (r) =>
+      r.fulfill({
+        json: {
+          orders: [
+            {
+              id: 'order',
+              orderCode: 'FB261227-DB4155-TEST-LONG-ORDER-CODE',
+              amount: 62000,
+              status: 'COMPLETED',
+            },
+          ],
+        },
+      }),
+    );
+    await page.route(base + '/refunds', (r) => r.fulfill({ json: { status: 'PENDING' } }));
+    await page.goto('/seller/commerce');
+    const receipts = page.locator('.seller-receipts');
+    await receipts.getByRole('button', { name: 'Xem đơn', exact: true }).click();
+    await receipts.getByRole('button', { name: 'Hoàn tiền', exact: true }).click();
+    const modal = page.getByRole('dialog', { name: 'Tạo yêu cầu hoàn tiền' });
+    await expect(modal).toBeVisible();
+    await modal.getByLabel('Số tiền hoàn').fill('10000');
+    await modal.getByLabel('Lý do hoàn tiền').fill('Hoàn phí thiệp');
+    const send = modal.getByRole('button', { name: 'Tạo yêu cầu' });
+    await expect(send).toBeDisabled();
+    await modal.getByRole('checkbox').check();
+    expect(await modal.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+    await expect(send).toBeInViewport({ ratio: 0.99 });
+    await modal.screenshot({ path: test.info().outputPath('direct.png') });
+    await send.click();
+    await expect(modal.getByRole('status')).toContainText('Đã tạo yêu cầu');
+  });
+}
+
 for (const waitingForCustomer of [true, false]) {
   test(`Seller refund explains the next action when waiting for customer=${waitingForCustomer}`, async ({
     page,
@@ -145,7 +202,7 @@ for (const waitingForCustomer of [true, false]) {
       refunds.getByText(
         waitingForCustomer
           ? 'Khách cần bổ sung tài khoản nhận hoàn trên biên nhận. Sau đó tải lại hồ sơ để tiếp tục.'
-          : 'Đã gửi chứng từ. Chờ Admin đối chiếu để hoàn tất khoản hoàn.',
+          : 'Đã gửi chứng từ. Chờ quản lý vận hành đối chiếu để hoàn tất khoản hoàn.',
         { exact: true },
       ),
     ).toBeVisible();

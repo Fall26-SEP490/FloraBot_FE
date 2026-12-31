@@ -5,10 +5,12 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { QueryClientProvider, useQuery } from '@tanstack/react-query';
-import { ClipboardList, Flower2, LogIn, MapPin, Menu, Store, X } from '@florabot/ui';
+import { Boxes, ClipboardList, Flower2, LogIn, MapPin, Menu, Store, X } from '@florabot/ui';
 import { SiteSupport } from './SiteSupport';
 import FormFeedback from '@/shared/components/FormFeedback';
 import { workspaceBase } from '@/features/portal/config/workspaceSections';
+import { useKioskApplication } from '@/features/kiosk-onboarding/hooks/useKioskApplication';
+import { rentalBoardQuery } from '@/features/kiosk-rentals/rental-board.api';
 import { getRoleLabel } from '@/features/portal/config/roleRoutes';
 import {
   sellerShopProfileQuery,
@@ -77,6 +79,21 @@ function SiteHeader() {
     refetchOnWindowFocus: 'always',
   });
   const shop = useQuery(sellerShopProfileQuery(session.data));
+  const viewer = session.isError ? undefined : session.data;
+  const customer = viewer?.role === 'CUSTOMER' ? viewer : undefined;
+  const { applicationQuery, hasActiveApplication } = useKioskApplication(customer, { poll: false });
+  const waiting = useQuery({
+    ...rentalBoardQuery(customer?.id ?? ''),
+    enabled: !!customer && applicationQuery.isSuccess && !hasActiveApplication,
+    refetchInterval: false,
+    select: (board) => board.requests.some((request) => request.state === 'WAITING'),
+  });
+  const rentalLabel =
+    viewer?.role === 'SELLER'
+      ? 'Thuê thêm kiosk'
+      : customer && (hasActiveApplication || waiting.data)
+        ? 'Hồ sơ thuê'
+        : 'Thuê kiosk';
   const accountLinks: UserMenuLink[] = session.data
     ? [
         {
@@ -213,6 +230,15 @@ function SiteHeader() {
                 {label}
               </Link>
             ))}
+            <Link
+              href={viewer ? '/thue-kiosk' : '/dang-nhap?returnUrl=%2Fthue-kiosk'}
+              prefetch={false}
+              aria-current={currentPage('/thue-kiosk')}
+              onClick={() => setOpenedPath(null)}
+            >
+              <Boxes size={16} aria-hidden="true" />
+              {rentalLabel}
+            </Link>
           </div>
         </nav>
 

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { Button, CircleAlert } from '@florabot/ui';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { ConfirmDialog } from '@/shared/components/Modal';
 import { request, queryClient } from '@/shared/lib/api';
@@ -16,16 +17,16 @@ type Lease = {
   checks: Record<string, number>;
   terminating: boolean;
 };
-const names: Record<string, string> = {
-  flowers: 'Bó hoa còn trong tủ',
-  slots: 'Ô đang giữ hoặc chưa sẵn sàng',
-  extras: 'Phụ kiện',
-  orders: 'Đơn chưa xong',
-  requests: 'Yêu cầu đặt trước',
-  tasks: 'Công việc đang mở',
-  issues: 'Khiếu nại',
-  payments: 'Giao dịch đang chờ',
-  unlocks: 'Lượt mở tủ chưa kết thúc',
+const returnItems: Record<string, [string, string, string, string]> = {
+  flowers: ['Hoa còn trong tủ', 'bó', 'stock', 'Quản lý hoa'],
+  slots: ['Ô đang giữ hoặc chưa sẵn sàng', 'ô', 'stock', 'Xem ô tủ'],
+  extras: ['Phụ kiện còn trong tủ', 'phụ kiện', 'accessories', 'Xem phụ kiện'],
+  orders: ['Đơn chưa hoàn tất', 'đơn', 'orders', 'Xem đơn'],
+  requests: ['Yêu cầu đặt trước', 'yêu cầu', 'orders', 'Xem yêu cầu'],
+  tasks: ['Công việc đang mở', 'việc', 'tasks', 'Xem công việc'],
+  issues: ['Khiếu nại chưa xử lý', 'khiếu nại', 'complaints', 'Xem phản ánh'],
+  payments: ['Thanh toán đang chờ', 'giao dịch', 'commerce', 'Xem giao dịch'],
+  unlocks: ['Lượt mở tủ chưa kết thúc', 'lượt', 'stock', 'Xem ô tủ'],
 };
 const format = (s: string) =>
   new Date(s).toLocaleString('vi-VN', {
@@ -48,20 +49,59 @@ export function useLeases(scope: string, enabled = true) {
 export function blockers(row: Lease) {
   return Object.entries(row.checks).filter(([, count]) => count > 0);
 }
-export function ReturnWarning({ row }: { row: Lease }) {
+export function ReturnWarning({
+  row,
+  busy,
+  onRetry,
+  onClose,
+}: {
+  row?: Lease;
+  busy: boolean;
+  onRetry: () => void;
+  onClose: () => void;
+}) {
   return (
-    <div role="alert" className="lease-note">
-      <strong>Chưa thể trả tủ</strong>
-      <ul>
-        {blockers(row).map(([k, n]) => (
-          <li key={k}>
-            {names[k] ?? k} · {n}
-          </li>
-        ))}
-      </ul>
-      <p>Hoàn tất đơn của khách trước khi lấy hàng ra khỏi tủ.</p>
-      <Link href="/seller/stock">Quản lý hoa</Link> · <Link href="/seller/orders">Xem đơn</Link> ·{' '}
-      <Link href="/seller/accessories">Phụ kiện</Link>
+    <div className="lease-check">
+      <div className="lease-check-message" role="status">
+        <CircleAlert size={20} aria-hidden="true" />
+        <div>
+          <strong>{row ? 'Chưa thể trả tủ' : 'Chưa kiểm tra được điều kiện trả tủ'}</strong>
+          <p>
+            {row ? 'Hãy xử lý các mục bên dưới rồi kiểm tra lại.' : 'Vui lòng thử lại sau ít phút.'}
+          </p>
+        </div>
+      </div>
+      {row && (
+        <ul aria-label="Các mục cần xử lý">
+          {blockers(row).map(([key, count]) => {
+            const [label, unit, route, action] = returnItems[key] ?? [key, ''];
+            return (
+              <li key={key}>
+                <span>{label}</span>
+                <strong>
+                  {count} {unit}
+                </strong>
+                {route && (
+                  <Link href={`/seller/${route}`} className="button button-outline">
+                    {action}
+                  </Link>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {row && (row.checks.flowers > 0 || row.checks.extras > 0) && (
+        <p>Hoàn tất đơn của khách trước khi thu hồi hàng trong tủ.</p>
+      )}
+      <div className="lease-check-actions">
+        <Button type="button" variant="outline" onClick={onClose}>
+          Đóng
+        </Button>
+        <Button type="button" disabled={busy} onClick={onRetry}>
+          {busy ? 'Đang kiểm tra…' : 'Kiểm tra lại'}
+        </Button>
+      </div>
     </div>
   );
 }

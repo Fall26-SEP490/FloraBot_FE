@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import SellerPagination from '@/shared/components/SellerPagination';
 import { useQuery } from '@tanstack/react-query';
 import { Button } from '@florabot/ui';
 import { Modal } from '@/shared/components/Modal';
@@ -99,10 +100,16 @@ export function LeaseReview({ userId }: { userId: string }) {
   const board = useQuery(rentalBoardQuery(userId));
   const [requestId, select] = useState<string | null>(null);
   const records = board.data?.acceptances ?? [];
+  const [page, setPage] = useState(1);
+  const pageSize = 10;
+  const pages = Math.max(1, Math.ceil(records.length / pageSize));
+  const currentPage = Math.min(page, pages);
   const current = records.find((row) => row.requestId === requestId);
   return (
-    <section className="business-panel">
-      <h2>Hợp đồng đã xác nhận{board.data ? ` (${records.length})` : ''}</h2>
+    <section className="business-panel subscription-history lease-accepted">
+      <div className="subscription-section-head">
+        <h2>Hợp đồng đã xác nhận{board.data ? ` (${records.length})` : ''}</h2>
+      </div>
       {board.isPending && <p role="status">Đang tải hợp đồng…</p>}
       {board.isError && (
         <p role="status">
@@ -114,29 +121,54 @@ export function LeaseReview({ userId }: { userId: string }) {
       )}
       {board.isSuccess && records.length === 0 && <p>Chưa có hợp đồng đã xác nhận.</p>}
       {records.length > 0 && (
-        <ul className="lease-record-list">
-          {records.map((row) => (
-            <li key={row.requestId}>
-              <strong>{row.name || row.typeName}</strong>
-              <span>{rentalMoney(row.fee)} / 12 tháng</span>
-              <span>{acceptedTime(row)}</span>
-              {row.version === contract.version ? (
-                <Button variant="outline" type="button" onClick={() => select(row.requestId)}>
-                  Xem hợp đồng
-                </Button>
-              ) : (
-                <span>Phiên bản chưa được hỗ trợ</span>
-              )}
-            </li>
-          ))}
-        </ul>
+        <div className="business-table-scroll">
+          <table className="business-table rental-history-table">
+            <thead>
+              <tr>
+                <th>Tên kiosk</th>
+                <th>Phí thuê 12 tháng</th>
+                <th>Ngày xác nhận</th>
+                <th>Thao tác</th>
+              </tr>
+            </thead>
+            <tbody>
+              {records.slice((currentPage - 1) * pageSize, currentPage * pageSize).map((row) => (
+                <tr key={row.requestId}>
+                  <td data-label="Tên kiosk">
+                    <strong>{row.name || row.typeName}</strong>
+                  </td>
+                  <td data-label="Phí thuê 12 tháng">{rentalMoney(row.fee)}</td>
+                  <td data-label="Ngày xác nhận">{acceptedTime(row)}</td>
+                  <td data-label="Thao tác">
+                    {row.version === contract.version ? (
+                      <Button variant="outline" type="button" onClick={() => select(row.requestId)}>
+                        Xem hợp đồng
+                      </Button>
+                    ) : (
+                      <span>Phiên bản chưa được hỗ trợ</span>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {pages > 1 && (
+        <SellerPagination
+          ariaLabel="Phân trang hợp đồng"
+          page={currentPage}
+          totalPages={pages}
+          onPageChange={setPage}
+        />
       )}
       {current && current.version === contract.version && (
         <Modal
           open
-          className="lease-contract-dialog"
+          size="lg"
+          className="lease-contract-dialog lease-accepted-dialog"
           title="Hợp đồng thuê kiosk"
-          description={'Đã xác nhận lúc ' + acceptedTime(current) + ' · ' + current.version}
+          description={'Đã xác nhận lúc ' + acceptedTime(current)}
           onClose={() => select(null)}
         >
           <div className="lease-contract">
@@ -153,6 +185,11 @@ export function LeaseReview({ userId }: { userId: string }) {
                 preorderSlots: current.slots - current.walk,
               }}
             />
+            <div className="lease-contract-actions">
+              <Button type="button" variant="outline" onClick={() => select(null)}>
+                Đóng
+              </Button>
+            </div>
           </div>
         </Modal>
       )}

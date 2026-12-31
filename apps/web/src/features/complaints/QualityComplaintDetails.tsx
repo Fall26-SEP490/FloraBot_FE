@@ -3,6 +3,8 @@ import {
   Button,
   Check,
   CheckCircle2,
+  ClipboardList,
+  MessageSquare,
   ChevronDown,
   Clock,
   Eye,
@@ -158,7 +160,7 @@ function EvidencePhoto({
           >
             <img className={customer ? styles.customerPhoto : styles.photo} src={src} alt={label} />
             <span>
-              {customer && <Eye size={14} aria-hidden="true" />}
+              {(customer || scope === 'seller') && <Eye size={14} aria-hidden="true" />}
               Phóng to ảnh
             </span>
           </button>
@@ -186,6 +188,7 @@ function EvidencePhoto({
               setAttempt((value) => value + 1);
             }}
           >
+            {scope === 'seller' && <Eye size={15} aria-hidden="true" />}
             {failed ? 'Thử tải lại ảnh' : attempt ? 'Đang tải ảnh…' : 'Xem ảnh'}
           </Button>
         </div>
@@ -368,7 +371,10 @@ export default function QualityComplaintDetails({
     return (
       <>
         <section className={sellerStyles.detailSection} aria-label="Phản ánh của khách">
-          <h3>Phản ánh của khách</h3>
+          <h3>
+            <MessageSquare size={17} aria-hidden="true" />
+            Phản ánh của khách
+          </h3>
           <p className={sellerStyles.customerReason}>{detail.reason}</p>
           {detail.items.length > 0 && (
             <dl className={`${sellerStyles.facts} ${sellerStyles.orderFacts}`}>
@@ -378,7 +384,7 @@ export default function QualityComplaintDetails({
                   <ul>
                     {detail.items.map((item) => (
                       <li key={item.orderItemId}>
-                        {item.name}
+                        <strong>{item.name}</strong>
                         {item.slotCode && <span>Ô {item.slotCode}</span>}
                       </li>
                     ))}
@@ -391,12 +397,20 @@ export default function QualityComplaintDetails({
         {(detail.resolution || task || detail.outcome === 'REFUND_REVIEW') && (
           <section className={sellerStyles.detailSection} aria-label="Quá trình xử lý">
             <div className={sellerStyles.sectionHeading}>
-              <h3>Xử lý phản ánh</h3>
+              <h3>
+                <ClipboardList size={17} aria-hidden="true" />
+                Xử lý phản ánh
+              </h3>
               {detail.resolvedAt && <span>Hoàn tất {sellerDate(detail.resolvedAt)}</span>}
             </div>
             {detail.resolution && (
-              <div className={sellerStyles.result}>
-                <strong>Kết quả xử lý</strong>
+              <div
+                className={sellerStyles.result}
+                data-resolved={detail.handlingState === 'RESOLVED'}
+              >
+                <strong>
+                  {detail.handlingState === 'RESOLVED' ? 'Kết quả xử lý' : 'Ghi chú xử lý'}
+                </strong>
                 <p>{detail.resolution}</p>
               </div>
             )}
@@ -423,12 +437,17 @@ export default function QualityComplaintDetails({
         )}
         {replacement && (
           <section className={sellerStyles.detailSection} aria-label="Hoa thay thế">
-            <h3>Hoa thay thế</h3>
-            <div className={sellerStyles.replacement}>
-              <span className={sellerStyles.badge}>
-                {qualityLabels[replacement.state] || replacement.state}
-              </span>
-              <span>Ô {replacement.slotCode}</span>
+            <div className={sellerStyles.sectionHeading}>
+              <h3>
+                <Package size={17} aria-hidden="true" />
+                Hoa thay thế
+              </h3>
+              <div className={sellerStyles.replacement}>
+                <span className={sellerStyles.badge} data-state={detail.handlingState}>
+                  {qualityLabels[replacement.state] || replacement.state}
+                </span>
+                <span>Ô {replacement.slotCode}</span>
+              </div>
             </div>
             {replacement.state === 'READY' && (
               <p className={sellerStyles.quiet}>
@@ -450,6 +469,7 @@ export default function QualityComplaintDetails({
         )}
         <section className={sellerStyles.detailSection} aria-label="Ảnh minh chứng">
           <h3>
+            <ImageIcon size={17} aria-hidden="true" />
             Ảnh minh chứng
             {evidence.items.length > 0 && (
               <span>

@@ -1,3 +1,80 @@
+.rental-detail-modal .lease-check {
+  display: grid;
+  gap: 14px;
+  margin-top: 18px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #203e31;
+}
+.lease-check .lease-check-message {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 14px 16px;
+  border: 1px solid #f2d9a4;
+  border-radius: 10px;
+  background: #fff8e8;
+  color: #794607;
+}
+.lease-check-message svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+.lease-check-message strong {
+  font-size: 16px;
+}
+.lease-check p {
+  margin: 0;
+}
+.lease-check > p {
+  color: #52695e;
+  font-size: 13px;
+}
+.lease-check ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  border: 1px solid #dce5dc;
+  border-radius: 10px;
+}
+.lease-check li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 144px;
+  align-items: center;
+  gap: 10px 20px;
+  padding: 12px 16px;
+  overflow-wrap: anywhere;
+}
+.lease-check li + li {
+  border-top: 1px solid #e3ebe4;
+}
+.lease-check li a.button {
+  padding: 8px 10px;
+  font-size: 13px;
+  min-height: 36px;
+  height: auto;
+  text-decoration: none;
+}
+.lease-check-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+  border-top: 1px solid #dce5dc;
+  padding-top: 16px;
+}
+@media (max-width: 560px) {
+  .lease-check li {
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding: 12px;
+  }
+  .lease-check li a {
+    grid-column: 1 / -1;
+  }
+  .lease-check-actions button {
+    flex: 1 0 auto;
+  }
+}
 .lease-note {
   padding: 1rem 1.25rem;
   margin: 1rem 0;

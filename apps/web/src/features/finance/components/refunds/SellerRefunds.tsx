@@ -6,7 +6,7 @@ import RefreshRegion from '@/shared/components/RefreshRegion';
 import { Modal } from '@/shared/components/Modal';
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { Button } from '@florabot/ui';
+import { Button, Copy, EyeOff, CreditCard, ClipboardCheck } from '@florabot/ui';
 import type { components } from '../../../../../../../packages/contracts/src/generated/api';
 import EvidenceUpload from '@/shared/components/EvidenceUpload';
 import VietnamDateInput from '@/shared/components/VietnamDateInput';
@@ -68,44 +68,68 @@ const refundStatusStyles: Record<string, { bg: string; color: string; border: st
   CANCELLED: { bg: '#f3f4f6', color: '#374151', border: '#d1d5db' },
 };
 
-function RefundCard({ id, sellerId }: { id: string; sellerId: string }) {
+function CopyValue({ value, label }: { value: string; label: string }) {
+  const [feedback, setFeedback] = useState('');
+  useEffect(() => {
+    if (!feedback) return;
+    const timer = window.setTimeout(() => setFeedback(''), 2200);
+    return () => window.clearTimeout(timer);
+  }, [feedback]);
+  return (
+    <button
+      className="refund-copy"
+      type="button"
+      aria-label={`Sao chép ${label}`}
+      title={`Sao chép ${label}`}
+      onClick={async () => {
+        try {
+          await navigator.clipboard.writeText(value);
+          setFeedback('Đã chép');
+        } catch {
+          setFeedback('Hãy chép thủ công');
+        }
+      }}
+    >
+      <Copy size={15} aria-hidden="true" />
+      <span role="status">{feedback}</span>
+    </button>
+  );
+}
+
+function RefundCard({
+  id,
+  sellerId,
+  onClose,
+}: {
+  id: string;
+  sellerId: string;
+  onClose: () => void;
+}) {
   const base = `/sellers/${sellerId}/refunds/${id}`;
   const [bank, setBank] = useState<Bank | null>(null);
-  const [transferDraftOpen, setTransferDraftOpen] = useState(false);
+  const [bankHidden, setBankHidden] = useState(false);
   const [reason, setReason] = useState('');
   const [providerReference, setProviderReference] = useState('');
   const [transferredAt, setTransferredAt] = useState('');
   const [evidenceTicket, setEvidenceTicket] = useState('');
   const [confirmed, setConfirmed] = useState(false);
-  const [notice, setNotice] = useState('');
   const detail = useQuery({
     queryKey: ['seller-refund-detail', id],
     queryFn: () => request<Detail>(base),
   });
-  useEffect(() => {
-    const hide = () => {
-      if (document.hidden) {
-        setBank(null);
-        setConfirmed(false);
-      }
-    };
-    document.addEventListener('visibilitychange', hide);
-    return () => document.removeEventListener('visibilitychange', hide);
-  }, []);
-  useEffect(() => {
-    if (!bank) return;
-    const timer = window.setTimeout(() => {
-      setBank(null);
-      setConfirmed(false);
-    }, 60_000);
-    return () => window.clearTimeout(timer);
-  }, [bank]);
   const reveal = useMutation({
     mutationFn: () =>
       request<Bank>(`${base}/bank-details`, { reason: reason.trim() }, true, 'POST'),
     onSuccess: (details) => {
-      setTransferDraftOpen(true);
-      if (!document.hidden) setBank(details);
+      if (
+        bank &&
+        (bank.account !== details.account ||
+          bank.bankName !== details.bankName ||
+          bank.holder !== details.holder)
+      )
+        setConfirmed(false);
+      setBankHidden(false);
+      setBank(details);
     },
   });
   const submit = useMutation({
@@ -130,12 +154,11 @@ function RefundCard({ id, sellerId }: { id: string; sellerId: string }) {
     },
     onSuccess: async () => {
       setBank(null);
-      setTransferDraftOpen(false);
+      setBankHidden(false);
       setProviderReference('');
       setTransferredAt('');
       setEvidenceTicket('');
       setConfirmed(false);
-      setNotice('Đã ghi nhận chứng từ chuyển khoản. Kiểm tra trạng thái bên dưới.');
       await queryClient.invalidateQueries({ queryKey: ['seller-refund-detail', id] });
       await queryClient.invalidateQueries({ queryKey: ['seller-refunds', sellerId] });
     },
@@ -144,209 +167,298 @@ function RefundCard({ id, sellerId }: { id: string; sellerId: string }) {
   if (!detail.data)
     return <p role="alert">{detail.error?.message || 'Không tìm thấy khoản hoàn.'}</p>;
   const item = detail.data;
+  const canPrepare = !item.submission || item.submission.status === 'REJECTED';
+  const showDraft = item.canSubmitTransfer && !!bank && canPrepare;
+  const visibleBank = item.canAccessBank && canPrepare && !bankHidden ? bank : null;
+  const hiddenDraft = showDraft && item.canAccessBank && bankHidden;
+  const revealButton = (
+    <Button
+      variant="outline"
+      disabled={reason.trim().length < 5 || reveal.isPending || submit.isPending}
+      onClick={() => reveal.mutate()}
+    >
+      {reveal.isPending
+        ? 'Đang tải…'
+        : bankHidden
+          ? 'Hiện lại tài khoản nhận tiền'
+          : 'Xem tài khoản nhận tiền'}
+    </Button>
+  );
   return (
     <div className="business-refund-detail">
-      {detail.isError && (
-        <div role="alert">
-          Chưa tải được trạng thái mới. Bản nháp vẫn được giữ.
-          <IconActionButton
-            variant="outline"
-            onClick={() => detail.refetch()}
-            disabled={detail.isFetching}
-            action="reload"
-            label="Tải lại khoản hoàn"
-          />
-        </div>
-      )}
-      <div className="refund-detail-heading">
-        <h3>Đơn {item.orderCode}</h3>
-        <span
-          className="refund-status-pill"
-          data-status={item.status}
-          style={
-            refundStatusStyles[item.status]
-              ? {
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  padding: '2px 10px',
-                  borderRadius: '20px',
-                  fontSize: '12px',
-                  fontWeight: 600,
-                  background: refundStatusStyles[item.status].bg,
-                  color: refundStatusStyles[item.status].color,
-                  border: `1px solid ${refundStatusStyles[item.status].border}`,
-                }
-              : undefined
-          }
-        >
-          {refundStatusLabel(item)}
-        </span>
-      </div>
-      <div className="refund-detail-amount">
-        <span>Số tiền hoàn</span>
-        <strong>{money(item.amount)}</strong>
-      </div>
-      {item.status === 'PENDING' && (
-        <p className="business-note">
-          {!item.isApproved
-            ? 'Chờ quản lý vận hành duyệt yêu cầu trước khi chuyển khoản cho khách.'
-            : item.submission?.status === 'PENDING_REVIEW'
-              ? 'Đã gửi chứng từ. Chờ quản lý vận hành đối chiếu để hoàn tất khoản hoàn.'
-              : !item.canAccessBank
-                ? 'Khách cần bổ sung tài khoản nhận hoàn trên biên nhận. Sau đó tải lại hồ sơ để tiếp tục.'
-                : 'Chuyển khoản cho khách và gửi chứng từ để đối chiếu.'}
-        </p>
-      )}
-      {item.reason && (
-        <div className="refund-detail-reason">
-          <span>Lý do hoàn tiền</span>
-          <p>{item.reason.replace(/^AUTO_REFUND:\s*/i, 'Hoàn tự động: ')}</p>
-        </div>
-      )}
-      {item.submission && (
-        <div>
-          <p>
-            Chứng từ: {item.submission.providerReference} ·{' '}
-            {(
-              {
-                PENDING_REVIEW: 'Chờ đối chiếu',
-                REJECTED: 'Bị từ chối',
-                CONFIRMED: 'Đã ghi nhận',
-              } as Record<string, string>
-            )[item.submission.status] || item.submission.status}
-            {item.submission.attemptCount != null
-              ? ` · Chứng từ lần ${item.submission.attemptCount}`
-              : ''}
-          </p>
-          {item.submission.reviewReason && (
-            <p role="alert">
-              Lý do quản lý vận hành từ chối chứng từ: {item.submission.reviewReason}
+      <div className="refund-body">
+        {detail.isError && (
+          <div role="alert">
+            Chưa tải được trạng thái mới. Bản nháp vẫn được giữ.
+            <IconActionButton
+              variant="outline"
+              onClick={() => detail.refetch()}
+              disabled={detail.isFetching}
+              action="reload"
+              label="Tải lại khoản hoàn"
+            />
+          </div>
+        )}
+        <section className="refund-summary">
+          <div className="refund-detail-heading">
+            <h3>Đơn {item.orderCode}</h3>
+            <span
+              className="refund-status-pill"
+              data-status={item.status}
+              style={
+                refundStatusStyles[item.status]
+                  ? {
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      padding: '2px 10px',
+                      borderRadius: '20px',
+                      fontSize: '12px',
+                      fontWeight: 600,
+                      background: refundStatusStyles[item.status].bg,
+                      color: refundStatusStyles[item.status].color,
+                      border: `1px solid ${refundStatusStyles[item.status].border}`,
+                    }
+                  : undefined
+              }
+            >
+              {refundStatusLabel(item)}
+            </span>
+          </div>
+          <div className="refund-detail-amount">
+            <span>Số tiền hoàn</span>
+            <strong>{money(item.amount)}</strong>
+          </div>
+          {item.reason && (
+            <div className="refund-detail-reason">
+              <span>Lý do hoàn tiền</span>
+              <p>{item.reason.replace(/^AUTO_REFUND:\s*/i, 'Hoàn tự động: ')}</p>
+            </div>
+          )}
+        </section>
+        {item.status === 'PENDING' &&
+          (!item.isApproved ||
+            !item.canAccessBank ||
+            item.submission?.status === 'PENDING_REVIEW') && (
+            <p className="business-note">
+              {!item.isApproved
+                ? 'Chờ quản lý vận hành duyệt yêu cầu trước khi chuyển khoản cho khách.'
+                : item.submission?.status === 'PENDING_REVIEW'
+                  ? 'Đã gửi chứng từ. Chờ quản lý vận hành đối chiếu để hoàn tất khoản hoàn.'
+                  : 'Khách cần bổ sung tài khoản nhận hoàn trên biên nhận. Sau đó tải lại hồ sơ để tiếp tục.'}
             </p>
           )}
-        </div>
-      )}
-      {item.canAccessBank && (!item.submission || item.submission.status === 'REJECTED') && (
-        <div className="business-form">
-          <label htmlFor={`bank-reason-${id}`}>
-            Lý do xem tài khoản nhận hoàn{' '}
-            <span className="finance-required" aria-hidden="true">
-              *
-            </span>
-          </label>
-          <input
-            id={`bank-reason-${id}`}
-            minLength={5}
-            maxLength={500}
-            value={reason}
-            onChange={(event) => setReason(event.target.value)}
-          />
-          <Button
-            variant="outline"
-            disabled={reason.trim().length < 5 || reveal.isPending}
-            onClick={() => reveal.mutate()}
-          >
-            {transferDraftOpen && !bank
-              ? 'Hiện lại tài khoản nhận tiền'
-              : 'Xem tài khoản nhận tiền'}
-          </Button>
-        </div>
-      )}
-      {bank && (
-        <div className="business-note">
-          <p>
-            Ngân hàng: <strong>{bank.bankName}</strong>
-          </p>
-          <p>
-            Chủ tài khoản: <strong>{bank.holder}</strong>
-          </p>
-          <p>
-            Số tài khoản: <strong>{bank.account}</strong>
-          </p>
-          <p>Thông tin này tự ẩn sau 60 giây hoặc khi rời tab.</p>
-        </div>
-      )}
-      {item.canSubmitTransfer &&
-        transferDraftOpen &&
-        (!item.submission || item.submission.status === 'REJECTED') && (
-          <div className="business-form">
-            <p>
-              {item.submission?.status === 'REJECTED'
-                ? 'Chứng từ trước đó bị từ chối. Vui lòng kiểm tra lại và gửi chứng từ chuyển khoản mới (tối đa 3 lần gửi lại).'
-                : 'Chỉ gửi xác nhận sau khi bạn đã tự chuyển khoản đúng số tiền và tài khoản trên.'}
-            </p>
-            <label htmlFor={`refund-reference-${id}`}>
-              Mã giao dịch ngân hàng{' '}
-              <span className="finance-required" aria-hidden="true">
-                *
+        {item.submission && (
+          <section className="refund-proof" aria-label="Chứng từ chuyển khoản">
+            <div className="refund-detail-heading">
+              <h3>
+                <ClipboardCheck size={17} aria-hidden="true" />
+                Chứng từ chuyển khoản
+              </h3>
+              <span role="status" data-state={item.submission.status}>
+                {(
+                  {
+                    PENDING_REVIEW: 'Chờ đối chiếu',
+                    REJECTED: 'Bị từ chối',
+                    CONFIRMED: 'Đã ghi nhận',
+                  } as Record<string, string>
+                )[item.submission.status] || item.submission.status}
               </span>
-            </label>
-            <input
-              id={`refund-reference-${id}`}
-              minLength={3}
-              maxLength={100}
-              value={providerReference}
-              onChange={(event) => setProviderReference(event.target.value)}
-            />
-            <label htmlFor={`refund-time-${id}`}>
-              Thời điểm chuyển khoản{' '}
-              <span className="finance-required" aria-hidden="true">
-                *
-              </span>
-            </label>
-            <VietnamDateInput
-              id={`refund-time-${id}`}
-              kind="datetime-local"
-              label="Thời điểm chuyển khoản"
-              required
-              value={transferredAt}
-              onValueChange={setTransferredAt}
-            />
+            </div>
+            <dl>
+              <div>
+                <dt>Mã giao dịch</dt>
+                <dd>{item.submission.providerReference}</dd>
+              </div>
+              {item.submission.attemptCount != null && (
+                <div>
+                  <dt>Lần gửi</dt>
+                  <dd>{item.submission.attemptCount}</dd>
+                </div>
+              )}
+            </dl>
+            {item.submission.reviewReason && (
+              <p role="alert">
+                Lý do quản lý vận hành từ chối chứng từ: {item.submission.reviewReason}
+              </p>
+            )}
+          </section>
+        )}
+        {item.canAccessBank && canPrepare && !hiddenDraft && (
+          <section className="business-form refund-bank">
+            <div className="refund-detail-heading">
+              <h3>
+                <CreditCard size={17} aria-hidden="true" />
+                Tài khoản nhận tiền
+              </h3>
+              {visibleBank && (
+                <button type="button" className="refund-hide" onClick={() => setBankHidden(true)}>
+                  <EyeOff size={15} aria-hidden="true" />
+                  Ẩn
+                </button>
+              )}
+            </div>
+            {visibleBank ? (
+              <>
+                <dl>
+                  <div>
+                    <dt>Ngân hàng</dt>
+                    <dd>{visibleBank.bankName}</dd>
+                  </div>
+                  <div>
+                    <dt>Số tài khoản</dt>
+                    <dd>
+                      <span>{visibleBank.account}</span>
+                      <CopyValue value={visibleBank.account} label="số tài khoản" />
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Chủ tài khoản</dt>
+                    <dd>{visibleBank.holder}</dd>
+                  </div>
+                  <div>
+                    <dt>Số tiền hoàn</dt>
+                    <dd>
+                      <span>{money(item.amount)}</span>
+                      <CopyValue value={String(item.amount)} label="số tiền" />
+                    </dd>
+                  </div>
+                </dl>
+              </>
+            ) : (
+              <>
+                <label htmlFor={`bank-reason-${id}`}>
+                  Lý do xem tài khoản nhận hoàn{' '}
+                  <span className="finance-required" aria-hidden="true">
+                    *
+                  </span>
+                </label>
+                <div className="refund-reveal">
+                  <input
+                    id={`bank-reason-${id}`}
+                    disabled={reveal.isPending}
+                    required
+                    minLength={5}
+                    maxLength={500}
+                    value={reason}
+                    placeholder="Nhập lý do (ít nhất 5 ký tự)"
+                    onChange={(event) => setReason(event.target.value)}
+                  />
+                  {revealButton}
+                </div>
+              </>
+            )}
+            {reveal.isError && <p role="alert">{reveal.error.message}</p>}
+          </section>
+        )}
+        {showDraft && (
+          <section className="business-form refund-transfer">
+            <h3>
+              <ClipboardCheck size={17} aria-hidden="true" />
+              Thông tin chuyển khoản
+            </h3>
+            {item.submission?.status === 'REJECTED' && (
+              <p className="business-note">Kiểm tra và gửi lại chứng từ mới (tối đa 3 lần).</p>
+            )}
+            <div className="refund-fields">
+              <div>
+                <label htmlFor={`refund-reference-${id}`}>
+                  Mã giao dịch ngân hàng{' '}
+                  <span className="finance-required" aria-hidden="true">
+                    *
+                  </span>
+                </label>
+                <input
+                  id={`refund-reference-${id}`}
+                  minLength={3}
+                  maxLength={100}
+                  value={providerReference}
+                  onChange={(event) => {
+                    setProviderReference(event.target.value);
+                    setConfirmed(false);
+                  }}
+                />
+              </div>
+              <div>
+                <label htmlFor={`refund-time-${id}`}>
+                  Thời điểm chuyển khoản{' '}
+                  <span className="finance-required" aria-hidden="true">
+                    *
+                  </span>
+                </label>
+                <VietnamDateInput
+                  id={`refund-time-${id}`}
+                  kind="datetime-local"
+                  label="Thời điểm chuyển khoản"
+                  required
+                  value={transferredAt}
+                  onValueChange={(value) => {
+                    setTransferredAt(value);
+                    setConfirmed(false);
+                  }}
+                />
+              </div>
+            </div>
             <EvidenceUpload
+              autoUpload
+              showPreview
+              removable
+              disabled={submit.isPending}
+              helpText="PNG, JPG hoặc WebP, tối đa 5 MB. Che thông tin cá nhân không cần thiết."
+              uploadSuccessText="Đã lưu ảnh. Gửi xác nhận trong 30 phút."
               id={`refund-proof-${id}`}
               endpoint={`/api/sellers/${sellerId}/refunds/${id}/evidence/upload`}
-              onReference={setEvidenceTicket}
+              onReference={(ticket) => {
+                setEvidenceTicket(ticket);
+                setConfirmed(false);
+              }}
             />
+            {hiddenDraft && (
+              <div className="refund-recheck">
+                <p role="status">
+                  Tài khoản đang ẩn. Nếu đã đối chiếu, bạn có thể gửi xác nhận ngay.
+                </p>
+                {revealButton}
+                {reveal.isError && <p role="alert">{reveal.error.message}</p>}
+              </div>
+            )}
             <label>
               <input
                 type="checkbox"
+                disabled={!item.canAccessBank || reveal.isPending || submit.isPending}
                 checked={confirmed}
                 onChange={(event) => setConfirmed(event.target.checked)}
               />{' '}
               Tôi đã chuyển đúng {money(item.amount)} và đối chiếu tài khoản người nhận.
             </label>
-            {!bank && (
-              <div>
-                <p>Bản nháp vẫn còn. Hiện lại tài khoản để đối chiếu trước khi gửi.</p>
-                <Button
-                  type="button"
-                  variant="outline"
-                  disabled={reason.trim().length < 5 || reveal.isPending}
-                  onClick={() => reveal.mutate()}
-                >
-                  {reveal.isPending ? 'Đang lấy tài khoản…' : 'Hiện lại tài khoản nhận tiền'}
-                </Button>
-              </div>
-            )}
-            <Button
-              disabled={
-                submit.isPending ||
-                detail.isError ||
-                !bank ||
-                !confirmed ||
-                !evidenceTicket ||
-                providerReference.trim().length < 3 ||
-                !transferredAt
-              }
-              onClick={() => submit.mutate()}
-            >
-              Gửi xác nhận chuyển khoản
-            </Button>
-          </div>
+          </section>
         )}
-      {notice && <p role="status">{notice}</p>}
-      {(reveal.isError || submit.isError) && (
-        <p role="alert">{reveal.error?.message || submit.error?.message}</p>
-      )}
+        {submit.isSuccess && !item.submission && item.status === 'PENDING' && (
+          <p role="status">Đã gửi chứng từ chuyển khoản.</p>
+        )}
+        {submit.isError && <p role="alert">{submit.error.message}</p>}
+      </div>
+      <div className="refund-footer">
+        <Button type="button" variant="outline" onClick={onClose} disabled={submit.isPending}>
+          Đóng
+        </Button>
+        {showDraft && (
+          <Button
+            disabled={
+              submit.isPending ||
+              detail.isError ||
+              !item.canAccessBank ||
+              reveal.isPending ||
+              !confirmed ||
+              !evidenceTicket ||
+              providerReference.trim().length < 3 ||
+              !transferredAt
+            }
+            onClick={() => submit.mutate()}
+          >
+            {submit.isPending ? 'Đang gửi…' : 'Gửi xác nhận chuyển khoản'}
+          </Button>
+        )}
+      </div>
     </div>
   );
 }
@@ -453,7 +565,7 @@ export default function SellerRefunds({ session }: { session: Session }) {
           onClose={() => setSelectedId(null)}
         >
           <RefreshRegion>
-            <RefundCard id={selectedId} sellerId={sellerId} />
+            <RefundCard id={selectedId} sellerId={sellerId} onClose={() => setSelectedId(null)} />
           </RefreshRegion>
         </Modal>
       )}
