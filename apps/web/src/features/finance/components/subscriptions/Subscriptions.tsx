@@ -13,7 +13,7 @@ import '../../styles/seller-rental.css';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQueries, useQuery } from '@tanstack/react-query';
 import { Button, CheckCircle2, MapPin } from '@florabot/ui';
 import { ApiError, request, queryClient, type Session } from '@/shared/lib/api';
 import PayosCheckout from '@/shared/components/PayosCheckout';
@@ -26,7 +26,12 @@ import { LeaseReview } from '../../../kiosk-onboarding/components/LeaseReview';
 import { rentalBoardQuery, type Unit } from '../../../kiosk-rentals/rental-board.api';
 import { rentalMoney } from '../../../kiosk-pricing/kiosk-pricing';
 import { rememberPaymentReturn } from '../../../orders/payment-return';
-import { SellerTerminationCard } from '../../../kiosk-management/KioskTerminations';
+import SellerPagination from '@/shared/components/SellerPagination';
+import { useLeases } from '../../../kiosk-management/LeaseNotices';
+import {
+  SellerTerminationCard,
+  terminationQuery,
+} from '../../../kiosk-management/KioskTerminations';
 import '../../styles/commerce-subscriptions.css';
 
 type SubscriptionResponse = components['schemas']['SubscriptionResponse'];
@@ -46,12 +51,15 @@ const subscriptionStatusLabel: Record<string, string> = {
   EXPIRED: 'Hết hạn',
   PAST_DUE: 'Quá hạn',
   CANCELLED: 'Đã hủy',
-  TERMINATED: 'Đã hủy',
+  TERMINATED: 'Đã chấm dứt',
 };
 
 function KioskRenewalCard({
   kiosk,
   unit,
+  returning,
+  currentSub,
+  expiring,
   sellerId,
   userId,
   subscriptions = [],
@@ -61,6 +69,9 @@ function KioskRenewalCard({
 }: {
   kiosk: SellerKioskItem;
   unit?: Unit;
+  returning: boolean;
+  expiring: boolean;
+  currentSub?: SubscriptionResponse;
   sellerId: string;
   userId: string;
   subscriptions?: SubscriptionResponse[];
@@ -104,9 +115,6 @@ function KioskRenewalCard({
     },
   });
 
-  const currentSub = subscriptions.find(
-    (s) => s.kioskId === kiosk.id && (s.status === 'ACTIVE' || s.status === 'PAST_DUE'),
-  );
   const activeReturn = subscriptions.find(
     (s) => s.kioskId === kiosk.id && s.id === returnedRenewalId,
   );
@@ -199,28 +207,38 @@ function KioskRenewalCard({
       <td data-label="Phí kỳ thuê">{currentSub ? rentalMoney(currentSub.price) : '—'}</td>
       <td data-label="Trạng thái">
         <div className="subscription-row-status">
-          <span
-            className="subscription-status"
-            data-status={renewal ? 'PENDING_PAYMENT' : currentSub?.status}
-          >
-            {renewal
-              ? 'Chờ thanh toán'
-              : currentSub
-                ? subscriptionStatusLabel[currentSub.status] || currentSub.status
-                : 'Chưa có kỳ thuê'}
-          </span>
-          {returnStatus}
+          {returnStatus ??
+            (returning ? (
+              <span className="seller-termination-badge">Đang trả tủ</span>
+            ) : (
+              <span
+                className="subscription-status"
+                data-status={
+                  renewal ? 'PENDING_PAYMENT' : expiring ? 'EXPIRING' : currentSub?.status
+                }
+              >
+                {renewal
+                  ? 'Chờ thanh toán'
+                  : expiring
+                    ? 'Sắp hết hạn'
+                    : currentSub
+                      ? subscriptionStatusLabel[currentSub.status] || currentSub.status
+                      : 'Chưa có kỳ thuê'}
+              </span>
+            ))}
         </div>
       </td>
       <td data-label="Thao tác" onClick={(event) => event.stopPropagation()}>
         <div className="subscription-row-actions">
-          <button
-            type="button"
-            className="button button-outline"
-            onClick={() => setDetailOpen(true)}
-          >
-            {renewal ? 'Thanh toán' : 'Gia hạn'}
-          </button>
+          {(!returning || renewal) && (
+            <button
+              type="button"
+              className="button button-outline"
+              onClick={() => setDetailOpen(true)}
+            >
+              {renewal ? 'Thanh toán' : 'Gia hạn'}
+            </button>
+          )}
           {returnAction}
         </div>
       </td>
@@ -229,7 +247,7 @@ function KioskRenewalCard({
 
   return (
     <>
-      {currentSub ? (
+      {currentSub || returning ? (
         <SellerTerminationCard
           kiosk={kiosk}
           sellerId={sellerId}
@@ -288,28 +306,28 @@ function KioskRenewalCard({
                   </p>
                 )}
                 {currentSub && (
-                  <p
-                    className="subscription-kiosk-contract-info"
-                    style={{
-                      marginTop: '0.35rem',
-                      fontSize: '0.84rem',
-                      color: currentSub.status === 'PAST_DUE' ? '#a81c1c' : '#2d5a3f',
-                    }}
-                  >
-                    {currentSub.status === 'PAST_DUE'
-                      ? 'Kỳ thuê đã hết hạn: '
-                      : 'Hạn kỳ hiện tại: '}
-                    <strong>
-                      {new Date(currentSub.periodFrom).toLocaleDateString('vi-VN', {
-                        timeZone: 'Asia/Ho_Chi_Minh',
-                      })}{' '}
-                      –{' '}
-                      {new Date(currentSub.periodTo).toLocaleDateString('vi-VN', {
-                        timeZone: 'Asia/Ho_Chi_Minh',
-                      })}
-                    </strong>{' '}
-                    ({rentalMoney(currentSub.price)})
-                  </p>
+                  <div className="lease-period">
+                    <div>
+                      <span>
+                        {['PAST_DUE', 'EXPIRED'].includes(currentSub.status)
+                          ? 'Kỳ thuê đã hết hạn'
+                          : 'Kỳ thuê hiện tại'}
+                      </span>
+                      <strong>
+                        {new Date(currentSub.periodFrom).toLocaleDateString('vi-VN', {
+                          timeZone: 'Asia/Ho_Chi_Minh',
+                        })}{' '}
+                        –{' '}
+                        {new Date(currentSub.periodTo).toLocaleDateString('vi-VN', {
+                          timeZone: 'Asia/Ho_Chi_Minh',
+                        })}
+                      </strong>
+                    </div>
+                    <div>
+                      <span>Phí kỳ thuê</span>
+                      <strong>{rentalMoney(currentSub.price)}</strong>
+                    </div>
+                  </div>
                 )}
               </div>
 
@@ -321,21 +339,24 @@ function KioskRenewalCard({
                     onClick={onRefresh}
                   />
                 )}
-                {!renewal && nextFee && (
-                  <p>
-                    Kỳ tiếp theo · {rentalMoney(nextFee)} / 12 tháng. Kiểm tra lại giá trước khi
-                    thanh toán.
-                  </p>
-                )}
-                {!renewal ? (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    disabled={!subscriptionsReady || createRenewal.isPending}
-                    onClick={() => createRenewal.mutate()}
-                  >
-                    {createRenewal.isPending ? 'Đang tạo kỳ gia hạn…' : 'Gia hạn thêm 12 tháng'}
-                  </Button>
+                {!renewal && returning ? (
+                  <p>Kiosk đang làm thủ tục trả tủ.</p>
+                ) : !renewal ? (
+                  <div className="lease-renew">
+                    <div>
+                      <span>Phí gia hạn 12 tháng</span>
+                      <strong>
+                        {nextFee != null ? rentalMoney(nextFee) : 'Xem khi tạo kỳ gia hạn'}
+                      </strong>
+                    </div>
+                    <Button
+                      type="button"
+                      disabled={!subscriptionsReady || createRenewal.isPending}
+                      onClick={() => createRenewal.mutate()}
+                    >
+                      {createRenewal.isPending ? 'Đang tạo kỳ gia hạn…' : 'Gia hạn thêm 12 tháng'}
+                    </Button>
+                  </div>
                 ) : (
                   <div className="subscription-renewal-box">
                     <strong>Đang chờ thanh toán gia hạn</strong>
@@ -537,7 +558,7 @@ export default function Subscriptions({
   view = 'current',
 }: {
   session: Session;
-  view?: 'current' | 'history' | 'contracts' | 'refunds';
+  view?: 'current' | 'history' | 'refunds';
 }) {
   const returnedRenewalId = useSearchParams().get('renewalId');
   const showLeasePeriods = Boolean(session.sellerId) && (view === 'current' || view === 'history');
@@ -578,13 +599,89 @@ export default function Subscriptions({
 
   // Keep period order for selecting the applicable term inside each kiosk.
   const subList = [...subscriptions].sort((a, b) => b.periodFrom.localeCompare(a.periodFrom));
-  const nearestExpiry = subList
+  const leases = useLeases(session.sellerId ?? session.id, view === 'current');
+  const [search, setSearch] = useState('');
+  const [filter, setFilter] = useState('');
+  const [page, setPage] = useState<number | null>(null);
+  const [historyPage, setHistoryPage] = useState(1);
+  const leaseFlags = new Map(leases.data?.map((row) => [row.id, row.terminating]));
+  const terms = new Map<string, SubscriptionResponse>();
+  for (const sub of subList) {
+    if (
+      sub.kioskId &&
+      ['ACTIVE', 'PAST_DUE', 'EXPIRED'].includes(sub.status) &&
+      (!terms.has(sub.kioskId) ||
+        (terms.get(sub.kioskId)?.status === 'EXPIRED' && sub.status !== 'EXPIRED'))
+    )
+      terms.set(sub.kioskId, sub);
+  }
+  // Some older kiosks have a subscription but no entry on the shared lease board.
+  const missing =
+    view === 'current' && !leases.isPending
+      ? orderedKiosks.filter((k) => terms.has(k.id) && leaseFlags.get(k.id) == null)
+      : [];
+  const details = useQueries({
+    queries: missing.map((k) => ({
+      ...terminationQuery(session.sellerId!, k.id),
+      refetchInterval: 30000,
+    })),
+  });
+  details.forEach((result, i) => {
+    if (result.isSuccess)
+      leaseFlags.set(missing[i].id, ['REQUESTED', 'ACCEPTED'].includes(result.data?.status ?? ''));
+  });
+  const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' });
+  const cutoff = new Date(Date.parse(today) + 30 * 86400000).toISOString().slice(0, 10);
+  const rows = orderedKiosks.map((kiosk) => {
+    const term = terms.get(kiosk.id);
+    const returning = leaseFlags.get(kiosk.id) === true;
+    const group = returning
+      ? 'returning'
+      : !term
+        ? 'none'
+        : term.status === 'ACTIVE'
+          ? 'active'
+          : 'expired';
+    const expiring =
+      group === 'active' && !!term && term.periodTo >= today && term.periodTo <= cutoff;
+    return { kiosk, term, returning, expiring, group };
+  });
+  const countsReady =
+    subscriptionsQuery.isSuccess && !leases.isPending && details.every((r) => r.isSuccess);
+  const groups = [
+    ['active', 'Đang vận hành'],
+    ['returning', 'Đang trả tủ'],
+    ['none', 'Chưa có kỳ thuê'],
+    ['expired', 'Đã hết hạn'],
+  ];
+  const needle = search.trim().toLocaleLowerCase('vi');
+  const filtered = rows.filter(
+    ({ kiosk, group, expiring }) =>
+      [kiosk.name, kiosk.code].some((value) => value?.toLocaleLowerCase('vi').includes(needle)) &&
+      (!filter || filter === group || (filter === 'soon' && expiring)),
+  );
+  const pageSize = 10;
+  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const returnedKiosk =
+    returnedRenewalId && subscriptions.find((s) => s.id === returnedRenewalId)?.kioskId;
+  const targetIndex = returnedKiosk
+    ? filtered.findIndex((row) => row.kiosk.id === returnedKiosk)
+    : 0;
+  const currentPage = Math.min(
+    totalPages,
+    page ?? Math.floor(Math.max(0, targetIndex) / pageSize) + 1,
+  );
+  const historyPages = Math.max(1, Math.ceil(history.length / pageSize));
+  const currentHistory = Math.min(historyPage, historyPages);
+  const nearestExpiry = rows
+    .filter((row) => !row.returning)
+    .flatMap((row) => (row.term ? [row.term] : []))
     .filter((s) => s.status === 'ACTIVE')
     .map((s) => s.periodTo)
     .sort()[0];
   const expiryText = nearestExpiry
     ? new Date(nearestExpiry).toLocaleDateString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })
-    : 'Theo từng tủ';
+    : '—';
 
   return (
     <RefreshRegion className="seller-rental">
@@ -596,7 +693,7 @@ export default function Subscriptions({
             </div>
             <div className="subscription-cta-group">
               <Link href="/thue-kiosk" className="button button-primary">
-                Thuê thêm kiosk mới
+                Thuê thêm kiosk
               </Link>
               <IconActionButton
                 action="reload"
@@ -623,25 +720,58 @@ export default function Subscriptions({
           {orderedKiosks.length > 0 && (
             <div className="business-facts">
               <div>
-                <span>Hạn kỳ thuê gần nhất</span>
+                <span>Hạn thuê gần nhất</span>
                 <strong>{expiryText}</strong>
               </div>
-              <div>
-                <span>Số kiosk đang vận hành</span>
-                <strong>{kiosks.data ? `${kiosks.data.length} tủ` : '—'}</strong>
-              </div>
-              <div>
-                <span>Chu kỳ gia hạn</span>
-                <strong>12 tháng / kỳ</strong>
-              </div>
+              {groups.map(([key, label]) => {
+                const count = rows.filter((row) => row.group === key).length;
+                if (key === 'expired' && !count) return null;
+                return (
+                  <div key={key}>
+                    <span>{label}</span>
+                    <strong>{countsReady ? count + ' tủ' : '—'}</strong>
+                  </div>
+                );
+              })}
             </div>
           )}
 
           {session.sellerId && (
             <div className="subscription-kiosk-section">
               {orderedKiosks.length > 0 && (
-                <div className="subscription-section-head">
-                  <h3>Các kiosk đang thuê</h3>
+                <div className="lease-filters">
+                  <label>
+                    Tìm kiếm
+                    <input
+                      type="search"
+                      placeholder="Tên hoặc mã kiosk"
+                      value={search}
+                      onChange={(event) => {
+                        setSearch(event.target.value);
+                        setPage(1);
+                      }}
+                    />
+                  </label>
+                  <label>
+                    Trạng thái
+                    <select
+                      value={filter}
+                      onChange={(event) => {
+                        setFilter(event.target.value);
+                        setPage(1);
+                      }}
+                    >
+                      <option value="">Tất cả trạng thái</option>
+                      <option value="active">Đang hiệu lực</option>
+                      <option value="soon">Sắp hết hạn (30 ngày)</option>
+                      <option value="returning">Đang trả tủ</option>
+                      <option value="expired">Đã hết hạn</option>
+                      <option value="none">Chưa có kỳ thuê</option>
+                    </select>
+                  </label>
+                  <span role="status">
+                    {filtered.length} / {rows.length} kiosk
+                  </span>
                 </div>
               )}
 
@@ -674,7 +804,22 @@ export default function Subscriptions({
               {subscriptionsQuery.isPending && (
                 <p role="status">Đang kiểm tra kỳ thuê và yêu cầu gia hạn…</p>
               )}
-              {kiosks.data && kiosks.data.length > 0 && (
+              {rows.length > 0 && !filtered.length && (
+                <div className="rental-empty">
+                  <p>Không tìm thấy kiosk phù hợp.</p>
+                  <Button
+                    variant="outline"
+                    onClick={() => {
+                      setSearch('');
+                      setFilter('');
+                      setPage(1);
+                    }}
+                  >
+                    Xóa bộ lọc
+                  </Button>
+                </div>
+              )}
+              {filtered.length > 0 && (
                 <div className="business-table-scroll">
                   <table className="business-table rental-data-table">
                     <thead>
@@ -688,25 +833,37 @@ export default function Subscriptions({
                       </tr>
                     </thead>
                     <tbody>
-                      {orderedKiosks.map((kiosk) => (
-                        <KioskRenewalCard
-                          key={kiosk.id}
-                          kiosk={kiosk}
-                          unit={unitsById.get(kiosk.id)}
-                          sellerId={session.sellerId!}
-                          userId={session.id}
-                          subscriptions={subList}
-                          subscriptionsReady={subscriptionsQuery.isSuccess}
-                          returnedRenewalId={returnedRenewalId}
-                          onRefresh={async () =>
-                            (await subscriptionsQuery.refetch({ throwOnError: true })).data
-                              ?.subscriptions ?? []
-                          }
-                        />
-                      ))}
+                      {filtered
+                        .slice((currentPage - 1) * pageSize, currentPage * pageSize)
+                        .map(({ kiosk, term, expiring, returning }) => (
+                          <KioskRenewalCard
+                            key={kiosk.id}
+                            kiosk={kiosk}
+                            unit={unitsById.get(kiosk.id)}
+                            currentSub={term}
+                            expiring={expiring}
+                            returning={returning}
+                            sellerId={session.sellerId!}
+                            userId={session.id}
+                            subscriptions={subList}
+                            subscriptionsReady={subscriptionsQuery.isSuccess}
+                            returnedRenewalId={returnedRenewalId}
+                            onRefresh={async () =>
+                              (await subscriptionsQuery.refetch({ throwOnError: true })).data
+                                ?.subscriptions ?? []
+                            }
+                          />
+                        ))}
                     </tbody>
                   </table>
                 </div>
+              )}
+              {totalPages > 1 && (
+                <SellerPagination
+                  page={currentPage}
+                  totalPages={totalPages}
+                  onPageChange={setPage}
+                />
               )}
             </div>
           )}
@@ -715,7 +872,7 @@ export default function Subscriptions({
       {view === 'refunds' && session.sellerId && session.role === 'SELLER' && (
         <RefundHistory session={session} />
       )}
-      {view === 'contracts' && session.sellerId && session.role === 'SELLER' && (
+      {view === 'history' && session.sellerId && session.role === 'SELLER' && (
         <LeaseReview userId={session.id} />
       )}
       {view === 'history' && session.sellerId && (
@@ -753,46 +910,55 @@ export default function Subscriptions({
                     </td>
                   </tr>
                 )}
-                {history.map((sub) => {
-                  const matchedKiosk = (kiosks.data ?? []).find((k) => k.id === sub.kioskId);
-                  return (
-                    <tr key={sub.id}>
-                      <td data-label="Kiosk">
-                        <strong>
-                          {sub.kioskName?.trim() ||
-                            matchedKiosk?.name?.trim() ||
-                            sub.kioskCode ||
-                            matchedKiosk?.code ||
-                            'Chưa có tên tủ'}
-                        </strong>
-                        {(sub.kioskName?.trim() || matchedKiosk?.name?.trim()) &&
-                          (sub.kioskCode || matchedKiosk?.code) && (
-                            <div>
-                              <small>{sub.kioskCode || matchedKiosk?.code}</small>
-                            </div>
-                          )}
-                      </td>
-                      <td data-label="Kỳ thuê">
-                        {new Date(sub.periodFrom).toLocaleDateString('vi-VN', {
-                          timeZone: 'Asia/Ho_Chi_Minh',
-                        })}{' '}
-                        –{' '}
-                        {new Date(sub.periodTo).toLocaleDateString('vi-VN', {
-                          timeZone: 'Asia/Ho_Chi_Minh',
-                        })}
-                      </td>
-                      <td data-label="Phí thuê">{rentalMoney(sub.price)}</td>
-                      <td data-label="Trạng thái">
-                        <span className="subscription-status" data-status={sub.status}>
-                          {subscriptionStatusLabel[sub.status] || sub.status}
-                        </span>
-                      </td>
-                    </tr>
-                  );
-                })}
+                {history
+                  .slice((currentHistory - 1) * pageSize, currentHistory * pageSize)
+                  .map((sub) => {
+                    const matchedKiosk = (kiosks.data ?? []).find((k) => k.id === sub.kioskId);
+                    return (
+                      <tr key={sub.id}>
+                        <td data-label="Kiosk">
+                          <strong>
+                            {sub.kioskName?.trim() ||
+                              matchedKiosk?.name?.trim() ||
+                              sub.kioskCode ||
+                              matchedKiosk?.code ||
+                              'Chưa có tên tủ'}
+                          </strong>
+                          {(sub.kioskName?.trim() || matchedKiosk?.name?.trim()) &&
+                            (sub.kioskCode || matchedKiosk?.code) && (
+                              <div>
+                                <small>{sub.kioskCode || matchedKiosk?.code}</small>
+                              </div>
+                            )}
+                        </td>
+                        <td data-label="Kỳ thuê">
+                          {new Date(sub.periodFrom).toLocaleDateString('vi-VN', {
+                            timeZone: 'Asia/Ho_Chi_Minh',
+                          })}{' '}
+                          –{' '}
+                          {new Date(sub.periodTo).toLocaleDateString('vi-VN', {
+                            timeZone: 'Asia/Ho_Chi_Minh',
+                          })}
+                        </td>
+                        <td data-label="Phí thuê">{rentalMoney(sub.price)}</td>
+                        <td data-label="Trạng thái">
+                          <span className="subscription-status" data-status={sub.status}>
+                            {subscriptionStatusLabel[sub.status] || sub.status}
+                          </span>
+                        </td>
+                      </tr>
+                    );
+                  })}
               </tbody>
             </table>
           </div>
+          {historyPages > 1 && (
+            <SellerPagination
+              page={currentHistory}
+              totalPages={historyPages}
+              onPageChange={setHistoryPage}
+            />
+          )}
         </section>
       )}
     </RefreshRegion>

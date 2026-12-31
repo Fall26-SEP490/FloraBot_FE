@@ -5,7 +5,7 @@ import IconActionButton from '@/shared/components/IconActionButton';
 import Select from '@/shared/components/Select';
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Button } from '@florabot/ui';
+import { Button, CircleAlert } from '@florabot/ui';
 import { ApiError, request } from '@/shared/lib/api';
 import { fetchProducts } from '../product-management/product.api';
 import QualityComplaintDetails from './QualityComplaintDetails';
@@ -209,7 +209,13 @@ function SellerActions({
         </p>
       )}
       {detail.handlingState === 'ATTENTION_REQUIRED' && (
-        <p>Kiểm tra ô tủ và thu hồi hoa đã nạp qua mục Hoa tại tủ trước khi chốt phương án khác.</p>
+        <p className={styles.recoveryNotice}>
+          <CircleAlert size={17} aria-hidden="true" />
+          <span>
+            Kiểm tra ô tủ và thu hồi hoa trong mục <strong>Hoa tại tủ</strong> trước khi chọn phương
+            án khác.
+          </span>
+        </p>
       )}
       <div className={styles.actions}>
         {allowed
@@ -246,7 +252,7 @@ function SellerActions({
                   ))}
                 </Select>
               </label>
-              <label>
+              <label className={styles.orderItemField}>
                 Bó hoa trong đơn
                 <Select
                   name="orderItemId"

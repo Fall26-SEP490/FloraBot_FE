@@ -49,7 +49,7 @@ function PaymentOrders({ sellerId, id }: { sellerId: string; id: string }) {
   if (!open)
     return (
       <Button variant="outline" onClick={() => setOpen(true)}>
-        Xem đơn để hoàn tiền
+        Xem đơn
       </Button>
     );
   if (detail.isError)
@@ -63,9 +63,17 @@ function PaymentOrders({ sellerId, id }: { sellerId: string; id: string }) {
   return (
     <>
       {detail.data.map((row) => (
-        <div key={row.id}>
-          {row.orderCode} · {currency(row.amount)}{' '}
-          <DirectRefund sellerId={sellerId} code={row.orderCode} orderId={row.id} />
+        <div className="payment-order" key={row.id}>
+          <div>
+            <strong>{row.orderCode}</strong>
+            <span>{currency(row.amount)}</span>
+          </div>
+          <DirectRefund
+            sellerId={sellerId}
+            code={row.orderCode}
+            orderId={row.id}
+            orderAmount={row.amount}
+          />
         </div>
       ))}
     </>
@@ -234,8 +242,8 @@ export default function SellerCommerce({ session }: { session: Session }) {
                   <strong>{currency(report.data.netReceipts)}</strong>
                 </div>
                 <div>
-                  <span>Đơn đã trả tiền</span>
-                  <strong>{report.data.paidOrders}</strong>
+                  <span>Đơn đã thanh toán</span>
+                  <strong>{Number(report.data.paidOrders ?? 0).toLocaleString('vi-VN')}</strong>
                 </div>
               </div>
             )
@@ -257,7 +265,7 @@ export default function SellerCommerce({ session }: { session: Session }) {
                         <th>Trạng thái</th>
                         <th>Thời gian</th>
                         <th>Tài khoản nhận</th>
-                        <th>Kiểm tra</th>
+                        <th>Đơn hàng & thao tác</th>
                       </tr>
                     </thead>
                     <tbody>

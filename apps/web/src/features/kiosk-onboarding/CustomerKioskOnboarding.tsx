@@ -8,13 +8,13 @@ import { rentalBoardQuery } from '../kiosk-rentals/rental-board.api';
 import Link from 'next/link';
 import PayosCheckout from '@/shared/components/PayosCheckout';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { Boxes, Button, CircleAlert, Clock, MapPin, Phone, RefreshCw } from '@florabot/ui';
+import { Boxes, Button, CircleAlert, Clock, Info, MapPin, Phone, RefreshCw } from '@florabot/ui';
 import { ApiError, queryClient, request, sessionQuery, type Session } from '@/shared/lib/api';
 import { ApplicationStatusPanel } from './components/ApplicationStatusPanel';
 import { ConfirmDialog, Modal } from '@/shared/components/Modal';
 import { RentalRefundDialog } from './components/RentalRefundDialog';
 import { KioskApplicationForm } from './components/KioskApplicationForm';
-import { RentalAddressPicker } from './components/RentalAddressPicker';
+import { isRentalAddressInArea, RentalAddressPicker } from './components/RentalAddressPicker';
 import { rentalMoney } from '../kiosk-pricing/kiosk-pricing';
 import type { KioskApplicationResponse } from '../installations/installations.types';
 import { useEffect, useRef, useState } from 'react';
@@ -25,6 +25,68 @@ import { useKioskApplicationActions } from './hooks/useKioskApplicationActions';
 import { useKioskApplicationForm } from './hooks/useKioskApplicationForm';
 import { hidePreviousRental } from './previous-application';
 import './styles/onboarding.css';
+
+function SlotHelp({ id, walkIn, preorder }: { id: string; walkIn: number; preorder: number }) {
+  const [open, setOpen] = useState(false);
+  const root = useRef<HTMLSpanElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    function dismiss(event: PointerEvent) {
+      if (!root.current?.contains(event.target as Node)) setOpen(false);
+    }
+    function escape(event: KeyboardEvent) {
+      if (event.key === 'Escape') setOpen(false);
+    }
+    document.addEventListener('pointerdown', dismiss);
+    document.addEventListener('keydown', escape);
+    return () => {
+      document.removeEventListener('pointerdown', dismiss);
+      document.removeEventListener('keydown', escape);
+    };
+  }, [open]);
+
+  return (
+    <span
+      ref={root}
+      className="rental-slot-help"
+      onPointerEnter={(event) => {
+        if (event.pointerType === 'mouse') setOpen(true);
+      }}
+      onPointerLeave={(event) => {
+        if (event.pointerType === 'mouse') setOpen(false);
+      }}
+    >
+      <button
+        type="button"
+        aria-label="Giải thích cách chia ô"
+        aria-describedby={open ? id : undefined}
+        onFocus={(event) => {
+          if (event.currentTarget.matches(':focus-visible')) setOpen(true);
+        }}
+        onBlur={() => setOpen(false)}
+        onClick={() => setOpen(true)}
+      >
+        <Info size={16} aria-hidden="true" />
+      </button>
+      {open && (
+        <span id={id} role="tooltip">
+          <span>
+            <strong>{walkIn} ô bán tại chỗ</strong> — Shop nạp hoa sẵn để khách mua và nhận ngay tại
+            kiosk.
+          </span>
+          <span>
+            <strong>{preorder} ô đặt trước</strong> — Shop nạp hoa theo đơn để khách đến nhận đúng
+            lịch.
+          </span>
+          <span>
+            Sau khi nhận tủ, shop có thể đổi mục đích sử dụng của ô trống khi đủ điều kiện.
+          </span>
+        </span>
+      )}
+    </span>
+  );
+}
 
 function CustomerKioskContent({
   sessionData,
@@ -67,6 +129,17 @@ function CustomerKioskContent({
   const areas = board.data?.areas ?? [];
   const area = areas.find((a) => a.id === areaId);
   const regional = board.data?.regional;
+  const addressPicker = (
+    <RentalAddressPicker
+      key={area?.id}
+      address={address}
+      areaName={regional ? area?.name : undefined}
+      onChange={(value, point) => {
+        setAddress(value);
+        setPin(point ?? null);
+      }}
+    />
+  );
   const offers = {
     ...board,
     data: board.data?.types
@@ -94,7 +167,9 @@ function CustomerKioskContent({
       ]);
     },
   });
-  const selected = offers.data?.find((offer) => offer.id === selectedKioskId);
+  const selected = offers.data?.find(
+    (offer) => offer.id === selectedKioskId && offer.available > 0,
+  );
   const form = useKioskApplicationForm(additional);
   const [reviewing, setReviewing] = useState<string | null>(null);
   const shopName = additional ? appData?.shopName || sessionData?.name || '' : form.shopName;
@@ -118,10 +193,18 @@ function CustomerKioskContent({
       ])
     : null;
   const agreed = !!offerTerms && acceptedOffer === offerTerms;
+  const addressReady = Boolean(
+    pin && (!regional || (area && isRentalAddressInArea(address, area.name))),
+  );
   const reviewDisabled =
     offers.isError || offers.isFetching || rentalRequest.isPending || !selected?.available;
   const canSubmit = Boolean(
-    pin && !offers.isError && !offers.isFetching && selected && selected.available > 0 && agreed,
+    addressReady &&
+    !offers.isError &&
+    !offers.isFetching &&
+    selected &&
+    selected.available > 0 &&
+    agreed,
   );
   const submitHint = !selected ? 'Chọn một loại tủ để tiếp tục.' : undefined;
   const [refundDialog, setRefundDialog] = useState<'cancel' | null>(null);
@@ -508,41 +591,44 @@ function CustomerKioskContent({
                     <div className="lease-section-heading">
                       <div>
                         <h2 id="slot-demand-heading">Chọn loại tủ thuê</h2>
-                        <p>Giá thuê cả tủ trong 12 tháng. Hệ thống tự chia ô khi đăng ký.</p>
+                        <p>
+                          {regional && !area
+                            ? 'Chọn khu vực kho để xem loại tủ và số lượng còn lại.'
+                            : 'Giá thuê cả tủ trong 12 tháng. Hệ thống tự chia ô khi đăng ký.'}
+                        </p>
                       </div>
                     </div>
                     {regional && (
-                      <div className="area-picker">
-                        <label>
-                          Khu vực lắp đặt
-                          <select
-                            required
-                            value={area?.id ?? ''}
-                            onChange={(e) => {
-                              setAreaId(e.target.value);
-                              setSelectedKioskId('');
-                              setAcceptedOffer(null);
-                              setAddress('');
-                              setPin(null);
-                            }}
-                          >
-                            <option value="">Chọn khu vực</option>
-                            {areas.map((a) => (
-                              <option key={a.id} value={a.id}>
-                                {a.name}
-                              </option>
-                            ))}
-                          </select>
-                        </label>
-                        <p role="status">
-                          {!areas.length
-                            ? 'Chưa có khu vực nhận hồ sơ.'
-                            : !area
-                              ? 'Chọn khu vực lắp đặt để xem các loại tủ còn trống.'
-                              : offers.data?.some((t) => t.available > 0)
-                                ? `${area.name} còn ${offers.data.reduce((n, t) => n + t.available, 0)} tủ. Quản lý sẽ chọn tủ cụ thể khi duyệt hồ sơ.`
-                                : 'Khu vực này đã hết tủ. Vui lòng chọn khu vực khác.'}
-                        </p>
+                      <div className="kiosk-form-field">
+                        <label htmlFor="rental-area">Khu vực kho tủ</label>
+                        <select
+                          id="rental-area"
+                          disabled={rentalRequest.isPending || !areas.length}
+                          required
+                          value={area?.id ?? ''}
+                          onChange={(e) => {
+                            setAreaId(e.target.value);
+                            setSelectedKioskId('');
+                            setAcceptedOffer(null);
+                            setAddress('');
+                            setPin(null);
+                          }}
+                        >
+                          <option value="">Chọn khu vực kho tủ</option>
+                          {areas.map((a) => (
+                            <option key={a.id} value={a.id}>
+                              {a.name}
+                            </option>
+                          ))}
+                        </select>
+                        {!areas.length && <small>Chưa có khu vực nhận hồ sơ.</small>}
+                        {area && offers.isSuccess && (
+                          <small role="status">
+                            {offers.data?.some((offer) => offer.available > 0)
+                              ? `${area.name} còn ${offers.data.reduce((count, offer) => count + offer.available, 0)} tủ. Quản lý sẽ chọn tủ cụ thể khi duyệt hồ sơ.`
+                              : 'Khu vực này đã hết tủ. Vui lòng chọn khu vực kho khác.'}
+                          </small>
+                        )}
                       </div>
                     )}
                     {offers.isPending && <p role="status">Đang tải kho tủ…</p>}
@@ -564,41 +650,55 @@ function CustomerKioskContent({
                     {offers.isSuccess && (offers.data?.length ?? 0) > 0 && (
                       <fieldset className="rental-offer-list">
                         <legend className="sr-only">Tủ đang mở cho thuê</legend>
-                        {(offers.data ?? []).map((offer) => (
-                          <label
-                            className="rental-offer"
-                            key={offer.id}
-                            htmlFor={`rental-offer-${offer.id}`}
-                          >
-                            <input
-                              id={`rental-offer-${offer.id}`}
-                              type="radio"
-                              aria-label={`Chọn loại tủ ${offer.name}`}
-                              name="rental-kiosk"
-                              value={offer.id}
-                              checked={offer.id === selectedKioskId}
-                              disabled={rentalRequest.isPending || offer.available < 1}
-                              onChange={() => {
-                                setSelectedKioskId(offer.id);
-                                setAcceptedOffer(null);
-                              }}
-                            />
-                            <span className="sr-only">Chọn loại tủ {offer.name}</span>
-                            <span className="rental-offer-details">
-                              <strong className="rental-offer-name">{offer.name}</strong>
-                              <span className="rental-offer-address">{offer.address}</span>
-                              <span className="rental-offer-slots">
-                                {offer.totalSlots} ô tủ ·{' '}
-                                {offer.available > 0 ? `Còn ${offer.available} tủ` : 'Hết hàng'}
+                        {(offers.data ?? []).map((offer) => {
+                          const soldOut = offer.available < 1;
+                          const inputId = `rental-offer-${offer.id}`;
+                          return (
+                            <div
+                              className={soldOut ? 'rental-offer is-sold-out' : 'rental-offer'}
+                              key={offer.id}
+                            >
+                              <input
+                                id={inputId}
+                                type="radio"
+                                aria-label={`Chọn loại tủ ${offer.name}`}
+                                aria-describedby={`${inputId}-slots ${inputId}-stock`}
+                                name="rental-kiosk"
+                                value={offer.id}
+                                checked={offer.id === selected?.id}
+                                disabled={rentalRequest.isPending || soldOut}
+                                onChange={() => {
+                                  setSelectedKioskId(offer.id);
+                                  setAcceptedOffer(null);
+                                }}
+                              />
+                              <span className="rental-offer-details">
+                                <label className="rental-offer-name" htmlFor={inputId}>
+                                  {offer.name}
+                                </label>
+                                <span className="rental-offer-slots">
+                                  <span id={`${inputId}-slots`}>Sức chứa {offer.totalSlots} ô</span>
+                                  <SlotHelp
+                                    id={`${inputId}-help`}
+                                    walkIn={offer.walkInSlots}
+                                    preorder={offer.preorderSlots}
+                                  />
+                                </span>
+                                {offer.address && (
+                                  <span className="rental-offer-address">{offer.address}</span>
+                                )}
                               </span>
-                            </span>
-                            <span className="rental-offer-price">
-                              <strong>
-                                {rentalMoney(offer.annualRentalPrice)} <small>/ năm</small>
-                              </strong>
-                            </span>
-                          </label>
-                        ))}
+                              <span className="rental-offer-price">
+                                <strong>
+                                  {rentalMoney(offer.annualRentalPrice)} <small>/ năm</small>
+                                </strong>
+                                <span id={`${inputId}-stock`} className="rental-offer-stock">
+                                  {soldOut ? 'Hết tủ' : `Còn ${offer.available} tủ`}
+                                </span>
+                              </span>
+                            </div>
+                          );
+                        })}
                       </fieldset>
                     )}
                     {selectedKioskId && !selected && offers.isSuccess && (
@@ -633,6 +733,7 @@ function CustomerKioskContent({
                           <label htmlFor="rental-desired-name">Tên tủ mong muốn</label>
                           <input
                             id="rental-desired-name"
+                            placeholder="Ví dụ: Kiosk Nguyễn Huệ"
                             value={desiredName}
                             onChange={(e) => setDesiredName(e.target.value)}
                             maxLength={100}
@@ -640,18 +741,24 @@ function CustomerKioskContent({
                             minLength={2}
                           />
                         </div>
-                        <RentalAddressPicker
-                          address={address}
-                          onChange={(v, p) => {
-                            setAddress(v);
-                            setPin(p ?? null);
-                          }}
-                        />
+                        {selected ? (
+                          addressPicker
+                        ) : (
+                          <div className="kiosk-form-field">
+                            <label htmlFor="rental-address-locked">Địa chỉ muốn lắp</label>
+                            <input
+                              id="rental-address-locked"
+                              disabled
+                              placeholder="Chọn loại tủ để tìm địa chỉ"
+                            />
+                          </div>
+                        )}
                         {additional && (
                           <div className="kiosk-form-field">
-                            <label htmlFor="rental-phone">Điện thoại</label>
+                            <label htmlFor="rental-phone">Điện thoại liên hệ</label>
                             <input
                               id="rental-phone"
+                              placeholder="0901234567"
                               type="tel"
                               value={rentalPhone}
                               onChange={(e) => setRentalPhone(e.target.value)}

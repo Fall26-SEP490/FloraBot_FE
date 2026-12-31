@@ -1,4 +1,4 @@
-﻿import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 const pending = {
   id: 'pending-hcm',
@@ -334,6 +334,43 @@ test('Missing renewal QR retries the same subscription without opening PayOS', a
   );
   expect(page.context().pages()).toHaveLength(1);
 });
+for (const width of [390, 1366]) {
+  test(`return checks only show relevant actions and unlock the form at ${width}`, async ({
+    page,
+  }) => {
+    await fixture(page, false);
+    await page.setViewportSize({ width, height: 800 });
+    let flowers = 2;
+    await page.route('**/api/kiosk-leases*', (r) =>
+      r.fulfill({
+        json: [
+          {
+            id: 'hcm',
+            terminating: false,
+            checks: { flowers, orders: 0, extras: 0 },
+            alerts: [],
+          },
+        ],
+      }),
+    );
+    await page.goto('/seller/subscriptions');
+    await page.getByRole('button', { name: 'Trả tủ', exact: true }).click();
+    const dialog = page.getByRole('dialog', { name: 'Trả tủ: Kiosk HCM' });
+    await expect(dialog.getByRole('listitem')).toHaveText([/Hoa còn trong tủ.*2 bó/]);
+    await expect(dialog.getByRole('link')).toHaveCount(1);
+    await expect(dialog.getByRole('link', { name: 'Quản lý hoa' })).toHaveAttribute(
+      'href',
+      '/seller/stock',
+    );
+    await expect(dialog.getByRole('textbox')).toHaveCount(0);
+    expect(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+    flowers = 0;
+    await dialog.getByRole('button', { name: 'Kiểm tra lại' }).click();
+    await expect(dialog.getByRole('textbox')).toBeVisible();
+    await expect(dialog.getByRole('button', { name: 'Gửi yêu cầu' })).toBeDisabled();
+  });
+}
+
 test('cancel rental opens only the termination dialog and reflects submit and withdrawal', async ({
   page,
 }) => {
@@ -361,11 +398,12 @@ test('cancel rental opens only the termination dialog and reflects submit and wi
     return r.fulfill({ json: item() });
   });
   await page.goto('/seller/subscriptions');
-  await page.getByRole('button', { name: 'Hủy thuê', exact: true }).click();
+  await page.getByRole('button', { name: 'Trả tủ', exact: true }).click();
   const dialog = page.getByRole('dialog');
   await expect(dialog).toHaveCount(1);
-  await expect(dialog).toContainText('Chấm dứt thuê');
-  await dialog.getByRole('button', { name: 'Yêu cầu chấm dứt' }).click();
+  await expect(dialog).toContainText('Trả tủ: Kiosk HCM');
+  await expect(dialog.getByRole('textbox')).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'Gửi yêu cầu' })).toBeDisabled();
   await dialog.getByRole('textbox').fill('Chuyển địa điểm kinh doanh');
   await dialog.getByRole('button', { name: 'Gửi yêu cầu' }).click();
   await expect(dialog.getByText('Chờ duyệt chấm dứt')).toBeVisible();
@@ -378,7 +416,7 @@ test('cancel rental opens only the termination dialog and reflects submit and wi
   await dialog.getByRole('button', { name: 'Xác nhận rút yêu cầu' }).click();
   await expect(dialog.getByText('Đã rút yêu cầu', { exact: true })).toBeVisible();
   await page.keyboard.press('Escape');
-  await expect(row.getByRole('button', { name: 'Hủy thuê' })).toBeVisible();
+  await expect(row.getByRole('button', { name: 'Trả tủ', exact: true })).toBeVisible();
   await expect(row.getByText('Chờ duyệt chấm dứt')).toHaveCount(0);
 });
 
@@ -404,13 +442,13 @@ test('the open rental list follows new requests, withdrawal and technician progr
   );
   await page.goto('/seller/subscriptions');
   const row = page.locator('.rental-data-row').filter({ hasText: 'Kiosk HCM' });
-  await expect(row.getByRole('button', { name: 'Hủy thuê' })).toBeVisible();
+  await expect(row.getByRole('button', { name: 'Trả tủ', exact: true })).toBeVisible();
   status = 'REQUESTED';
   await page.clock.fastForward(31_000);
   await expect(row.getByText('Chờ duyệt chấm dứt')).toBeVisible();
   status = '';
   await page.clock.fastForward(31_000);
-  await expect(row.getByRole('button', { name: 'Hủy thuê' })).toBeVisible();
+  await expect(row.getByRole('button', { name: 'Trả tủ', exact: true })).toBeVisible();
   await expect(row.getByText('Chờ duyệt chấm dứt')).toHaveCount(0);
   status = 'REQUESTED';
   await page.clock.fastForward(31_000);
@@ -435,7 +473,8 @@ test('return progress refreshes independently of renewal payment and recovers fr
   await page.goto('/seller/subscriptions');
   const row = page.locator('.rental-data-row').filter({ hasText: 'Kiosk HCM' });
   await expect(row.getByText('Đang tháo dỡ')).toBeVisible();
-  await expect(row.getByText('Chờ thanh toán')).toBeVisible();
+  await expect(row.getByText('Chờ thanh toán')).toHaveCount(0);
+  await expect(row.getByRole('button', { name: 'Thanh toán', exact: true })).toBeVisible();
   await expect(row.getByRole('button', { name: 'Xem yêu cầu trả tủ' })).toBeVisible();
   task = 'SUBMITTED';
   await page.getByRole('button', { name: 'Làm mới danh sách kiosk' }).click();
@@ -443,7 +482,7 @@ test('return progress refreshes independently of renewal payment and recovers fr
   task = '';
   await page.reload();
   await expect(row.getByText('Chưa tải được trạng thái trả tủ')).toBeVisible();
-  await expect(row.getByRole('button', { name: 'Hủy thuê' })).toHaveCount(0);
+  await expect(row.getByRole('button', { name: 'Trả tủ', exact: true })).toHaveCount(0);
   task = 'ASSIGNED';
   await row.getByRole('button', { name: 'Thử lại' }).click();
   await expect(row.getByText('Đã phân công kỹ thuật viên')).toBeVisible();
@@ -484,10 +523,11 @@ for (const width of [390, 1024, 1366]) {
     const returnRequest = row.getByRole('button', { name: 'Xem yêu cầu trả tủ', exact: true });
     await expect(returnRequest).toBeVisible();
     await expect(row.getByText('Chờ duyệt chấm dứt')).toBeVisible();
-    await expect(row.getByRole('button', { name: 'Hủy thuê' })).toHaveCount(0);
+    await expect(row.getByText('Đang hiệu lực')).toHaveCount(0);
+    await expect(row.getByRole('button', { name: 'Trả tủ', exact: true })).toHaveCount(0);
     const normalRow = page.locator('.rental-data-row').filter({ hasText: 'Kiosk Q1' });
     const renew = normalRow.getByRole('button', { name: 'Gia hạn', exact: true });
-    const cancel = normalRow.getByRole('button', { name: 'Hủy thuê', exact: true });
+    const cancel = normalRow.getByRole('button', { name: 'Trả tủ', exact: true });
     await expect(cancel).toBeVisible();
     expect(detailReads).toEqual(['/api/sellers/shop/kiosks/hcm/termination-requests/current']);
     const renewBox = await renew.boundingBox();
@@ -501,7 +541,7 @@ for (const width of [390, 1024, 1366]) {
     const table = page.locator('.subscription-kiosk-section .business-table-scroll');
     if (width === 390) {
       await table.evaluate((el) => el.scrollIntoView({ block: 'start', behavior: 'instant' }));
-      const lastButton = table.getByRole('button', { name: 'Hủy thuê', exact: true }).last();
+      const lastButton = table.getByRole('button', { name: 'Trả tủ', exact: true }).last();
       expect(
         await lastButton.evaluate((button) => {
           const { right, top, height } = button.getBoundingClientRect();
@@ -528,11 +568,57 @@ for (const width of [390, 1024, 1366]) {
     });
     expect(labelFits).toBe(true);
     const renewHcm = row.getByRole('button', { name: 'Gia hạn', exact: true });
-    expect((await renewHcm.boundingBox())!.y).toBeCloseTo(
-      (await returnRequest.boundingBox())!.y,
-      0,
-    );
+    await expect(renewHcm).toHaveCount(0);
     expect(await table.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
     await table.screenshot({ path: `artifacts/seller-rental-actions-${width}.png` });
   });
 }
+
+test('seller filters rented kiosks and pages ten at a time', async ({ page }) => {
+  await fixture(page, false);
+  const kiosks = Array.from({ length: 12 }, (_, i) => ({
+    id: 'k' + i,
+    code: 'FB-' + i,
+    name: 'Tủ ' + i,
+  }));
+  await page.route('**/api/me/kiosks*', (r) => r.fulfill({ json: kiosks }));
+  await page.route('**/api/kiosk-leases*', (r) =>
+    r.fulfill({
+      json: kiosks.map((k) => ({ ...k, terminating: k.id === 'k11', checks: {}, alerts: [] })),
+    }),
+  );
+  await page.route('**/api/sellers/shop/subscriptions*', (r) =>
+    r.fulfill({
+      json: {
+        subscriptions: kiosks
+          .filter((k) => k.id !== 'k10')
+          .map((k) => ({
+            ...pending,
+            id: 's' + k.id,
+            kioskId: k.id,
+            status: 'ACTIVE',
+            periodTo: '2099-01-01',
+          })),
+      },
+    }),
+  );
+  await page.goto('/seller/subscriptions');
+  const rows = page.locator('.rental-data-row');
+  await expect(rows).toHaveCount(10);
+  await page.getByRole('button', { name: 'Trang sau' }).click();
+  await expect(rows).toHaveCount(2);
+  await page.getByPlaceholder('Tên hoặc mã kiosk').fill('fb-0');
+  await expect(rows).toHaveCount(1);
+  await page.getByPlaceholder('Tên hoặc mã kiosk').clear();
+  await page.locator('.lease-filters select').selectOption('returning');
+  await expect(rows).toHaveCount(1);
+  await expect(rows.first()).toContainText('FB-11');
+  await page.locator('.lease-filters select').selectOption('none');
+  await expect(rows).toHaveCount(1);
+  await expect(rows.first()).toContainText('FB-10');
+  await expect(page.locator('.business-facts strong').filter({ hasText: 'tủ' })).toHaveText([
+    '10 tủ',
+    '1 tủ',
+    '1 tủ',
+  ]);
+});

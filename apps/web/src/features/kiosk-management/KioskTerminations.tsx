@@ -71,6 +71,22 @@ const removalTaskLabel: Record<string, string> = {
 const textError = (error: unknown) =>
   error instanceof Error ? error.message : 'Không xử lý được yêu cầu.';
 
+export function terminationQuery(sellerId: string, kioskId: string) {
+  return {
+    queryKey: ['seller-termination', sellerId, kioskId],
+    queryFn: async () => {
+      try {
+        return await request<Termination>(
+          `/sellers/${sellerId}/kiosks/${kioskId}/termination-requests/current`,
+        );
+      } catch (error) {
+        if (error instanceof ApiError && error.status === 404) return null;
+        throw error;
+      }
+    },
+  };
+}
+
 export function SellerTerminationCard({
   kiosk,
   sellerId,
@@ -81,7 +97,7 @@ export function SellerTerminationCard({
   renderSubscription?: (status: ReactNode, action: ReactNode) => ReactNode;
 }) {
   const [detailOpen, setDetailOpen] = useState(false);
-  const [isFormOpen, setIsFormOpen] = useState(false);
+
   const [isWithdrawOpen, setIsWithdrawOpen] = useState(false);
   const [reason, setReason] = useState('');
   const [withdrawReason, setWithdrawReason] = useState('');
@@ -95,20 +111,10 @@ export function SellerTerminationCard({
     (!checks.isLoading && (checks.isError || lease?.terminating !== false));
   const key = ['seller-termination', sellerId, kiosk.id];
   const current = useQuery({
-    queryKey: key,
     enabled: needsCurrent,
     staleTime: 0,
     refetchInterval: renderSubscription ? 30_000 : false,
-    queryFn: async () => {
-      try {
-        return await request<Termination>(
-          `/sellers/${sellerId}/kiosks/${kiosk.id}/termination-requests/current`,
-        );
-      } catch (error) {
-        if (error instanceof ApiError && error.status === 404) return null;
-        throw error;
-      }
-    },
+    ...terminationQuery(sellerId, kiosk.id),
   });
   const refreshReturn = async (item: Termination) => {
     queryClient.setQueryData(key, item);
@@ -127,7 +133,7 @@ export function SellerTerminationCard({
       ),
     onSuccess: async (item) => {
       setReason('');
-      setIsFormOpen(false);
+
       setNotice('Đã gửi yêu cầu chấm dứt.');
       await refreshReturn(item);
     },
@@ -183,7 +189,7 @@ export function SellerTerminationCard({
                 ? 'Thử lại'
                 : active
                   ? 'Xem yêu cầu trả tủ'
-                  : 'Hủy thuê'}
+                  : 'Trả tủ'}
           </button>,
         )
       ) : (
@@ -227,9 +233,10 @@ export function SellerTerminationCard({
         createPortal(
           <Modal
             open
-            title={`Chấm dứt thuê: ${kiosk.name || kiosk.code}`}
+            title={`Trả tủ: ${kiosk.name || kiosk.code}`}
             size="lg"
             className="rental-detail-modal"
+            closeDisabled={create.isPending || withdraw.isPending}
             onClose={() => setDetailOpen(false)}
           >
             <article className="seller-termination-card" aria-label={kiosk.name || kiosk.code}>
@@ -250,22 +257,6 @@ export function SellerTerminationCard({
                       <MapPin size={15} aria-hidden="true" />
                       <span>{kiosk.address}</span>
                     </p>
-                  )}
-                </div>
-
-                <div className="seller-termination-action">
-                  {canRequest && !isFormOpen && (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      className="seller-termination-trigger-btn"
-                      onClick={() => {
-                        setNotice('');
-                        setIsFormOpen(true);
-                      }}
-                    >
-                      Yêu cầu chấm dứt
-                    </Button>
                   )}
                 </div>
               </div>
@@ -357,15 +348,15 @@ export function SellerTerminationCard({
               ) : null}
 
               {canRequest &&
-                isFormOpen &&
                 (checks.isPending ? (
                   <p>Đang kiểm tra tủ…</p>
-                ) : checks.isError || !lease ? (
-                  <button type="button" onClick={() => void checks.refetch()}>
-                    Chưa kiểm tra được tủ. Thử lại
-                  </button>
-                ) : blockers(lease).length > 0 ? (
-                  <ReturnWarning row={lease} />
+                ) : checks.isError || !lease || blockers(lease).length > 0 ? (
+                  <ReturnWarning
+                    row={checks.isError ? undefined : lease}
+                    busy={checks.isFetching || current.isFetching}
+                    onClose={() => setDetailOpen(false)}
+                    onRetry={() => void Promise.all([checks.refetch(), current.refetch()])}
+                  />
                 ) : (
                   <form
                     className="seller-termination-form-panel"
@@ -376,6 +367,10 @@ export function SellerTerminationCard({
                       }
                     }}
                   >
+                    <p className="lease-return-note">
+                      Shop tiếp tục quản lý kiosk đến khi hoàn tất bàn giao. Hãy xử lý hết đơn hàng
+                      và thu hồi hoa, phụ kiện trước khi trả tủ.
+                    </p>
                     <label htmlFor={`termination-reason-${kiosk.id}`}>
                       Lý do chấm dứt thuê{' '}
                       <span className="rental-required" aria-hidden="true">
@@ -388,13 +383,14 @@ export function SellerTerminationCard({
                       maxLength={2000}
                       required
                       rows={3}
-                      placeholder="Mô tả lý do bạn muốn dừng thuê kiosk này…"
+                      placeholder="Nhập lý do trả tủ (ít nhất 10 ký tự)"
                       value={reason}
                       onChange={(event) => setReason(event.target.value)}
                     />
                     <div className="seller-termination-form-actions">
                       <Button
                         type="submit"
+                        className="lease-return-submit"
                         disabled={create.isPending || reason.trim().length < 10}
                       >
                         {create.isPending ? 'Đang gửi…' : 'Gửi yêu cầu'}
@@ -403,7 +399,7 @@ export function SellerTerminationCard({
                         type="button"
                         variant="outline"
                         onClick={() => {
-                          setIsFormOpen(false);
+                          setDetailOpen(false);
                           setReason('');
                         }}
                       >
@@ -412,7 +408,7 @@ export function SellerTerminationCard({
                     </div>
                   </form>
                 ))}
-              {notice && !isFormOpen && !isWithdrawOpen && (
+              {notice && !isWithdrawOpen && (
                 <p role="status" className="seller-termination-notice">
                   {notice}
                 </p>

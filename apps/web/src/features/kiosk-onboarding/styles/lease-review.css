@@ -140,19 +140,11 @@ div.management-modal.lease-contract-dialog {
     display: block;
   }
 }
-.lease-record-list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
+div.management-modal.lease-contract-dialog.lease-accepted-dialog {
+  width: min(100%, 840px);
+  max-width: 840px;
 }
-.lease-record-list li {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px 16px;
-  padding: 12px 0;
-  border-top: 1px solid #e2ece6;
-}
-.lease-record-list button {
-  margin-left: auto;
+.lease-accepted-dialog .lease-contract-actions {
+  grid-template-columns: minmax(96px, auto);
+  justify-content: end;
 }

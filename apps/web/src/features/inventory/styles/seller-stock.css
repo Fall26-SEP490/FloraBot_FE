@@ -241,6 +241,19 @@
 }
 
 /* Product thumbnail */
+.stock-table-product {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  overflow-wrap: anywhere;
+}
+
+.stock-table-product .stock-product-thumb {
+  width: 48px;
+  height: 48px;
+  box-sizing: border-box;
+}
+
 .stock-product-thumb {
   width: 38px;
   height: 38px;

@@ -15,6 +15,8 @@ export default function EvidenceUpload({
   helpText,
   autoUpload = false,
   showPreview = false,
+  removable = false,
+  uploadSuccessText,
   onFileChange,
 }: {
   id: string;
@@ -28,6 +30,8 @@ export default function EvidenceUpload({
   helpText?: string;
   autoUpload?: boolean;
   showPreview?: boolean;
+  removable?: boolean;
+  uploadSuccessText?: string;
   onFileChange?: (file: File | null) => void;
 }) {
   const [file, setFile] = useState<File | null>(null);
@@ -81,7 +85,7 @@ export default function EvidenceUpload({
         onReference(data.reference);
         setStatus(
           autoUpload
-            ? 'Đã lưu ảnh. Hãy gửi báo cáo trong 30 phút.'
+            ? (uploadSuccessText ?? 'Đã lưu ảnh. Hãy gửi báo cáo trong 30 phút.')
             : `Đã lưu ảnh ${selected.name}. Hãy gửi hồ sơ trong 30 phút.`,
         );
       }
@@ -135,6 +139,24 @@ export default function EvidenceUpload({
         >
           {autoUpload && file ? 'Đổi ảnh' : 'Chọn ảnh'}
         </Button>
+        {removable && file && (
+          <Button
+            type="button"
+            variant="outline"
+            disabled={disabled || busy}
+            onClick={() => {
+              const input = document.getElementById(id) as HTMLInputElement | null;
+              if (input) input.value = '';
+              setFile(null);
+              setStatus('');
+              setUploadError('');
+              onReference('');
+              onFileChange?.(null);
+            }}
+          >
+            Gỡ ảnh
+          </Button>
+        )}
         {(!(onFileChange || showPreview) || !file) && (
           <span className="evidence-file-name" aria-live="polite" title={file?.name}>
             {file ? file.name : 'Chưa chọn tệp nào'}

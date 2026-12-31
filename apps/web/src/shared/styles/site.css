@@ -1544,6 +1544,22 @@ html {
 .florabot-header.site-header #main-navigation a:hover {
   background: #eef4ed;
 }
+@media (1024px < width <= 1250px) {
+  .site-header-main {
+    gap: 10px;
+    padding-inline: 16px;
+  }
+  .florabot-header.site-header #main-navigation .site-nav-inner {
+    gap: 4px;
+  }
+  .florabot-header.site-header #main-navigation a {
+    padding-inline: 6px;
+    letter-spacing: normal;
+  }
+  .florabot-header.site-header #main-navigation a svg {
+    display: none;
+  }
+}
 .florabot-header.site-header #main-navigation a[aria-current='page'] {
   background: #174b35;
   color: #fff;

@@ -104,7 +104,7 @@ for (const { width, role } of [
       await page.getByLabel('Số điện thoại kinh doanh').fill('+84901234567');
       await page.getByLabel('Email liên hệ công việc').fill('shop@example.com');
       await expect(page.getByLabel('Số tài khoản ngân hàng')).toHaveCount(0);
-    } else await page.getByLabel('Điện thoại', { exact: true }).fill('0901234567');
+    } else await page.getByLabel('Điện thoại liên hệ', { exact: true }).fill('0901234567');
     await expect(page.getByText('Bank Demo · •••• 6789')).toBeVisible();
     await expect(page.getByText('NGUYEN LAN')).toBeVisible();
     await expect(page.getByText('123456789')).toHaveCount(0);
@@ -510,21 +510,34 @@ test('seller reviews accepted lease with original price and without a server tem
   page,
 }) => {
   await setupSellerUsability(page);
-  await page.route('**/api/kiosk-rentals', (route) =>
-    route.fulfill({ json: { acceptances: [acceptedRental], requests: [], units: [], types: [] } }),
+  await page.route('**/api/kiosk-rentals*', (route) =>
+    route.fulfill({
+      json: {
+        acceptances: Array.from({ length: 11 }, (_, i) => ({
+          ...acceptedRental,
+          requestId: String(i),
+        })),
+        requests: [],
+        units: [],
+        types: [],
+      },
+    }),
   );
   await page.goto('/seller/subscriptions?view=history');
   await expect(page.getByRole('heading', { name: 'Lịch sử kỳ thuê' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Xem hợp đồng', exact: true })).toHaveCount(0);
-  const contracts = page.getByRole('link', { name: 'Hợp đồng đã xác nhận', exact: true });
-  await contracts.click();
-  await expect(page).toHaveURL(/\/seller\/subscriptions\?view=contracts$/);
+  const contracts = page.getByRole('link', { name: 'Lịch sử & hợp đồng', exact: true });
   await expect(contracts).toHaveAttribute('aria-current', 'page');
-  await expect(page.getByRole('heading', { name: 'Lịch sử kỳ thuê' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: /Hợp đồng đã xác nhận/ })).toBeVisible();
+  await expect(page.locator('.lease-accepted tbody tr')).toHaveCount(10);
+  await page.locator('.lease-accepted').getByRole('button', { name: 'Trang sau' }).click();
+  await expect(page.locator('.lease-accepted tbody tr')).toHaveCount(1);
   await page.getByRole('button', { name: 'Xem hợp đồng', exact: true }).click();
   const sheet = page.getByRole('dialog', { name: 'Hợp đồng thuê kiosk' });
   await expect(sheet).toContainText('Tủ cũ');
   await expect(sheet).toContainText('80.000');
   await expect(sheet).toContainText('Trước 48 giờ');
   await expect(sheet.getByText('Đồng ý và xác nhận')).toHaveCount(0);
+  await expect(sheet).not.toContainText('kiosk-lease-v1');
+  await sheet.locator('.lease-contract-actions').getByRole('button', { name: 'Đóng' }).click();
+  await expect(sheet).toHaveCount(0);
 });

@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { ApiError, request, type Session } from '@/shared/lib/api';
 import type { KioskApplicationResponse } from '../../installations/installations.types';
 
-export function useKioskApplication(sessionData: Session | undefined) {
+export function useKioskApplication(sessionData: Session | undefined, { poll = true } = {}) {
   // Current application query scoped by authenticated identity
   const applicationQuery = useQuery({
     queryKey: ['current-kiosk-application', sessionData?.id],
@@ -20,8 +20,9 @@ export function useKioskApplication(sessionData: Session | undefined) {
       }
     },
     enabled: !!sessionData,
-    refetchInterval: (query) =>
-      query.state.data?.[0]?.status === 'AWAITING_PAYMENT' ? 5000 : 30000,
+    refetchInterval: poll
+      ? (query) => (query.state.data?.[0]?.status === 'AWAITING_PAYMENT' ? 5000 : 30000)
+      : false,
   });
 
   const appData = applicationQuery.data?.[0];

@@ -141,17 +141,17 @@ for (const width of [1440, 390])
       r.fulfill({ json: { items: [current], page: 1, hasMore: false } }),
     );
     await page.route(`**/api/me/complaints/${id}?*`, (r) => r.fulfill({ json: current }));
-    await page.route('**/api/sellers/*/staff', (r) =>
+    await page.route(/\/api\/sellers\/[^/]+\/staff(?:\?.*)?$/, (r) =>
       r.fulfill({ json: [{ id: 'staff-1', name: 'Nguyễn Minh Anh' }] }),
     );
-    await page.route('**/api/me/products', (r) =>
+    await page.route(/\/api\/me\/products(?:\?.*)?$/, (r) =>
       r.fulfill({
         json: [
           { id: 'product-1', name: 'Bó hồng pastel · 18 bông', status: 'ACTIVE', quantity: 3 },
         ],
       }),
     );
-    await page.route('**/api/me/kiosks/kiosk-1/slots', (r) =>
+    await page.route(/\/api\/me\/kiosks\/kiosk-1\/slots(?:\?.*)?$/, (r) =>
       r.fulfill({
         json: [
           {
