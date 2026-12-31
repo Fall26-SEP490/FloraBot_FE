@@ -1,0 +1,39 @@
+.installation-sensors {
+  border: 1px solid #d6e6df;
+  border-radius: 12px;
+  padding: 16px;
+  margin-block: 16px;
+  background: white;
+  color: #193e33;
+}
+.installation-sensors > div,
+.sensor-verification label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.installation-sensors > div {
+  justify-content: space-between;
+}
+.installation-sensors > div + div {
+  border-top: 1px solid #e1ece6;
+  padding-block: 10px;
+}
+.installation-sensors > p {
+  margin: 12px 0;
+  font-size: 14px;
+}
+.installation-sensors > div > span {
+  flex: 1;
+  font-size: 14px;
+}
+.sensor-verification {
+  display: grid;
+  gap: 16px;
+}
+.sensor-verification input[type='checkbox'] {
+  width: 18px;
+  height: 18px;
+  accent-color: #17563e;
+}

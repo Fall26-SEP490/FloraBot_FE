@@ -1,3 +1,4 @@
+import { InstallationSensors } from './InstallationSensors';
 import { ApplicationRentalSummary } from '../../kiosk-pricing/ApplicationRentalSummary';
 import { Esp32ConfigurationPanel } from '../../kiosk-management/Esp32ConfigurationPanel';
 import { useEffect, useRef, useState } from 'react';
@@ -305,6 +306,11 @@ export function InstallationDetails({
             </div>
           )}
 
+          {isManager &&
+            appDetail.assignedKioskId &&
+            ['INSTALLING', 'AWAITING_HANDOVER'].includes(appDetail.status) && (
+              <InstallationSensors key={appDetail.id} manager id={appDetail.id} />
+            )}
           <InstallationActionCards
             appDetail={appDetail}
             isManager={isManager}

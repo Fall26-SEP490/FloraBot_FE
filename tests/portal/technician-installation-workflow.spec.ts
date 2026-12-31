@@ -90,6 +90,7 @@ async function installationFixture(page: Page, initialStatus = 'SCHEDULED') {
         return route.fulfill({ status: 403, json: { detail: 'Forbidden' } });
       }
       if (path === '/api/staff/kiosk-installations') return route.fulfill({ json: [job()] });
+      if (path.endsWith('/sensors')) return route.fulfill({ json: [] });
       if (model.denyDetail) return route.fulfill({ status: 404, json: {} });
       if (path.endsWith('/evidence/upload')) {
         model.uploadCount++;
@@ -660,4 +661,64 @@ test('Technician can provision a new assigned ESP32 before downloading its confi
   });
   await expect(page.getByRole('button', { name: 'Tải cấu hình ESP32' })).toBeVisible();
   expect(submissions).toBe(1);
+});
+
+test('Installation sensor verification requires both checks before enabling monitoring', async ({
+  page,
+}) => {
+  await installationFixture(page, 'INSTALLING');
+  let enabled = false;
+  let supportsManualRetry = false;
+  await page.route('**/api/staff/kiosk-installations/*/sensors/slot1/manual-unlock-retry', (r) => {
+    expect(r.request().method()).toBe('PUT');
+    expect(r.request().postDataJSON()).toEqual({
+      enabled: !supportsManualRetry,
+      firmwareVerified: !supportsManualRetry,
+    });
+    supportsManualRetry = !supportsManualRetry;
+    return r.fulfill({ json: {} });
+  });
+  await page.route('**/api/staff/kiosk-installations/*/sensors', (r) =>
+    r.fulfill({
+      json: [
+        {
+          slotId: 'slot1',
+          slotCode: 'S01',
+          doorVerified: enabled,
+          presenceVerified: enabled,
+          supportsManualRetry,
+          enabled,
+        },
+      ],
+    }),
+  );
+  await page.route('**/api/staff/kiosk-installations/*/sensors/slot1', (r) => {
+    expect(r.request().method()).toBe('PUT');
+    expect(r.request().postDataJSON()).toEqual({
+      enabled: true,
+      doorVerified: true,
+      presenceVerified: true,
+    });
+    enabled = true;
+    return r.fulfill({ json: {} });
+  });
+  await page.goto('/technician/installations');
+  await page.getByRole('button', { name: /Shop Hoa Kiểm Thử/ }).click();
+  await page.getByRole('button', { name: 'Kiểm tra ô S01' }).click();
+  await page.getByLabel('Đã kiểm tra cảm biến cửa').check();
+  await expect(page.getByLabel('Bật giám sát cho ô')).toBeDisabled();
+  await page.getByLabel('Đã kiểm tra cảm biến hoa').check();
+  await page.getByLabel('Bật giám sát cho ô').check();
+  await page.getByRole('button', { name: 'Lưu cấu hình', exact: true }).click();
+  await expect(page.getByText(/1\/1 ô đã bật/)).toBeVisible();
+  const access = page.getByRole('button', { name: 'Quyền thử mở lại cửa ô S01' });
+  await access.click();
+  const enable = page.getByRole('button', { name: 'Bật quyền thử mở lại' });
+  await expect(enable).toBeDisabled();
+  await page.getByLabel(/Đã kiểm tra đúng bộ điều khiển/).check();
+  await enable.click();
+  await expect(page.getByText(/Thử mở lại cửa · Đang bật/)).toBeVisible();
+  await access.click();
+  await page.getByRole('button', { name: 'Tắt quyền thử mở lại' }).click();
+  await expect(page.getByText(/Thử mở lại cửa · Đang tắt/)).toBeVisible();
 });
