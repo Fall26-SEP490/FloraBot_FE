@@ -164,6 +164,19 @@ test('Installation queue refreshes when the detail shows a newer handover status
     detailRead = true;
     return route.fulfill({ json: { application: awaitingHandover, evidencePhotos: [] } });
   });
+  await page.setViewportSize({ width: 1440, height: 960 });
+  await page.route(`**/api/operations/kiosk-applications/${application.id}/sensors`, (route) =>
+    route.fulfill({
+      json: [false, true].map((enabled, index) => ({
+        slotId: `slot${index + 1}`,
+        slotCode: `S0${index + 1}`,
+        doorVerified: enabled,
+        presenceVerified: enabled,
+        enabled,
+        supportsManualRetry: false,
+      })),
+    }),
+  );
   await page.goto('/operations/installations');
   const row = page.getByRole('row').filter({ hasText: application.shopName });
   await expect(row).toContainText('Đang lắp đặt tại điểm');
@@ -173,6 +186,23 @@ test('Installation queue refreshes when the detail shows a newer handover status
   await expect(page.locator('tbody tr').filter({ hasText: application.shopName })).toContainText(
     'Chờ nghiệm thu bàn giao',
   );
+  for (const [trigger, title] of [
+    ['Kiểm tra ô S01', 'Kiểm tra cảm biến ô S01'],
+    ['Quyền thử mở lại cửa ô S02', 'Quyền thử mở lại cửa ô S02'],
+  ] as const) {
+    const button = dialog.getByRole('button', { name: trigger, exact: true });
+    await button.click();
+    const popup = page.getByRole('dialog', { name: title, exact: true });
+    await expect(popup).toBeVisible();
+    const bounds = await popup.boundingBox();
+    expect(bounds).not.toBeNull();
+    expect(bounds!.width).toBeLessThanOrEqual(480);
+    expect(Math.abs(bounds!.x + bounds!.width / 2 - 720)).toBeLessThan(2);
+    expect(Math.abs(bounds!.y + bounds!.height / 2 - 480)).toBeLessThan(2);
+    await page.keyboard.press('Escape');
+    await expect(popup).toBeHidden();
+    await expect(button).toBeFocused();
+  }
   await dialog.getByRole('button', { name: 'Đóng hộp thoại' }).click();
   await expect(row).toContainText('Chờ nghiệm thu bàn giao');
   expect(writes).toEqual([]);

@@ -6,8 +6,7 @@
   background: white;
   color: #193e33;
 }
-.installation-sensors > div,
-.sensor-verification label {
+.installation-sensors > div {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -30,10 +29,27 @@
 }
 .sensor-verification {
   display: grid;
-  gap: 16px;
+  gap: 12px;
+  margin-top: 12px;
+}
+.sensor-verification p {
+  margin: 0;
+}
+.sensor-verification label {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  align-items: start;
+  gap: 10px;
+  padding-block: 6px;
+}
+.sensor-verification > button {
+  justify-self: end;
+  max-width: 100%;
+  white-space: normal;
 }
 .sensor-verification input[type='checkbox'] {
   width: 18px;
   height: 18px;
+  margin: 2px 0 0;
   accent-color: #17563e;
 }

@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useState, type ComponentProps } from 'react';
+import { createPortal } from 'react-dom';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { Button } from '@florabot/ui';
 import { request } from '@/shared/lib/api';
@@ -16,6 +17,11 @@ type Sensor = {
 function ready(s: Sensor) {
   return s.doorVerified && s.presenceVerified && s.enabled;
 }
+
+function SensorModal(props: ComponentProps<typeof Modal>) {
+  return createPortal(<Modal {...props} size="sm" />, document.body);
+}
+
 export function InstallationSensors({
   id,
   manager = false,
@@ -144,7 +150,7 @@ export function InstallationSensors({
         </>
       )}
       {slot && !readOnly && ready(slot) && (
-        <Modal
+        <SensorModal
           open
           title={'Quyền thử mở lại cửa ô ' + slot.slotCode}
           onClose={() => setSelected('')}
@@ -177,10 +183,10 @@ export function InstallationSensors({
               {slot.supportsManualRetry ? 'Tắt quyền thử mở lại' : 'Bật quyền thử mở lại'}
             </Button>
           </div>
-        </Modal>
+        </SensorModal>
       )}
       {slot && !readOnly && !ready(slot) && (
-        <Modal
+        <SensorModal
           open
           title={'Kiểm tra cảm biến ô ' + slot.slotCode}
           onClose={() => setSelected('')}
@@ -238,7 +244,7 @@ export function InstallationSensors({
               Lưu cấu hình
             </Button>
           </div>
-        </Modal>
+        </SensorModal>
       )}
     </section>
   );
