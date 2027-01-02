@@ -42,7 +42,7 @@ const sampleSellerKiosks = [
   },
 ];
 
-// Deployed public contract: GET /api/kiosks returns an array and accepts no parameters.
+const publicKiosksRoute = /\/api\/kiosks(?:\?.*)?$/;
 const sampleCustomerLocations = [
   {
     id: 'kiosk-01',
@@ -124,7 +124,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test.describe('Seller Kiosks Management (/seller/kiosks)', () => {
-  test('SELLER can access /seller/kiosks, see required banner, and view kiosks', async ({
+  test('Seller sees kiosk addresses and missing locations without an edit form', async ({
     page,
   }) => {
     await page.route('**/api/auth/me', (route) =>
@@ -138,222 +138,19 @@ test.describe('Seller Kiosks Management (/seller/kiosks)', () => {
         },
       }),
     );
-
-    await page.route(`**/api/sellers/${sellerId}/kiosks`, (route) =>
+    await page.route(`**/api/sellers/${sellerId}/kiosks**`, (route) =>
       route.fulfill({ json: sampleSellerKiosks }),
     );
-
     await page.goto('/seller/kiosks');
 
-    // Page heading in workspace
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Vị trí kiosk');
-
-    // Missing-location required-action banner
-    const banner = page.locator('.kiosk-required-banner');
-    await expect(banner).toBeVisible();
-    await expect(banner).toContainText('Yêu cầu cập nhật vị trí kiosk');
-    await expect(banner).toContainText('1'); // 1 kiosk incomplete
-
-    // Check kiosk cards rendered
-    await expect(page.getByRole('heading', { name: 'Kiosk Landmark 81' })).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Kiosk FPT University' })).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Kiosk Shared Central' })).toBeVisible();
-
-    // Check MAINTENANCE status is labeled 'Bảo trì', NOT 'Hoạt động'
-    const maintenanceCard = page.locator('.kiosk-card').filter({ hasText: 'Kiosk Shared Central' });
-    await expect(maintenanceCard.locator('.kiosk-status-badge')).toHaveText('Bảo trì');
-
-    // All kiosks have a map even when the location editor is closed.
-    await expect(page.locator('.kiosk-card .kiosk-picker-map')).toHaveCount(3);
-    await expect(maintenanceCard.locator('.kiosk-permission-notice')).toContainText(
-      'Tủ kiosk này dùng chung hoặc chưa được gán toàn quyền cho shop',
-    );
-    await expect(
-      maintenanceCard.getByRole('region', { name: 'Bản đồ vị trí của Kiosk Shared Central' }),
-    ).toBeVisible();
-    await expect(maintenanceCard.locator('input[name="address"]')).toHaveCount(0);
-    await expect(page.locator('.kiosks-list')).not.toContainText(/Vĩ độ|Kinh độ/i);
-  });
-
-  test('SELLER_STAFF is restricted from writing/updating kiosk locations', async ({ page }) => {
-    await page.route('**/api/auth/me', (route) =>
-      route.fulfill({
-        json: {
-          id: 'user-staff',
-          name: 'Nhân viên giao nhận',
-          role: 'SELLER_STAFF',
-          sellerId,
-          sellerStatus: 'ACTIVE',
-        },
-      }),
-    );
-
-    await page.goto('/seller/kiosks');
-
-    // Role guard in Workspace redirects non-SELLER to their assigned workspace (/staff)
-    await expect(page).toHaveURL('/staff');
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Công việc tại tủ');
-    // Staff navigation does not expose /seller/kiosks
-    await expect(page.getByRole('link', { name: 'Vị trí kiosk' })).toBeHidden();
-  });
-
-  test('Requires address and selected map pin before saving', async ({ page }) => {
-    let savedPayload: unknown = null;
-    await page.route('**/api/auth/me', (route) =>
-      route.fulfill({
-        json: {
-          id: 'user-seller',
-          name: 'Chủ shop',
-          role: 'SELLER',
-          sellerId,
-          sellerStatus: 'ACTIVE',
-        },
-      }),
-    );
-
-    await page.route(
-      `**/api/sellers/${sellerId}/kiosks`,
-      (route) => route.fulfill({ json: [sampleSellerKiosks[1]] }), // incomplete kiosk
-    );
-
-    await page.route(`**/api/sellers/${sellerId}/kiosks/kiosk-02/location`, (route) => {
-      savedPayload = route.request().postDataJSON();
-      return route.fulfill({
-        json: {
-          ...sampleSellerKiosks[1],
-          latitude: 10.8414,
-          longitude: 106.8098,
-          locationComplete: true,
-        },
-      });
-    });
-
-    await page.goto('/seller/kiosks');
-
-    const card = page.locator('.kiosk-card').filter({ hasText: 'Kiosk FPT University' });
-    const addressInput = card.locator('input[name="address"]');
-    const submitBtn = card.locator('button[type="submit"]');
-
-    // 1. Submit with empty address
-    await submitBtn.click();
-    await expect(card.locator('.kiosk-feedback-error')).toContainText(
-      'Vui lòng nhập địa chỉ cụ thể của kiosk.',
-    );
-
-    // Address text alone must not reuse stale coordinates.
-    await addressInput.fill('Khu Công Nghệ Cao, TP. Thủ Đức');
-    await submitBtn.click();
-    await expect(card.locator('.kiosk-feedback-error')).toContainText(
-      'Chọn địa chỉ gợi ý hoặc ghim vị trí trên bản đồ trước khi lưu.',
-    );
-
-    await card
-      .locator('.kiosk-picker-map.maplibregl-map, .kiosk-picker-map.leaflet-container')
-      .waitFor();
-    await card.locator('.kiosk-picker-map').click({ position: { x: 35, y: 35 } });
-    await expect(card.locator('.kiosk-location-selection')).toContainText('Đã chọn vị trí ghim');
-    await submitBtn.click();
-    await expect(card.locator('.kiosk-feedback-success')).toContainText('thành công');
-    expect(savedPayload).toMatchObject({ address: 'Khu Công Nghệ Cao, TP. Thủ Đức' });
-    expect((savedPayload as { latitude: number }).latitude).toBeGreaterThan(-90);
-    expect((savedPayload as { longitude: number }).longitude).toBeGreaterThan(-180);
-  });
-
-  test('Selects an address suggestion and saves its coordinates with a map preview', async ({
-    page,
-  }) => {
-    let putPayload: unknown = null;
-
-    await page.route('**/api/auth/me', (route) =>
-      route.fulfill({
-        json: {
-          id: 'user-seller',
-          name: 'Chủ shop',
-          role: 'SELLER',
-          sellerId,
-          sellerStatus: 'ACTIVE',
-        },
-      }),
-    );
-
-    await page.route(`**/api/sellers/${sellerId}/kiosks`, (route) =>
-      route.fulfill({ json: [sampleSellerKiosks[1]] }),
-    );
-
-    await page.route(/rsapi\.goong\.io\/Place\/AutoComplete/, (route) =>
-      route.fulfill({
-        json: {
-          status: 'OK',
-          predictions: [{ place_id: 'fpt-place', description: 'Khu Công Nghệ Cao, TP. Thủ Đức' }],
-        },
-      }),
-    );
-    await page.route(/rsapi\.goong\.io\/Place\/Detail/, (route) =>
-      route.fulfill({
-        json: {
-          status: 'OK',
-          result: {
-            place_id: 'fpt-place',
-            name: 'Khu Công Nghệ Cao',
-            formatted_address: 'Khu Công Nghệ Cao, TP. Thủ Đức',
-            geometry: { location: { lat: 10.8414, lng: 106.8098 } },
-          },
-        },
-      }),
-    );
-
-    await page.route(`**/api/sellers/${sellerId}/kiosks/kiosk-02/location`, (route) => {
-      putPayload = route.request().postDataJSON();
-      return route.fulfill({
-        json: {
-          ...sampleSellerKiosks[1],
-          address: 'Khu Công Nghệ Cao, TP. Thủ Đức',
-          latitude: 10.8414,
-          longitude: 106.8098,
-          locationComplete: true,
-        },
-      });
-    });
-
-    await page.goto('/seller/kiosks');
-
-    const card = page.locator('.kiosk-card').filter({ hasText: 'Kiosk FPT University' });
-    await card.locator('input[name="address"]').fill('Khu Công Nghệ Cao');
-    const hasGoongSuggestions = (await card.locator('.kiosk-address-hint').count()) === 0;
-    if (hasGoongSuggestions) {
-      await card.getByRole('option', { name: 'Khu Công Nghệ Cao, TP. Thủ Đức' }).click();
-      await expect(card.locator('input[name="address"]')).toHaveValue(
-        'Khu Công Nghệ Cao, TP. Thủ Đức',
-      );
-    } else {
-      await card.locator('input[name="address"]').fill('Khu Công Nghệ Cao, TP. Thủ Đức');
-      await card
-        .locator('.kiosk-picker-map.maplibregl-map, .kiosk-picker-map.leaflet-container')
-        .waitFor();
-      await card.locator('.kiosk-picker-map').click({ position: { x: 35, y: 35 } });
-    }
-
-    // Google Maps preview link check: no key, destination coords only, target="_blank", rel="noopener noreferrer"
-    const previewLink = card.locator('.kiosk-external-link');
-    await expect(previewLink).toBeVisible();
-    const href = await previewLink.getAttribute('href');
-    expect(href).toContain('google.com/maps/search/?api=1&query=');
-    if (hasGoongSuggestions) expect(href).toContain('10.8414%2C106.8098');
-    expect(href).not.toContain('key=');
-    await expect(previewLink).toHaveAttribute('target', '_blank');
-    await expect(previewLink).toHaveAttribute('rel', 'noopener noreferrer');
-
-    // Submit
-    await card.locator('button[type="submit"]').click();
-
-    await expect(card.locator('.kiosk-feedback-success')).toContainText(
-      'Đã lưu vị trí cho kiosk Kiosk FPT University thành công.',
-    );
-
-    expect(putPayload).toMatchObject({ address: 'Khu Công Nghệ Cao, TP. Thủ Đức' });
-    if (hasGoongSuggestions) {
-      expect(putPayload).toMatchObject({ latitude: 10.8414, longitude: 106.8098 });
-    }
+    await expect(page.getByText('Kiosk thiếu thông tin vị trí', { exact: true })).toBeVisible();
+    const card = () => page.locator('.kiosk-card');
+    await expect(card()).toContainText(sampleSellerKiosks[0].address!);
+    await page.getByRole('button', { name: /Kiosk FPT University/ }).click();
+    await expect(card()).toContainText('Chưa cập nhật địa chỉ cụ thể');
+    await page.getByRole('button', { name: /Kiosk Shared Central/ }).click();
+    await expect(card()).toContainText(sampleSellerKiosks[2].address!);
+    await expect(page.getByText('Chỉnh sửa vị trí kiosk', { exact: true })).toHaveCount(0);
   });
 
   test('Handles empty and error states in Seller Kiosks', async ({ page }) => {
@@ -370,7 +167,7 @@ test.describe('Seller Kiosks Management (/seller/kiosks)', () => {
     );
 
     // Empty list
-    await page.route(`**/api/sellers/${sellerId}/kiosks`, (route) => route.fulfill({ json: [] }));
+    await page.route(`**/api/sellers/${sellerId}/kiosks**`, (route) => route.fulfill({ json: [] }));
 
     await page.goto('/seller/kiosks');
     await expect(page.locator('.kiosk-empty-state')).toContainText(
@@ -378,104 +175,12 @@ test.describe('Seller Kiosks Management (/seller/kiosks)', () => {
     );
 
     // Error state with retry
-    await page.route(`**/api/sellers/${sellerId}/kiosks`, (route) =>
+    await page.route(`**/api/sellers/${sellerId}/kiosks**`, (route) =>
       route.fulfill({ status: 500, json: { message: 'Máy chủ gặp lỗi' } }),
     );
 
     await page.locator('.kiosk-reload-btn').click();
     await expect(page.locator('.kiosk-error-state')).toContainText('Máy chủ gặp lỗi');
-  });
-
-  test('Kiosk picker map uses Goong when configured or OSM with safe tile referrer policy', async ({
-    page,
-  }) => {
-    await page.route('**/api/auth/me', (route) =>
-      route.fulfill({
-        json: {
-          id: 'user-seller',
-          name: 'Chủ shop',
-          role: 'SELLER',
-          sellerId,
-          sellerStatus: 'ACTIVE',
-        },
-      }),
-    );
-
-    await page.route(`**/api/sellers/${sellerId}/kiosks`, (route) =>
-      route.fulfill({ json: sampleSellerKiosks }),
-    );
-
-    await page.goto('/seller/kiosks');
-    const card = page.locator('.kiosk-card').filter({ hasText: 'Kiosk Landmark 81' });
-    await card.getByText('Chỉnh địa chỉ và ghim bản đồ', { exact: true }).click();
-
-    await card
-      .locator('.kiosk-picker-map.maplibregl-map, .kiosk-picker-map.leaflet-container')
-      .waitFor();
-    const goongMap = card.locator('.kiosk-picker-map.maplibregl-map');
-    if (await goongMap.count()) {
-      await expect(card.locator('.kiosk-map-attribution')).toContainText('Goong Maps');
-      await expect(goongMap.locator('canvas.maplibregl-canvas')).toBeVisible();
-    } else {
-      const tile = card.locator('.kiosk-picker-map img.leaflet-tile').first();
-      await expect(tile).toBeVisible();
-      await expect(tile).toHaveAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
-    }
-
-    const originalHref = await card.locator('.kiosk-external-link').getAttribute('href');
-    await card.locator('.kiosk-picker-map').click({ position: { x: 35, y: 35 } });
-    await expect(card.locator('.kiosk-location-selection')).toContainText('Đã chọn vị trí ghim');
-    await expect
-      .poll(() => card.locator('.kiosk-external-link').getAttribute('href'))
-      .not.toBe(originalHref);
-    await card.locator('input[name="address"]').fill('Địa chỉ mới');
-    await expect(card.locator('.kiosk-external-link')).toHaveCount(0);
-    await card.locator('button[type="submit"]').click();
-    await expect(card.locator('.kiosk-feedback-error')).toContainText('Chọn địa chỉ gợi ý');
-  });
-
-  test('Kiosk picker map shows fallback warning on tileerror and protects manual inputs', async ({
-    page,
-  }) => {
-    // Simulate OSM 403 / tile loading error
-    await page.route('https://tile.openstreetmap.org/**', (route) =>
-      route.fulfill({
-        status: 403,
-        contentType: 'text/plain',
-        body: '403 Forbidden: OSM policy',
-      }),
-    );
-    await page.route('https://tiles.goong.io/**', (route) =>
-      route.fulfill({ status: 403, contentType: 'text/plain', body: '403 Forbidden' }),
-    );
-
-    await page.route('**/api/auth/me', (route) =>
-      route.fulfill({
-        json: {
-          id: 'user-seller',
-          name: 'Chủ shop',
-          role: 'SELLER',
-          sellerId,
-          sellerStatus: 'ACTIVE',
-        },
-      }),
-    );
-
-    await page.route(`**/api/sellers/${sellerId}/kiosks`, (route) =>
-      route.fulfill({ json: sampleSellerKiosks }),
-    );
-
-    await page.goto('/seller/kiosks');
-
-    const card = page.locator('.kiosk-card').filter({ hasText: 'Kiosk Landmark 81' });
-    await card.getByText('Chỉnh địa chỉ và ghim bản đồ', { exact: true }).click();
-    const tileWarning = card.locator('.kiosk-map-tile-warning');
-    await expect(tileWarning).toBeVisible();
-    await expect(tileWarning).toContainText('Bản đồ chưa tải được đầy đủ hình ảnh.');
-
-    // Address search and saving remain available even when map tiles fail.
-    await expect(card.locator('input[name="address"]')).toBeEnabled();
-    await expect(card.locator('button[type="submit"]')).toBeEnabled();
   });
 });
 
@@ -486,7 +191,7 @@ test.describe('Public Customer Kiosk Locator (/tim-kiosk)', () => {
     }) => {
       await page.setViewportSize({ width, height: 950 });
       await page.route('**/api/auth/me', (route) => route.fulfill({ status: 401, json: {} }));
-      await page.route('**/api/kiosks', (route) =>
+      await page.route(publicKiosksRoute, (route) =>
         route.fulfill({ json: sampleCustomerLocations }),
       );
       await page.goto('/tim-kiosk');
@@ -503,12 +208,14 @@ test.describe('Public Customer Kiosk Locator (/tim-kiosk)', () => {
         const badge = page.locator(
           `#kiosk-item-${sampleCustomerLocations[index].id} .customer-status-badge`,
         );
-        const color = await badge.evaluate((el) => getComputedStyle(el).color);
+        await expect(badge).toHaveClass(new RegExp(`status-${state}`));
+        const color = await page
+          .locator(`.dot-${state}`)
+          .evaluate((legendDot) => getComputedStyle(legendDot).backgroundColor);
         await expect(page.locator(`.marker-${state} .customer-map-kiosk-pin`).first()).toHaveCSS(
           'color',
           color,
         );
-        await expect(page.locator(`.dot-${state}`)).toHaveCSS('background-color', color);
       }
       await expect(item).toHaveCSS('box-shadow', 'none');
       await page.screenshot({

@@ -534,49 +534,21 @@ for (const width of [390, 1440]) {
   });
 }
 
-test('Manager reviews location without a slot layout approval queue', async ({ page }) => {
+test('Manager termination workspace excludes kiosk relocation requests', async ({ page }) => {
   await setup(page);
-  const kioskId = 'kiosk-1';
-  const requestDetails = { id: 'request-1', kioskId, reason: 'Cập nhật theo yêu cầu của shop' };
-  let locationReviewed = false;
+  let locationReads = 0;
+  await page.route('**/api/operations/kiosk-location-requests?*', (route) => {
+    locationReads++;
+    return route.fulfill({ json: [] });
+  });
   await page.route('**/api/operations/kiosk-termination-requests?*', (route) =>
     route.fulfill({ json: { items: [], page: 1, hasMore: false } }),
   );
-  await page.route('**/api/operations/kiosk-location-requests?*', (route) => {
-    const status = new URL(route.request().url()).searchParams.get('status');
-    if (status !== 'REQUESTED') return route.fulfill({ status: 400, json: {} });
-    return route.fulfill({
-      json: locationReviewed
-        ? []
-        : [
-            {
-              ...requestDetails,
-              status: 'REQUESTED',
-              address: '21 Nguyễn Huệ',
-              latitude: 10.77,
-              longitude: 106.7,
-            },
-          ],
-    });
-  });
-  await page.route('**/api/operations/kiosk-location-requests/request-1/review', (route) => {
-    expect(route.request().method()).toBe('POST');
-    expect(route.request().postDataJSON()).toEqual({
-      decision: 'REJECTED',
-      note: 'Thiếu xác nhận địa chỉ',
-    });
-    locationReviewed = true;
-    return route.fulfill({ json: { ...requestDetails, status: 'REJECTED' } });
-  });
   await page.goto('/operations/terminations');
-  await page.getByText('Đổi vị trí kiosk', { exact: true }).click();
-  await expect(page.getByText('21 Nguyễn Huệ')).toBeVisible();
-  const rejectLocation = page.getByRole('button', { name: 'Từ chối', exact: true });
-  await expect(rejectLocation).toBeDisabled();
-  await page.getByLabel(/Ghi chú xem xét \(lý do từ chối/).fill('Thiếu xác nhận địa chỉ');
-  await rejectLocation.click();
-  await expect(page.getByText('Không có yêu cầu đổi vị trí kiosk đang chờ duyệt.')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Hồ sơ chấm dứt thuê kiosk' })).toBeAttached();
+  await expect(page.getByText('Đổi vị trí kiosk', { exact: true })).toHaveCount(0);
   await expect(page.getByText('Đổi cơ cấu ô', { exact: true })).toHaveCount(0);
+  expect(locationReads).toBe(0);
 });
 
 test('Manager assigns dismantling technician and confirms removal without archiving the kiosk', async ({

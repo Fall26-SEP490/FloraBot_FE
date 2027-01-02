@@ -166,60 +166,21 @@ for (const width of [390, 1440]) {
     expect(model.writes).toEqual([]);
   });
 
-  test(`Seller kiosk editor is optional, keeps drafts, and uses unchanged location PUT at ${width}`, async ({
-    page,
-    context,
-  }) => {
+  test(`Seller views a kiosk without relocation controls at ${width}`, async ({ page }) => {
     const model = await setupSellerUsability(page);
     await page.setViewportSize({ width, height: 1000 });
-    await page.route('https://**', (route) =>
-      route.fulfill({ status: 503, body: 'Test external map unavailable' }),
-    );
-    await context.grantPermissions(['geolocation']);
-    await context.setGeolocation({ latitude: 10.8, longitude: 106.7 });
-    let writes = 0;
-    await page.route(`**/api/sellers/${shopId}/kiosks/${kioskId}/location`, (route) => {
-      writes++;
-      expect(route.request().method()).toBe('PUT');
-      expect(route.request().postDataJSON()).toEqual({
-        address: 'Địa chỉ mới kiểm thử',
-        latitude: 10.8,
-        longitude: 106.7,
-      });
-      return route.fulfill({ json: { id: kioskId, name: 'Tủ kiểm thử Seller' } });
+    let locationRequests = 0;
+    await page.route(`**/api/sellers/${shopId}/kiosks/${kioskId}/location*`, (route) => {
+      locationRequests++;
+      return route.fulfill({ json: [] });
     });
     await page.goto('/seller/kiosks');
-    const card = page.locator('.kiosk-card');
+    const card = page.getByRole('article', { name: 'Tủ kiểm thử Seller' });
     await expect(card).toContainText('Địa chỉ kiểm thử');
-    await expect(card.locator('.kiosk-form')).toHaveCount(0);
-    await expect(
-      card.getByRole('region', { name: 'Bản đồ vị trí của Tủ kiểm thử Seller' }),
-    ).toBeVisible();
-    const info = await card.locator('.kiosk-card-information').boundingBox();
-    const map = await card.locator('.kiosk-map-column').boundingBox();
-    expect(info).not.toBeNull();
-    expect(map).not.toBeNull();
-    if (width < 1050) {
-      expect(map!.y).toBeGreaterThanOrEqual(info!.y + info!.height);
-    } else {
-      expect(map!.x).toBeGreaterThanOrEqual(info!.x + info!.width);
-    }
-    await card.getByText('Chỉnh địa chỉ và ghim bản đồ', { exact: true }).click();
-    await card.getByLabel('Tìm địa chỉ kiosk', { exact: false }).fill('Địa chỉ mới kiểm thử');
-    await card.getByText('Chỉnh địa chỉ và ghim bản đồ', { exact: true }).click();
-    await card.getByText('Chỉnh địa chỉ và ghim bản đồ', { exact: true }).click();
-    await expect(card.getByLabel('Tìm địa chỉ kiosk', { exact: false })).toHaveValue(
-      'Địa chỉ mới kiểm thử',
-    );
-    await card.getByRole('button', { name: 'Dùng vị trí hiện tại', exact: true }).click();
-    await expect(card.locator('.kiosk-location-selection')).toContainText('Đã chọn vị trí ghim');
-    await expect(card.locator('.kiosk-disclaimer')).toContainText(
-      'việc chuyển tủ thực tế cần phối hợp',
-    );
-    await accessible(page);
-    await card.getByRole('button', { name: 'Lưu vị trí kiosk', exact: true }).click();
-    await expect(card.locator('.kiosk-feedback-success')).toContainText('Đã lưu vị trí');
-    expect(writes).toBe(1);
+    await expect(card.getByText('Chỉnh sửa vị trí kiosk', { exact: true })).toHaveCount(0);
+    await expect(card.getByText('Lịch sử yêu cầu đổi vị trí kiosk')).toHaveCount(0);
+    await expect(card.getByRole('button', { name: 'Lưu vị trí kiosk' })).toHaveCount(0);
+    expect(locationRequests).toBe(0);
     expect(model.writes).toEqual([]);
   });
 }

@@ -27,7 +27,7 @@ import { ApiError, queryClient, request, type Session } from '@/shared/lib/api';
 import StaffEvidence from '../task-management/components/StaffEvidence';
 import StaffTaskDetails from '../task-management/components/StaffTaskDetails';
 import type { StaffDirectoryMember } from '../task-management/task-management.types';
-import type { KioskLocationChangeResponse, SellerKioskItem } from './kiosk-management.types';
+import type { SellerKioskItem } from './kiosk-management.types';
 import '../finance/styles/commerce-subscriptions.css';
 import {
   managerTerminationStatus,
@@ -923,70 +923,12 @@ function ManagerTerminationCard({
   );
 }
 
-function ManagerLocationRequestCard({ item }: { item: KioskLocationChangeResponse }) {
-  const [note, setNote] = useState('');
-  const [notice, setNotice] = useState('');
-  const review = useMutation({
-    mutationFn: (decision: 'APPROVED' | 'REJECTED') =>
-      request<KioskLocationChangeResponse>(
-        `/operations/kiosk-location-requests/${item.id}/review`,
-        { decision, note: note.trim() || null },
-        true,
-        'POST',
-      ),
-    onSuccess: async () => {
-      setNotice('Đã cập nhật kết quả duyệt đổi vị trí kiosk.');
-      await queryClient.invalidateQueries({ queryKey: ['operations-location-requests'] });
-    },
-  });
-  return (
-    <article className="business-card">
-      <h3>
-        Kiosk {item.kioskId} · {item.status}
-      </h3>
-      <p>
-        Địa chỉ mới: <strong>{item.address}</strong> ({item.latitude}, {item.longitude})
-      </p>
-      <p>Lý do: {item.reason}</p>
-      {item.status === 'REQUESTED' && (
-        <div className="business-form">
-          <label htmlFor={`loc-review-note-${item.id}`}>
-            Ghi chú xem xét (lý do từ chối ít nhất 5 ký tự)
-          </label>
-          <input
-            id={`loc-review-note-${item.id}`}
-            maxLength={1000}
-            value={note}
-            onChange={(e) => setNote(e.target.value)}
-          />
-          <div className="business-inline">
-            <Button disabled={review.isPending} onClick={() => review.mutate('APPROVED')}>
-              Duyệt vị trí mới
-            </Button>
-            <Button
-              variant="outline"
-              disabled={review.isPending || note.trim().length < 5}
-              onClick={() => review.mutate('REJECTED')}
-            >
-              Từ chối
-            </Button>
-          </div>
-        </div>
-      )}
-      {item.reviewNote && <p>Ghi chú duyệt: {item.reviewNote}</p>}
-      {notice && <p role="status">{notice}</p>}
-      {review.isError && <p role="alert">{textError(review.error)}</p>}
-    </article>
-  );
-}
-
 export function OperationsTerminations({ managerId }: { managerId?: string } = {}) {
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [kioskFilter, setKioskFilter] = useState('');
   const [status, setStatus] = useState('');
   const [page, setPage] = useState(1);
-  const [locationOpen, setLocationOpen] = useState(false);
   const records = useQuery({
     ...liveListOptions(!expandedId),
     queryKey: ['operations-terminations', 'all', managerId],
@@ -1016,14 +958,6 @@ export function OperationsTerminations({ managerId }: { managerId?: string } = {
     queryKey: ['operations-termination-technicians', managerId],
     queryFn: () => request<StaffDirectoryMember[]>('/operations/staff'),
     enabled: hasAssignableTermination,
-  });
-  const locationRequests = useQuery({
-    queryKey: ['operations-location-requests'],
-    queryFn: () =>
-      request<KioskLocationChangeResponse[]>(
-        '/operations/kiosk-location-requests?status=REQUESTED',
-      ),
-    enabled: locationOpen,
   });
   return (
     <>
@@ -1219,34 +1153,6 @@ export function OperationsTerminations({ managerId }: { managerId?: string } = {
           </div>
         )}
       </section>
-      <div role="group" className="manager-kiosk-changes" aria-label="Yêu cầu thay đổi kiosk">
-        <details
-          className="business-card"
-          open={locationOpen}
-          onToggle={(e) => setLocationOpen(e.currentTarget.open)}
-        >
-          <summary>
-            <strong>Đổi vị trí kiosk</strong>
-          </summary>
-          {locationOpen && (
-            <div style={{ marginTop: '0.75rem' }}>
-              {locationRequests.isPending ? (
-                <p role="status">Đang tải yêu cầu đổi vị trí…</p>
-              ) : locationRequests.isError ? (
-                <p role="alert">{textError(locationRequests.error)}</p>
-              ) : locationRequests.data?.length ? (
-                <div className="business-card-list">
-                  {locationRequests.data.map((item) => (
-                    <ManagerLocationRequestCard key={item.id} item={item} />
-                  ))}
-                </div>
-              ) : (
-                <p>Không có yêu cầu đổi vị trí kiosk đang chờ duyệt.</p>
-              )}
-            </div>
-          )}
-        </details>
-      </div>
     </>
   );
 }
