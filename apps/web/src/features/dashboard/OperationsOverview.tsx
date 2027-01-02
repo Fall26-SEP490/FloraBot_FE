@@ -82,7 +82,7 @@ export default function OperationsOverview({ session }: { session: Session }) {
   });
   const technicians = useQuery({
     ...liveListOptions(),
-    queryKey: ['account-directory', 'TECHNICIAN', 'platform', '/operations/technicians'],
+    queryKey: ['account-directory', 'TECHNICIAN', session.id, '/operations/technicians'],
     queryFn: () => request<AccountDirectoryItem[]>('/operations/technicians'),
     enabled,
   });

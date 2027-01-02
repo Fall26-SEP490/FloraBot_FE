@@ -980,7 +980,7 @@ function ManagerLocationRequestCard({ item }: { item: KioskLocationChangeRespons
   );
 }
 
-export function OperationsTerminations() {
+export function OperationsTerminations({ managerId }: { managerId?: string } = {}) {
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [kioskFilter, setKioskFilter] = useState('');
@@ -989,7 +989,7 @@ export function OperationsTerminations() {
   const [locationOpen, setLocationOpen] = useState(false);
   const records = useQuery({
     ...liveListOptions(!expandedId),
-    queryKey: ['operations-terminations', 'all'],
+    queryKey: ['operations-terminations', 'all', managerId],
     queryFn: () =>
       readAllTaskPages((number) =>
         request<Page>(`/operations/kiosk-termination-requests?page=${number}&limit=20`),
@@ -1013,7 +1013,7 @@ export function OperationsTerminations() {
     ),
   );
   const technicians = useQuery({
-    queryKey: ['operations-termination-technicians'],
+    queryKey: ['operations-termination-technicians', managerId],
     queryFn: () => request<StaffDirectoryMember[]>('/operations/staff'),
     enabled: hasAssignableTermination,
   });

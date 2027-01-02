@@ -17,7 +17,6 @@ export function AreaPanel({ board, save }: Props) {
             name: d.get('name'),
             previousManagerId: a?.managerId,
             managerId: d.get('managerId'),
-            technicians: d.getAll('tech'),
           });
         }}
       >
@@ -45,22 +44,6 @@ export function AreaPanel({ board, save }: Props) {
               ))}
           </select>
         </label>
-        <fieldset>
-          <legend>Kỹ thuật viên có thể nhận việc</legend>
-          {staff
-            .filter((s) => s.role === 'TECHNICIAN')
-            .map((s) => (
-              <label key={s.id}>
-                <input
-                  type="checkbox"
-                  name="tech"
-                  value={s.id}
-                  defaultChecked={a?.technicians?.includes(s.id)}
-                />{' '}
-                {s.name}
-              </label>
-            ))}
-        </fieldset>
         <button>{a ? 'Lưu phân công' : 'Tạo khu vực'}</button>
       </form>
     );
@@ -92,7 +75,6 @@ export function AreaPanel({ board, save }: Props) {
                 {staff.find((s) => s.id === a.managerId)?.name ??
                   (a.managerId ? 'Cần đổi quản lý' : 'Chưa có quản lý')}
               </span>
-              <span>{a.technicians?.length ?? 0} kỹ thuật viên</span>
               <span>{Object.values(a.stock).reduce((n, x) => n + x, 0)} tủ trống</span>
             </span>
           </summary>

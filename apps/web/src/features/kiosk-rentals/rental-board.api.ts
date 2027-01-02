@@ -58,7 +58,6 @@ export type Area = {
   id: string;
   name: string;
   managerId?: string | null;
-  technicians?: string[];
   stock: Record<string, number>;
 };
 export type Board = {

@@ -309,10 +309,12 @@ export default function AccountManagement({
     actorRole === 'OPERATIONS_MANAGER' ||
     (actorRole === 'SELLER' && !!sellerId);
 
+  const directoryOwner =
+    targetRole === 'TECHNICIAN' ? actorSession.data?.id : (sellerId ?? 'platform');
   const queryPath = listEndpoint ?? apiBase;
   const queryKey = useMemo(
-    () => ['account-directory', targetRole, sellerId ?? 'platform', queryPath],
-    [targetRole, sellerId, queryPath],
+    () => ['account-directory', targetRole, directoryOwner, queryPath],
+    [targetRole, directoryOwner, queryPath],
   );
 
   const {
@@ -359,7 +361,11 @@ export default function AccountManagement({
       setActionSuccess(`Đã tạo thành công tài khoản cho ${newAccount.fullName}.`);
       setActionError(null);
       void queryClient.invalidateQueries({ queryKey: ['rental-board'] });
-      void queryClient.invalidateQueries({ queryKey });
+      void queryClient.invalidateQueries({
+        queryKey: targetRole === 'TECHNICIAN' ? ['account-directory', 'TECHNICIAN'] : queryKey,
+      });
+      if (targetRole === 'TECHNICIAN')
+        void queryClient.invalidateQueries({ queryKey: ['operations-termination-technicians'] });
       void queryClient.invalidateQueries({ queryKey: ['staff-directory'] });
       createButtonRef.current?.focus();
     },
@@ -391,7 +397,11 @@ export default function AccountManagement({
         `Đã cập nhật trạng thái của ${updated.fullName} thành “${statusText[updated.status]}”.`,
       );
       setActionError(null);
-      void queryClient.invalidateQueries({ queryKey });
+      void queryClient.invalidateQueries({
+        queryKey: targetRole === 'TECHNICIAN' ? ['account-directory', 'TECHNICIAN'] : queryKey,
+      });
+      if (targetRole === 'TECHNICIAN')
+        void queryClient.invalidateQueries({ queryKey: ['operations-termination-technicians'] });
       void queryClient.invalidateQueries({ queryKey: ['staff-directory'] });
     },
     onError: (err) => {
@@ -1070,7 +1080,14 @@ export default function AccountManagement({
                         }
                       : null,
                   );
-                  void queryClient.invalidateQueries({ queryKey });
+                  void queryClient.invalidateQueries({
+                    queryKey:
+                      targetRole === 'TECHNICIAN' ? ['account-directory', 'TECHNICIAN'] : queryKey,
+                  });
+                  if (targetRole === 'TECHNICIAN')
+                    void queryClient.invalidateQueries({
+                      queryKey: ['operations-termination-technicians'],
+                    });
                   void queryClient.invalidateQueries({ queryKey: ['staff-directory'] });
                 }}
               />

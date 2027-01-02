@@ -169,15 +169,15 @@ export default function OperationsWorkspace({ section = 'overview' }: { section?
             <AccountManagement
               actorRole="OPERATIONS_MANAGER"
               targetRole="TECHNICIAN"
-              title="Danh sách kỹ thuật viên"
+              title="Kỹ thuật viên của tôi"
               eyebrow="Vận hành kỹ thuật"
-              description="Tạo tài khoản và quản lý trạng thái kỹ thuật viên phụ trách xử lý sự cố tủ hoa."
+              description="Bạn chỉ thấy kỹ thuật viên do mình tạo. Bạn có thể giao việc cho họ tại mọi tủ mình quản lý."
               createLabel="Thêm kỹ thuật viên"
               itemName="kỹ thuật viên"
               apiBase="/operations/technicians"
             />
           ) : section === 'terminations' ? (
-            <OperationsTerminations />
+            <OperationsTerminations managerId={session.data.id} />
           ) : section === 'maintenance-recovery' ? (
             <OperationsMaintenanceRecovery key={session.data.id} managerId={session.data.id} />
           ) : section === 'overview' ? (
